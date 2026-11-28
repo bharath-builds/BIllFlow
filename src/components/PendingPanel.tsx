@@ -1,0 +1,199 @@
+import { useState, type FormEvent } from 'react';
+import { AlertTriangle, Check, UserPlus } from 'lucide-react';
+import { productName } from '../domain/catalog';
+import { balanceOf } from '../domain/ledger';
+import { answerRate, cancelPending, choosePriceKind, chooseOption, confirmPending, useStore } from '../state/store';
+import { respond } from '../state/voiceController';
+import type { CommandResult } from '../types';
+import { formatINR, parseRupeeInput, spokenAmount } from '../utils/money';
+import { getPack } from '../voice/languages';
+import { Row } from './ui';
+
+const act = (fn: () => CommandResult) => void respond(fn());
+
+/**
+ * Renders whatever the conversation is waiting on — a confirmation before
+ * money moves, or a targeted follow-up question — as tappable controls.
+ * Voice replies ("haan", "nahi", "90 rupaye kilo") resolve the same state.
+ */
+export function PendingPanel() {
+  const pending = useStore((s) => s.ctx.pending);
+  const data = useStore((s) => s.data);
+  const [rate, setRate] = useState('');
+  if (!pending) return null;
+  const lang = data.settings.lang;
+  const nameOfCustomer = (id: string) => data.customers.find((c) => c.id === id)?.name ?? '';
+  const nameOfProduct = (id: string) => {
+    const p = data.products.find((x) => x.id === id);
+    return p ? productName(p, lang) : '';
+  };
+
+  const confirmBar = (confirmLabel: string, tone: 'primary' | 'amber' = 'primary') => (
+    <div className="mt-4 grid grid-cols-2 gap-3">
+      <button type="button" className="btn btn-outline" onClick={() => act(cancelPending)}>
+        Cancel
+      </button>
+      <button type="button" className={`btn ${tone === 'amber' ? 'btn-amber' : 'btn-primary'}`} onClick={() => act(confirmPending)} data-testid="confirm-pending">
+        <Check size={18} aria-hidden /> {confirmLabel}
+      </button>
+    </div>
+  );
+
+  const frame = (title: string, body: React.ReactNode, warn = false) => (
+    <section aria-label={title} className={`anim-rise mt-4 rounded-[1.25rem] border p-5 ${warn ? 'border-amber/40 bg-amber-tint/60' : 'border-line bg-emerald-wash'}`} data-testid="pending-panel">
+      <p className="eyebrow mb-2">{title}</p>
+      {body}
+    </section>
+  );
+
+  switch (pending.kind) {
+    case 'confirm_credit': {
+      const prev = balanceOf(data.ledger, pending.customerId);
+      return frame(
+        'Confirm udhaar',
+        <>
+          <p className="font-serif text-2xl text-ink">{nameOfCustomer(pending.customerId)}</p>
+          <div className="mt-2 divide-y divide-line">
+            <Row label="Previous balance" value={formatINR(prev)} testId="credit-prev" />
+            <Row label="Current bill" value={formatINR(pending.totalPaise)} testId="credit-bill" />
+            <Row label="New balance" value={formatINR(prev + pending.totalPaise)} strong testId="credit-next" />
+          </div>
+          {confirmBar('Confirm', 'amber')}
+        </>,
+      );
+    }
+    case 'confirm_payment': {
+      const prev = balanceOf(data.ledger, pending.customerId);
+      const over = pending.requestedPaise > pending.amountPaise;
+      return frame(
+        over ? 'More than the balance' : pending.duplicate ? 'Possible duplicate' : 'Confirm payment',
+        <>
+          <p className="font-serif text-2xl text-ink">{nameOfCustomer(pending.customerId)}</p>
+          {over && (
+            <p className="mt-2 flex gap-2 text-sm text-amber">
+              <AlertTriangle size={18} className="shrink-0" aria-hidden />
+              Heard {formatINR(pending.requestedPaise)}, but only {formatINR(prev)} is pending. Recording the full balance instead — return the extra {formatINR(pending.requestedPaise - prev)}.
+            </p>
+          )}
+          {pending.duplicate && (
+            <p className="mt-2 flex gap-2 text-sm text-amber">
+              <AlertTriangle size={18} className="shrink-0" aria-hidden />
+              The same amount was recorded for this customer in the last two minutes.
+            </p>
+          )}
+          <div className="mt-2 divide-y divide-line">
+            <Row label="Previous balance" value={formatINR(prev)} />
+            <Row label="Payment received" value={formatINR(pending.amountPaise)} testId="payment-amount" />
+            <Row label="Remaining balance" value={formatINR(prev - pending.amountPaise)} strong testId="payment-next" />
+          </div>
+          {confirmBar('Record payment', over || pending.duplicate ? 'amber' : 'primary')}
+        </>,
+        over || pending.duplicate,
+      );
+    }
+    case 'create_customer':
+      return frame(
+        'New customer',
+        <>
+          <p className="flex items-center gap-2 font-serif text-2xl text-ink">
+            <UserPlus size={22} className="text-emerald" aria-hidden /> {pending.name}
+          </p>
+          <p className="mt-1 text-sm text-ink-3">No customer with this name yet. Create one?</p>
+          {confirmBar('Create customer')}
+        </>,
+      );
+    case 'confirm_uncertain': {
+      const items = data.draft.items.filter((i) => pending.itemIds.includes(i.id));
+      return frame(
+        'Please check',
+        <>
+          <p className="text-ink-2">These were hard to hear. Are they right?</p>
+          <ul className="mt-2 divide-y divide-line">
+            {items.map((i) => (
+              <li key={i.id} className="flex justify-between py-2">
+                <span>{i.productId ? nameOfProduct(i.productId) : i.name}</span>
+                <span className="num">{formatINR(i.totalPaise)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <button type="button" className="btn btn-outline" onClick={() => act(cancelPending)}>
+              Remove
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => act(confirmPending)} data-testid="confirm-pending">
+              <Check size={18} aria-hidden /> Correct
+            </button>
+          </div>
+        </>,
+        true,
+      );
+    }
+    case 'confirm_reverse': {
+      const label =
+        pending.target.type === 'bill'
+          ? `Bill #${data.bills.find((b) => b.id === pending.target.id)?.number ?? ''}`
+          : `Payment from ${nameOfCustomer(data.payments.find((p) => p.id === pending.target.id)?.customerId ?? '')}`;
+      return frame(
+        'Reverse transaction',
+        <>
+          <p className="font-serif text-2xl text-ink">{label}</p>
+          <p className="mt-1 text-sm text-ink-3">The original stays in your records. A reversal entry is added so balances and totals are corrected.</p>
+          {confirmBar('Reverse', 'amber')}
+        </>,
+        true,
+      );
+    }
+    case 'need_rate': {
+      const submit = (e: FormEvent) => {
+        e.preventDefault();
+        const paise = parseRupeeInput(rate);
+        if (paise === null || paise <= 0) return;
+        setRate('');
+        act(() => answerRate(paise));
+      };
+      const unit = getPack(lang).unitNames[pending.item.unit];
+      return frame(
+        'Rate needed',
+        <form onSubmit={submit}>
+          <label htmlFor="pending-rate" className="text-ink-2">
+            Rate of <strong className="font-medium text-ink">{pending.item.productId ? nameOfProduct(pending.item.productId) : pending.item.name}</strong> per {unit}
+          </label>
+          <div className="mt-2 flex gap-2">
+            <input id="pending-rate" inputMode="decimal" className="field num" placeholder="₹ per unit" value={rate} onChange={(e) => setRate(e.target.value)} />
+            <button className="btn btn-primary" type="submit">
+              Set
+            </button>
+          </div>
+          <p className="mt-2 text-sm text-ink-3">Or say it, e.g. “90 rupaye kilo”.</p>
+        </form>,
+      );
+    }
+    case 'choose_product':
+      return frame(
+        'Which one?',
+        <div className="grid grid-cols-2 gap-3">
+          {pending.options.map((id, i) => (
+            <button key={id} type="button" className="btn btn-outline" onClick={() => act(() => chooseOption(i))}>
+              {nameOfProduct(id)}
+            </button>
+          ))}
+        </div>,
+      );
+    case 'price_kind': {
+      const price = pending.parsed.pricePaise ?? 0;
+      const product = data.products.find((p) => p.id === pending.parsed.match.productId);
+      const unit = getPack(lang).unitNames[product?.unit ?? 'kg'];
+      return frame(
+        'Rate or total?',
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button type="button" className="btn btn-outline" onClick={() => act(() => choosePriceKind('rate'))}>
+            ₹{spokenAmount(price)} per {unit}
+          </button>
+          <button type="button" className="btn btn-outline" onClick={() => act(() => choosePriceKind('total'))}>
+            ₹{spokenAmount(price)} total
+          </button>
+        </div>,
+      );
+    }
+  }
+}

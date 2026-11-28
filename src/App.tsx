@@ -1,0 +1,84 @@
+import { useEffect } from 'react';
+import { AssistantSheet } from './components/AssistantSheet';
+import { MicButton } from './components/MicButton';
+import { BottomNav, Sidebar } from './components/Nav';
+import { ReminderSheet } from './components/ReminderSheet';
+import { Toast } from './components/Toast';
+import { Billing } from './screens/Billing';
+import { CustomerProfile, Customers } from './screens/Customers';
+import { Home } from './screens/Home';
+import { Onboarding } from './screens/Onboarding';
+import { Settings } from './screens/Settings';
+import { Transactions } from './screens/Transactions';
+import { useRoute, type Route } from './state/router';
+import { toast, useStore } from './state/store';
+
+function Screen({ route }: { route: Route }) {
+  switch (route.name) {
+    case 'billing':
+      return <Billing />;
+    case 'customers':
+      return <Customers />;
+    case 'customer':
+      return <CustomerProfile id={route.id} />;
+    case 'transactions':
+      return <Transactions />;
+    case 'settings':
+      return <Settings />;
+    default:
+      return <Home />;
+  }
+}
+
+export function App() {
+  const onboarded = useStore((s) => s.data.settings.onboarded);
+  const lang = useStore((s) => s.data.settings.lang);
+  const storageStatus = useStore((s) => s.storageStatus);
+  const route = useRoute();
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'en' ? 'en-IN' : lang;
+  }, [lang]);
+
+  useEffect(() => {
+    if (storageStatus === 'recovered') toast('Saved data could not be read, so the sample shop was restored. A backup was kept.', 'error');
+  }, [storageStatus]);
+
+  useEffect(() => {
+    // Newer Chrome returns a Promise from scrollTo, so don't use it as the effect's return value.
+    window.scrollTo?.(0, 0);
+  }, [route.name]);
+
+  if (!onboarded) {
+    return (
+      <>
+        <Onboarding />
+        <Toast />
+      </>
+    );
+  }
+
+  // Home has its own large microphone and Billing has one in its payable bar.
+  const showFab = route.name !== 'home' && route.name !== 'billing';
+
+  return (
+    <div className="flex min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">
+        Skip to content
+      </a>
+      <Sidebar route={route} />
+      <main id="main" className="min-w-0 flex-1">
+        <Screen route={route} />
+      </main>
+      {showFab && (
+        <div className="fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 md:hidden">
+          <MicButton />
+        </div>
+      )}
+      <BottomNav route={route} />
+      <AssistantSheet />
+      <ReminderSheet />
+      <Toast />
+    </div>
+  );
+}

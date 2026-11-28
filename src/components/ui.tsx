@@ -1,0 +1,173 @@
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { formatINR } from '../utils/money';
+
+/** A rupee figure in tabular numerals. Amounts are always passed in paise. */
+export function Amount({ paise, className = '', signed = false }: { paise: number; className?: string; signed?: boolean }) {
+  const text = signed && paise > 0 ? `+${formatINR(paise)}` : formatINR(paise);
+  return <span className={`num ${className}`}>{text}</span>;
+}
+
+export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <p className={`eyebrow ${className}`}>{children}</p>;
+}
+
+export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="flex items-end justify-between gap-4 pt-8 pb-6">
+      <div className="min-w-0">
+        {eyebrow && <Eyebrow className="mb-2">{eyebrow}</Eyebrow>}
+        <h1 className="text-title text-ink md:text-[2.5rem]">{title}</h1>
+      </div>
+      {children}
+    </header>
+  );
+}
+
+export function Stat({ label, paise, hint, tone = 'default', testId }: { label: string; paise: number; hint?: string; tone?: 'default' | 'emerald' | 'amber'; testId?: string }) {
+  const color = tone === 'emerald' ? 'text-emerald' : tone === 'amber' ? 'text-amber' : 'text-ink';
+  return (
+    <div className="min-w-0">
+      <p className="text-sm text-ink-3">{label}</p>
+      <p className={`mt-1 text-[1.6rem] leading-tight font-[450] ${color}`} data-testid={testId}>
+        <Amount paise={paise} />
+      </p>
+      {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
+    </div>
+  );
+}
+
+export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-12 text-center">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-sand text-ink-3" aria-hidden>
+        {icon}
+      </div>
+      <p className="font-serif text-2xl text-ink">{title}</p>
+      {children && <div className="mt-2 max-w-xs text-ink-3">{children}</div>}
+    </div>
+  );
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Accessible modal sheet: bottom sheet on phones, centred panel on larger
+ * screens. Traps focus, closes on Escape and returns focus on close.
+ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  eyebrow,
+  children,
+  footer,
+  initialFocus,
+  testId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  eyebrow?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  initialFocus?: React.RefObject<HTMLElement | null>;
+  testId?: string;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const target = initialFocus?.current ?? panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+    target?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+      if (e.key === 'Tab' && panel.current) {
+        const nodes = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null);
+        if (!nodes.length) return;
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previous?.focus?.();
+    };
+    // initialFocus is a ref object and stable
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
+      <div className="anim-fade absolute inset-0 bg-ink/30" onClick={onClose} aria-hidden />
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-testid={testId}
+        className="anim-rise relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[1.75rem] border border-line bg-paper shadow-soft md:rounded-[1.75rem]"
+      >
+        <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-3">
+          <div className="min-w-0 pt-1">
+            {eyebrow && <Eyebrow className="mb-1">{eyebrow}</Eyebrow>}
+            <h2 id={titleId} className="text-[1.75rem] text-ink">
+              {title}
+            </h2>
+          </div>
+          <button type="button" className="icon-btn -mr-2 shrink-0" onClick={onClose} aria-label="Close">
+            <X size={22} />
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">{children}</div>
+        {footer && <div className="safe-bottom border-t border-line px-6 py-4">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Row({ label, value, strong = false, testId }: { label: ReactNode; value: ReactNode; strong?: boolean; testId?: string }) {
+  return (
+    <div className={`flex items-baseline justify-between gap-4 py-2 ${strong ? 'text-ink' : 'text-ink-2'}`}>
+      <span className={strong ? 'font-medium' : ''}>{label}</span>
+      <span className={`num ${strong ? 'text-xl font-medium' : ''}`} data-testid={testId}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+export function Toggle({ checked, onChange, label, description, id }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string; id: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div>
+        <label htmlFor={id} className="font-medium text-ink">
+          {label}
+        </label>
+        {description && <p className="text-sm text-ink-3">{description}</p>}
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${checked ? 'bg-emerald' : 'bg-line-strong'}`}
+      >
+        <span className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-paper shadow transition-transform ${checked ? 'translate-x-6' : ''}`} />
+      </button>
+    </div>
+  );
+}

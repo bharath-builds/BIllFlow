@@ -1,0 +1,184 @@
+import { useMemo, useState } from 'react';
+import { ArrowDownLeft, BookOpen, ChevronDown, ReceiptText, RotateCcw, Undo2 } from 'lucide-react';
+import { SalesChart } from '../components/SalesChart';
+import { Amount, EmptyState, PageHeader } from '../components/ui';
+import { productName } from '../domain/catalog';
+import { activityFeed, salesByDay, todaySummary, type Activity } from '../domain/reports';
+import { reverseTransaction, useStore } from '../state/store';
+import { formatINR, formatQty, UNIT_LABEL } from '../utils/money';
+import { dayKey, formatDayLabel, formatTime } from '../utils/time';
+
+const ICON = { bill: ReceiptText, payment: ArrowDownLeft, opening: BookOpen, reversal: Undo2 };
+
+export function ActivityRow({ activity: a, subtitle, compact = false }: { activity: Activity; subtitle: string; compact?: boolean }) {
+  const data = useStore((s) => s.data);
+  const [open, setOpen] = useState(false);
+  const Icon = ICON[a.kind];
+  const bill = a.billId ? data.bills.find((b) => b.id === a.billId) : undefined;
+  const canReverse = !compact && !a.voided && (a.kind === 'bill' || a.kind === 'payment');
+  const color = a.kind === 'payment' ? 'text-emerald' : a.kind === 'reversal' ? 'text-ink-3' : a.method === 'credit' || a.kind === 'opening' ? 'text-amber' : 'text-ink';
+  return (
+    <li className="py-3" data-testid="activity">
+      <div className="flex items-center gap-3">
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${a.kind === 'payment' ? 'bg-emerald-tint text-emerald' : 'bg-sand text-ink-2'}`} aria-hidden>
+          <Icon size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate text-ink ${a.voided ? 'line-through decoration-ink-3' : ''}`}>{a.title}</span>
+          <span className="num block text-sm text-ink-3">
+            {subtitle}
+            {a.voided && ' · reversed'}
+          </span>
+        </span>
+        <Amount paise={a.amountPaise} className={`text-[1.05rem] ${a.voided ? 'text-ink-3 line-through' : color}`} />
+        {!compact && bill && (
+          <button type="button" className="icon-btn h-10 w-10" aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} items of ${a.title}`} onClick={() => setOpen(!open)}>
+            <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+          </button>
+        )}
+      </div>
+      {open && bill && (
+        <div className="anim-fade mt-3 ml-13 rounded-2xl bg-ivory p-4 text-sm">
+          <ul className="space-y-1">
+            {bill.items.map((i) => {
+              const p = data.products.find((x) => x.id === i.productId);
+              return (
+                <li key={i.id} className="flex justify-between gap-3">
+                  <span>
+                    {p ? productName(p, data.settings.lang) : i.name} <span className="num text-ink-3">· {formatQty(i.qtyMilli)} {UNIT_LABEL[i.unit]} × {formatINR(i.ratePaise)}</span>
+                  </span>
+                  <span className="num">{formatINR(i.totalPaise)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {bill.discountPaise > 0 && (
+            <p className="mt-2 flex justify-between border-t border-line pt-2 text-ink-2">
+              <span>Discount</span>
+              <span className="num">−{formatINR(bill.discountPaise)}</span>
+            </p>
+          )}
+        </div>
+      )}
+      {canReverse && (open || !bill) && (
+        <div className="mt-2 ml-13">
+          <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => reverseTransaction(a.kind === 'bill' ? 'bill' : 'payment', a.billId ?? a.paymentId!)}>
+            <RotateCcw size={15} aria-hidden /> Reverse
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+type Filter = 'all' | 'bills' | 'credit' | 'payments';
+
+export function Transactions() {
+  const data = useStore((s) => s.data);
+  const [filter, setFilter] = useState<Filter>('all');
+  const now = useMemo(() => Date.now(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const s = useMemo(() => todaySummary(data, now), [data, now]);
+  const week = useMemo(() => salesByDay(data, now), [data, now]);
+  const feed = useMemo(() => activityFeed(data), [data]);
+  const filtered = feed.filter((a) =>
+    filter === 'bills' ? a.kind === 'bill' : filter === 'credit' ? a.method === 'credit' || a.kind === 'opening' : filter === 'payments' ? a.kind === 'payment' : true,
+  );
+  const groups = new Map<string, Activity[]>();
+  for (const a of filtered) {
+    const k = dayKey(a.at);
+    groups.set(k, [...(groups.get(k) ?? []), a]);
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 pb-32 md:px-10">
+      <PageHeader eyebrow="Reports" title="Transactions" />
+
+      <section aria-labelledby="summary-title" className="card p-5 md:p-7" data-testid="daily-summary">
+        <h2 id="summary-title" className="text-[1.6rem] text-ink">
+          Today’s summary
+        </h2>
+        <p className="mt-1 text-sm text-ink-3">India Standard Time. Revenue, collections and udhaar are kept separate.</p>
+
+        <div className="mt-6 grid gap-6 md:grid-cols-3">
+          <div>
+            <p className="eyebrow">Revenue</p>
+            <p className="num mt-2 text-[2.2rem] leading-none text-ink" data-testid="summary-sales">
+              {formatINR(s.salesPaise)}
+            </p>
+            <p className="mt-1 text-sm text-ink-3">
+              Total sales · <span className="num">{s.billCount}</span> bill{s.billCount === 1 ? '' : 's'}
+            </p>
+            <dl className="mt-4 space-y-1 text-sm">
+              <div className="flex justify-between text-ink-2">
+                <dt>Cash sales</dt>
+                <dd className="num">{formatINR(s.cashSalesPaise)}</dd>
+              </div>
+              <div className="flex justify-between text-ink-2">
+                <dt>Credit sales</dt>
+                <dd className="num">{formatINR(s.creditSalesPaise)}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="md:border-l md:border-line md:pl-6">
+            <p className="eyebrow">Collections</p>
+            <p className="num mt-2 text-[2.2rem] leading-none text-emerald" data-testid="summary-cash">
+              {formatINR(s.cashReceivedPaise)}
+            </p>
+            <p className="mt-1 text-sm text-ink-3">Total cash received</p>
+            <dl className="mt-4 space-y-1 text-sm">
+              <div className="flex justify-between text-ink-2">
+                <dt>From cash sales</dt>
+                <dd className="num">{formatINR(s.cashSalesPaise)}</dd>
+              </div>
+              <div className="flex justify-between text-ink-2">
+                <dt>Udhaar repayments</dt>
+                <dd className="num" data-testid="summary-repayments">
+                  {formatINR(s.repaymentsPaise)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div className="md:border-l md:border-line md:pl-6">
+            <p className="eyebrow">Outstanding</p>
+            <p className="num mt-2 text-[2.2rem] leading-none text-amber" data-testid="summary-outstanding">
+              {formatINR(s.outstandingPaise)}
+            </p>
+            <p className="mt-1 text-sm text-ink-3">Udhaar pending across all customers (all time)</p>
+          </div>
+        </div>
+
+        <div className="mt-8 border-t border-line pt-6">
+          <p className="eyebrow mb-4">Sales · last 7 days</p>
+          <SalesChart days={week} />
+        </div>
+      </section>
+
+      <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter transactions">
+        {(
+          [
+            ['all', 'All'],
+            ['bills', 'Bills'],
+            ['credit', 'Udhaar'],
+            ['payments', 'Payments'],
+          ] as const
+        ).map(([key, label]) => (
+          <button key={key} type="button" className="chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {[...groups.entries()].map(([day, items]) => (
+        <section key={day} className="mt-6" aria-label={formatDayLabel(day, now)}>
+          <h3 className="px-1 font-sans text-sm font-semibold tracking-wide text-ink-3 uppercase">{formatDayLabel(day, now)}</h3>
+          <ul className="card mt-2 divide-y divide-line px-5">
+            {items.map((a) => (
+              <ActivityRow key={a.id} activity={a} subtitle={formatTime(a.at)} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      {!filtered.length && <EmptyState icon={<ReceiptText size={24} />} title="Nothing here yet" />}
+    </div>
+  );
+}

@@ -1,0 +1,46 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * Hash routing keeps the app a static bundle: any server (nginx, `vite
+ * preview`, a file share) can serve it, and refresh keeps the current screen.
+ */
+export type Route =
+  | { name: 'home' }
+  | { name: 'billing' }
+  | { name: 'customers' }
+  | { name: 'customer'; id: string }
+  | { name: 'transactions' }
+  | { name: 'settings' };
+
+export function parseRoute(hash: string): Route {
+  const path = hash.replace(/^#\/?/, '').split('?')[0];
+  const [head, id] = path.split('/');
+  switch (head) {
+    case 'billing':
+      return { name: 'billing' };
+    case 'customers':
+      return id ? { name: 'customer', id: decodeURIComponent(id) } : { name: 'customers' };
+    case 'transactions':
+      return { name: 'transactions' };
+    case 'settings':
+      return { name: 'settings' };
+    default:
+      return { name: 'home' };
+  }
+}
+
+export function navigate(path: string) {
+  const target = `#/${path.replace(/^\/+/, '')}`;
+  if (typeof window === 'undefined') return;
+  if (window.location.hash !== target) window.location.hash = target;
+}
+
+function subscribe(cb: () => void) {
+  window.addEventListener('hashchange', cb);
+  return () => window.removeEventListener('hashchange', cb);
+}
+
+export function useRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => '');
+  return parseRoute(hash);
+}

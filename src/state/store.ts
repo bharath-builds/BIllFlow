@@ -1,0 +1,282 @@
+import { useSyncExternalStore } from 'react';
+import { addItem, BillingError, removeItem, setDiscount, updateQty, updateRate } from '../domain/billing';
+import { createCustomer, LedgerError, updateCustomerPhone, balanceOf } from '../domain/ledger';
+import { buildReminder, normalizePhone } from '../domain/reminders';
+import { createSeedData } from '../data/seed';
+import { clearData, loadData, saveData } from '../storage/persistence';
+import type { AppData, CommandResult, CommandSource, ConversationContext, Intent, Lang, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
+import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
+import { navigate } from './router';
+
+export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'clarify' | 'speaking' | 'success' | 'error';
+
+export interface Exchange {
+  id: number;
+  /** What the shopkeeper said or typed. Empty for button-driven actions. */
+  heard: string;
+  source: CommandSource;
+  result: CommandResult;
+  at: number;
+}
+
+export interface Toast {
+  id: number;
+  message: string;
+  tone: 'success' | 'error' | 'info';
+}
+
+export interface UiState {
+  data: AppData;
+  ctx: ConversationContext;
+  storageStatus: 'loaded' | 'seeded' | 'recovered';
+  exchanges: Exchange[];
+  assistantOpen: boolean;
+  /** Focus the text box when the assistant opens (keyboard entry). */
+  assistantTyping: boolean;
+  reminder: ReminderDraft | null;
+  highlight: string[];
+  toast: Toast | null;
+  voice: { status: VoiceStatus; interim: string; error: string | null };
+  demoProgress: number[];
+}
+
+type Listener = () => void;
+
+const loaded = loadData();
+let state: UiState = {
+  data: loaded.data,
+  ctx: emptyContext(),
+  storageStatus: loaded.status,
+  exchanges: [],
+  assistantOpen: false,
+  assistantTyping: false,
+  reminder: null,
+  highlight: [],
+  toast: null,
+  voice: { status: 'idle', interim: '', error: null },
+  demoProgress: [],
+};
+const listeners = new Set<Listener>();
+let seq = 0;
+
+export function getState(): UiState {
+  return state;
+}
+
+function set(patch: Partial<UiState>) {
+  const prevData = state.data;
+  state = { ...state, ...patch };
+  if (patch.data && patch.data !== prevData) saveData(state.data);
+  listeners.forEach((l) => l());
+}
+
+export function subscribe(l: Listener): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useStore<T>(selector: (s: UiState) => T): T {
+  return useSyncExternalStore(subscribe, () => selector(state), () => selector(state));
+}
+
+// ------------------------------------------------------------------ helpers
+
+export function toast(message: string, tone: Toast['tone'] = 'info') {
+  set({ toast: { id: ++seq, message, tone } });
+}
+
+export function setVoice(patch: Partial<UiState['voice']>) {
+  set({ voice: { ...state.voice, ...patch } });
+}
+
+/** Apply an executor result to the UI: data, conversation, history and navigation. */
+function apply(out: ExecOutput, heard: string, source: CommandSource): CommandResult {
+  const exchange: Exchange = { id: ++seq, heard, source, result: out.result, at: Date.now() };
+  const patch: Partial<UiState> = {
+    data: out.data,
+    ctx: out.ctx,
+    exchanges: [...state.exchanges, exchange].slice(-20),
+    highlight: out.result.touchedItemIds ?? state.highlight,
+  };
+  // Questions and confirmations must be visible, wherever they came from.
+  if (out.ctx.pending || out.result.tone === 'question') patch.assistantOpen = true;
+  if (out.result.reminder) {
+    // The reminder review sheet takes over from the assistant.
+    patch.reminder = out.result.reminder;
+    patch.assistantOpen = false;
+  }
+  set(patch);
+  const nav = out.result.navigate;
+  if (nav && source !== 'manual') navigate(nav);
+  return out.result;
+}
+
+// ------------------------------------------------------------------ commands
+
+/** Parse and run free text — the same path for speech, typing and demo chips. */
+export function submitText(text: string, source: CommandSource, confidence?: number): CommandResult | null {
+  const clean = text.trim();
+  if (!clean) return null;
+  const out = runText({ data: state.data, ctx: state.ctx }, clean, { source, confidence });
+  return apply(out, clean, source);
+}
+
+export function runCommand(intent: Intent, extra: Partial<VoiceCommand> = {}, heard = ''): CommandResult {
+  const out = executeCommand({ data: state.data, ctx: state.ctx }, structured(intent, extra));
+  return apply(out, heard, 'manual');
+}
+
+export const confirmPending = () => runCommand('CONFIRM');
+export const cancelPending = () => runCommand('CANCEL');
+export const chooseOption = (index: number) => runCommand('CHOOSE', { index });
+export const choosePriceKind = (priceKind: PriceKind) => runCommand('CHOOSE', { priceKind });
+export const answerRate = (amountPaise: number) => runCommand('CHOOSE', { amountPaise, priceKind: 'rate' });
+
+export function requestCredit(customerId: string) {
+  const c = state.data.customers.find((x) => x.id === customerId);
+  if (!c) return;
+  runCommand('SAVE_CREDIT_BILL', { customer: { name: c.name, customerId: c.id, score: 1 } });
+}
+
+export function requestPayment(customerId: string, amountPaise: number) {
+  const c = state.data.customers.find((x) => x.id === customerId);
+  if (!c) return;
+  runCommand('RECORD_PAYMENT', { customer: { name: c.name, customerId: c.id, score: 1 }, amountPaise });
+}
+
+export function saveCashBill() {
+  return runCommand('SAVE_CASH_BILL');
+}
+
+export function undoDraft() {
+  return runCommand('UNDO');
+}
+
+export function reverseTransaction(type: 'bill' | 'payment', id: string) {
+  const out = requestReversal({ data: state.data, ctx: state.ctx }, type, id);
+  apply(out, '', 'manual');
+}
+
+// -------------------------------------------------------------- manual draft
+
+function draftEdit(fn: (d: AppData['draft']) => AppData['draft'], touched?: string): boolean {
+  try {
+    const next = fn(state.data.draft);
+    set({ data: withDraft(state.data, next), highlight: touched ? [touched] : state.highlight });
+    return true;
+  } catch (e) {
+    if (e instanceof BillingError) {
+      const msg: Record<string, string> = {
+        INVALID_QTY: 'Quantity must be more than zero.',
+        INVALID_RATE: 'Rate must be zero or more.',
+        INVALID_DISCOUNT: 'Discount must be zero or more.',
+        DISCOUNT_EXCEEDS_SUBTOTAL: 'Discount cannot be more than the subtotal.',
+        TOO_MANY_ITEMS: 'A bill can hold up to 100 items.',
+      };
+      toast(msg[e.code] ?? 'That change is not valid.', 'error');
+      return false;
+    }
+    throw e;
+  }
+}
+
+export function addProductManual(productId: string, qtyMilli: number, ratePaise: number) {
+  const p = state.data.products.find((x) => x.id === productId);
+  if (!p) return false;
+  let id = '';
+  const ok = draftEdit((d) => {
+    const r = addItem(d, { productId, name: p.name, qtyMilli, unit: p.unit, ratePaise });
+    id = r.item.id;
+    return r.draft;
+  });
+  if (ok) set({ highlight: [id] });
+  return ok;
+}
+
+export const setItemQty = (itemId: string, qtyMilli: number) => draftEdit((d) => updateQty(d, itemId, qtyMilli), itemId);
+export const setItemRate = (itemId: string, ratePaise: number) => draftEdit((d) => updateRate(d, itemId, ratePaise), itemId);
+export const removeDraftItem = (itemId: string) => draftEdit((d) => removeItem(d, itemId));
+export const setDraftDiscount = (paise: number) => draftEdit((d) => setDiscount(d, paise));
+export const clearDraft = () => runCommand('CLEAR_BILL');
+
+// ---------------------------------------------------------------- customers
+
+export function addCustomer(name: string, phoneInput: string): string | null {
+  const phone = phoneInput.trim() ? normalizePhone(phoneInput) : null;
+  if (phoneInput.trim() && !phone) {
+    toast('Enter a valid 10-digit Indian mobile number.', 'error');
+    return null;
+  }
+  try {
+    const r = createCustomer(state.data, name, phone, Date.now());
+    set({ data: r.data });
+    toast(`${r.customer.name} added.`, 'success');
+    return r.customer.id;
+  } catch (e) {
+    if (e instanceof LedgerError) toast(e.code === 'DUPLICATE_CUSTOMER' ? 'A customer with this name already exists.' : 'Enter a name of 2–40 letters.', 'error');
+    return null;
+  }
+}
+
+export function savePhone(customerId: string, phoneInput: string): boolean {
+  const phone = phoneInput.trim() ? normalizePhone(phoneInput) : null;
+  if (phoneInput.trim() && !phone) {
+    toast('Enter a valid 10-digit Indian mobile number.', 'error');
+    return false;
+  }
+  set({ data: updateCustomerPhone(state.data, customerId, phone) });
+  return true;
+}
+
+export function openReminder(customerId: string) {
+  const c = state.data.customers.find((x) => x.id === customerId);
+  if (!c) return;
+  const bal = balanceOf(state.data.ledger, customerId);
+  set({ reminder: { customerId, message: buildReminder(state.data.settings.lang, c.name, bal, state.data.settings.shopName) } });
+}
+
+export const closeReminder = () => set({ reminder: null });
+
+// ------------------------------------------------------------------ settings
+
+export function updateSettings(patch: Partial<ShopSettings>) {
+  set({ data: { ...state.data, settings: { ...state.data.settings, ...patch } } });
+}
+
+export function setLanguage(lang: Lang) {
+  updateSettings({ lang });
+}
+
+export function finishOnboarding(patch: Partial<ShopSettings>) {
+  updateSettings({ ...patch, onboarded: true });
+}
+
+/** Wipe everything and return to the seeded demo shop. */
+export function resetDemoData() {
+  const keep = state.data.settings;
+  clearData();
+  const fresh = createSeedData(Date.now());
+  set({
+    data: { ...fresh, settings: { ...fresh.settings, lang: keep.lang, speak: keep.speak, onboarded: true, demoMode: keep.demoMode, shopName: keep.shopName } },
+    ctx: emptyContext(),
+    exchanges: [],
+    highlight: [],
+    reminder: null,
+    demoProgress: [],
+  });
+  toast('Demo data restored.', 'success');
+}
+
+// ----------------------------------------------------------------- assistant
+
+export function openAssistant(typing = false) {
+  set({ assistantOpen: true, assistantTyping: typing });
+}
+
+export function closeAssistant() {
+  set({ assistantOpen: false, assistantTyping: false });
+}
+
+export function markDemoStep(index: number) {
+  if (!state.demoProgress.includes(index)) set({ demoProgress: [...state.demoProgress, index] });
+}

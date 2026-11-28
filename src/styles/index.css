@@ -1,0 +1,273 @@
+/*
+ * BillFlow design system.
+ * Fonts are self-hosted from @fontsource packages and bundled into /assets by
+ * Vite; nothing is fetched from a font CDN at runtime. Licences: /licenses/fonts.
+ */
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource-variable/noto-sans-devanagari/wght.css';
+@import '@fontsource-variable/noto-sans-telugu/wght.css';
+@import '@fontsource-variable/noto-sans-tamil/wght.css';
+@import '@fontsource-variable/noto-sans-bengali/wght.css';
+@import 'tailwindcss';
+
+@theme {
+  /* Indic scripts fall through to the matching Noto Sans face glyph by glyph. */
+  --font-sans: 'DM Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', 'Noto Sans Tamil Variable',
+    'Noto Sans Bengali Variable', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', 'Noto Sans Tamil Variable',
+    'Noto Sans Bengali Variable', Georgia, serif;
+
+  --color-ivory: #f6f2e9;
+  --color-paper: #fffcf5;
+  --color-sand: #efe9dc;
+  --color-ink: #1d1b18;
+  --color-ink-2: #46423b;
+  --color-ink-3: #67625a;
+  --color-line: #e4ddcf;
+  --color-line-strong: #cfc6b4;
+  --color-emerald: #1e6a51;
+  --color-emerald-deep: #154d3b;
+  --color-emerald-tint: #e3eee6;
+  --color-emerald-wash: #f0f5f1;
+  --color-amber: #8a5a0b;
+  --color-amber-tint: #f7ead0;
+  --color-danger: #9f3527;
+  --color-danger-tint: #f6e1db;
+
+  --text-display: 2.75rem;
+  --text-display--line-height: 1.05;
+  --text-title: 2rem;
+  --text-title--line-height: 1.1;
+
+  --radius-card: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(29 27 24 / 0.04), 0 8px 24px -12px rgb(29 27 24 / 0.12);
+}
+
+@layer base {
+  html {
+    font-size: 106.25%; /* 17px base — comfortable for readers 25–65 */
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    letter-spacing: -0.003em;
+    font-feature-settings: 'ss01' 0;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  :lang(hi), :lang(mr), :lang(te), :lang(ta), :lang(bn) {
+    line-height: 1.7; /* Indic scripts need room for matras and conjuncts */
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--color-emerald);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  button, [role='button'], a, input, select, textarea {
+    touch-action: manipulation;
+  }
+  ::selection {
+    background: var(--color-emerald-tint);
+  }
+}
+
+@layer components {
+  /* Tabular numerals for every financial figure so columns align. */
+  .num {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+    letter-spacing: -0.01em;
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-3);
+  }
+  .card {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+  }
+  .rule {
+    border-color: var(--color-line);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0 1.25rem;
+    border-radius: 999px;
+    font-weight: 550;
+    font-size: 0.97rem;
+    transition: background-color 150ms, border-color 150ms, color 150ms, transform 150ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-emerald);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-emerald-deep);
+  }
+  .btn-amber {
+    background: var(--color-amber);
+    color: #fff;
+  }
+  .btn-amber:hover:not(:disabled) {
+    background: #74490a;
+  }
+  .btn-outline {
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .btn-outline:hover:not(:disabled) {
+    border-color: var(--color-ink-3);
+  }
+  .btn-quiet {
+    color: var(--color-ink-2);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--color-sand);
+  }
+  .btn-danger {
+    background: var(--color-danger);
+    color: #fff;
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 999px;
+    color: var(--color-ink-2);
+    transition: background-color 150ms;
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--color-sand);
+  }
+  .icon-btn:disabled {
+    opacity: 0.35;
+  }
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 1rem;
+    border-radius: 0.9rem;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: var(--color-ink-3);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-emerald);
+    box-shadow: 0 0 0 3px var(--color-emerald-tint);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-paper);
+    font-size: 0.92rem;
+    color: var(--color-ink-2);
+    transition: border-color 150ms, background-color 150ms;
+  }
+  .chip:hover {
+    border-color: var(--color-ink-3);
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+@keyframes bf-pulse {
+  0% { transform: scale(1); opacity: 0.45; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes bf-rise {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes bf-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes bf-bar {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}
+@keyframes bf-flash {
+  0% { background-color: var(--color-emerald-tint); }
+  100% { background-color: transparent; }
+}
+.anim-pulse::before,
+.anim-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-emerald);
+  animation: bf-pulse 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  z-index: -1;
+}
+.anim-pulse::after {
+  animation-delay: 0.8s;
+}
+.anim-rise {
+  animation: bf-rise 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.anim-fade {
+  animation: bf-fade 200ms ease both;
+}
+.anim-flash {
+  animation: bf-flash 1.6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .anim-pulse::before, .anim-pulse::after {
+    display: none;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
