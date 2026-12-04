@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronRight, Keyboard, ReceiptText } from 'lucide-react';
+import { ArrowRight, ChevronRight, Keyboard, Package, ReceiptText } from 'lucide-react';
 import { DemoGuide } from '../components/DemoGuide';
 import { MicButton } from '../components/MicButton';
 import { Amount, Eyebrow } from '../components/ui';
 import { EXAMPLES } from '../data/examples';
+import { activeProducts } from '../domain/catalog';
 import { allBalances } from '../domain/ledger';
 import { activityFeed, todaySummary } from '../domain/reports';
 import { openAssistant, useStore } from '../state/store';
@@ -24,6 +25,7 @@ function useRotatingExample(examples: string[]) {
 export function Home() {
   const data = useStore((s) => s.data);
   const status = useStore((s) => s.voice.status);
+  const isDemo = useStore((s) => s.scope === 'demo');
   const { lang, shopName, demoMode } = data.settings;
   const pack = getPack(lang);
   // Recompute 'today' whenever records change.
@@ -57,6 +59,19 @@ export function Home() {
           {pack.ui.greeting[greetingKey(now)]}.
         </h1>
       </header>
+
+      {!isDemo && activeProducts(data.products).length === 0 && (
+        <a href="#/setup" className="card mt-6 flex items-center gap-4 p-5 transition-colors hover:border-line-strong" data-testid="home-add-products">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-tint text-emerald" aria-hidden>
+            <Package size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-ink">Add your products</span>
+            <span className="block text-sm text-ink-3">Import your price list or add items, so the assistant bills at your rates.</span>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-ink-3" aria-hidden />
+        </a>
+      )}
 
       {/* Voice hero */}
       <section aria-label="Voice billing" className="flex flex-col items-center pt-10 pb-8 text-center">

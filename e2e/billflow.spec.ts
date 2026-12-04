@@ -55,6 +55,123 @@ test.describe('BillFlow', () => {
     await expect(page.getByTestId('try-demo')).toBeVisible();
   });
 
+  test('sets up a real shop with empty books, separate from the demo', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('setup-shop').click();
+
+    // Language: native scripts, Telugu chosen.
+    await expect(page.getByText('తెలుగు')).toBeVisible();
+    await page.getByTestId('lang-te').click();
+    await page.getByTestId('language-next').click();
+
+    // Shop setup validates the required fields.
+    await page.getByTestId('shop-submit').click();
+    await expect(page.getByText('Enter the shop name (2–60 letters).')).toBeVisible();
+    await expect(page.getByText('Choose what kind of shop this is.')).toBeVisible();
+    await page.getByLabel('Shop name').fill('Lakshmi Kirana');
+    await page.getByTestId('shop-category').getByRole('button', { name: 'Kirana / Grocery' }).click();
+    await page.getByLabel('Owner’s name').fill('Lakshmi Devi');
+    await page.getByLabel('Shop phone (optional)').fill('12345');
+    await page.getByTestId('shop-submit').click();
+    await expect(page.getByText('Enter a valid 10-digit mobile number.')).toBeVisible();
+    await page.getByLabel('Shop phone (optional)').fill('98765 43210');
+    await page.getByTestId('shop-submit').click();
+
+    // Last step offers the product list; it can be skipped.
+    await expect(page.getByTestId('catalogue-setup')).toBeVisible();
+    await page.getByTestId('setup-later').click();
+
+    // Workspace for the new shop: no demo customers, products or sales.
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Lakshmi Kirana').first()).toBeVisible();
+    await expect(page.getByTestId('demo-guide')).toHaveCount(0);
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh')).toHaveCount(0);
+
+    // Products: add one, bill it by voice text at the shop's price, then remove it.
+    await page.goto('/#/');
+    await page.getByTestId('home-add-products').click();
+    await page.getByTestId('setup-manual').click();
+    await expect(page.getByText('No products yet')).toBeVisible();
+    await page.getByTestId('add-product').click();
+    await page.getByLabel('Product name').fill('Sona Masoori Rice');
+    await page.getByLabel('Selling price per kg (₹)').fill('60');
+    await page.getByLabel('Other names (optional)').fill('chawal, rice');
+    await page.getByTestId('save-product').click();
+    await expect(page.getByTestId('product-Sona Masoori Rice')).toContainText('₹60');
+    await say(page, 'chawal 2 kilo');
+    await expect(response(page).last()).toContainText('120');
+    await page.keyboard.press('Escape');
+    await page.goto('/#/products');
+    await page.getByRole('button', { name: 'Remove Sona Masoori Rice' }).click();
+    await page.getByTestId('confirm-remove-product').click();
+    await expect(page.getByText('No products yet')).toBeVisible();
+
+    // Survives a reload, and the demo reset is not offered for a real shop.
+    await page.reload();
+    await page.goto('/#/settings');
+    await expect(page.getByLabel('Shop name')).toHaveValue('Lakshmi Kirana');
+    await expect(page.getByTestId('reset-demo')).toHaveCount(0);
+
+    // The demo is a separate shop with its own sample data.
+    await page.goto('/#/welcome');
+    await page.getByTestId('try-demo').click();
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh').first()).toBeVisible();
+  });
+
+  test('imports a product list during setup and asks which rice', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('setup-shop').click();
+    await page.getByTestId('lang-hi').click();
+    await page.getByTestId('language-next').click();
+    await page.getByLabel('Shop name').fill('Sharma Stores');
+    await page.getByTestId('shop-category').getByRole('button', { name: 'Kirana / Grocery' }).click();
+    await page.getByLabel('Owner’s name').fill('Ravi Sharma');
+    await page.getByTestId('shop-submit').click();
+
+    await page.getByTestId('setup-import').click();
+    const csv = [
+      'Sharma Stores price list,,,',
+      'Item Name,MRP (₹),UOM,Opening Stock',
+      'Sona Masoori Rice,60,kg,100',
+      'Basmati Rice,"1,20",kg,40',
+      'Toor Dal,-140,kg,10',
+      ',,,',
+      'Tata Salt,28,pkt,50',
+    ].join('\n');
+    await page.getByTestId('import-file').setInputFiles({ name: 'prices.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+
+    // Headings are found under the title row and matched to fields.
+    const map = page.getByTestId('column-map');
+    await expect(map.getByLabel('Import “Item Name” as')).toHaveValue('name');
+    await expect(map.getByLabel('Import “MRP (₹)” as')).toHaveValue('price');
+    await expect(map.getByLabel('Import “Opening Stock” as')).toHaveValue('stock');
+    await page.getByTestId('import-next').click();
+
+    // Exact counts before anything is saved; the bad row says why.
+    await expect(page.getByTestId('count-create')).toHaveText('3');
+    await expect(page.getByTestId('count-error')).toHaveText('1');
+    await expect(page.getByTestId('import-problems')).toContainText('Row 5');
+    await expect(page.getByTestId('import-problems')).toContainText('“-140” is negative');
+    await page.getByTestId('import-confirm').click();
+    await expect(page.getByTestId('import-done')).toContainText('3 new products added');
+    await expect(page.getByTestId('download-problems')).toBeVisible();
+    await page.getByTestId('import-finish').click();
+
+    // "Chawal" fits both rices: the assistant asks, with the shop's prices.
+    await say(page, 'chawal 2 kilo');
+    await expect(response(page).last()).toHaveText('Sona Masoori Rice ₹60 ya Basmati Rice ₹120? Kaun sa?');
+    await say(page, 'basmati');
+    await expect(response(page).last()).toContainText('240');
+    await page.keyboard.press('Escape');
+
+    // Products show stock counted from the import.
+    await page.goto('/#/products');
+    await expect(page.getByTestId('product-Sona Masoori Rice')).toContainText('In stock: 100 kg');
+    await expect(page.getByTestId('product-Tata Salt')).toContainText('₹28');
+  });
+
   test('completes the full voice billing journey with exact amounts', async ({ page }) => {
     await enterDemo(page);
     await say(page, 'Daal 2 kilo 180, chawal 5 kilo 300, cheeni 1 kilo 45, tel 1 litre 140');

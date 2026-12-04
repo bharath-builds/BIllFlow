@@ -1,8 +1,8 @@
 import { emptyDraft, makeItem } from '../domain/billing';
-import type { AppData, Bill, Customer, LedgerEntry, Product } from '../types';
+import type { AppData, Bill, Customer, LedgerEntry, Product, ShopSettings } from '../types';
 import { PRODUCT_SEEDS } from './products';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const DAY = 86_400_000;
 
 /**
@@ -74,5 +74,27 @@ export function createSeedData(now: number): AppData {
     draft: emptyDraft(now),
     draftHistory: [],
     billCounter: bills.length,
+    priceHistory: [],
+    movements: [],
+    importJobs: [],
+  };
+}
+
+/** A real shop starts with no products, customers or history — never the demo data. */
+export function createEmptyData(now: number, settings: ShopSettings): AppData {
+  return {
+    version: SCHEMA_VERSION,
+    settings: { ...settings, onboarded: true, demoMode: false },
+    products: [],
+    customers: [],
+    bills: [],
+    ledger: [],
+    payments: [],
+    draft: emptyDraft(now),
+    draftHistory: [],
+    billCounter: 0,
+    priceHistory: [],
+    movements: [],
+    importJobs: [],
   };
 }

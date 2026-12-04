@@ -19,6 +19,69 @@ export interface Product {
   /** Last confirmed rate per unit, in paise. null when never confirmed. */
   ratePaise: number | null;
   updatedAt: number;
+  /** Removed from the catalogue. Kept so past bills still resolve; never matched again. */
+  archivedAt?: number;
+  /** Short per-shop code (P001, P002…), assigned when the product is created. */
+  code?: string;
+  sku?: string | null;
+  barcode?: string | null;
+  category?: string | null;
+  brand?: string | null;
+  /** Purchase (cost) price per unit, in paise. */
+  costPaise?: number | null;
+  /** Count stock for this product from its movements. */
+  trackStock?: boolean;
+  /** Warn when stock falls to this level (milli-units). */
+  minStockMilli?: number | null;
+  /** GST rate in basis points (500 = 5%). Recorded only; bills do not add tax yet. */
+  taxRateBp?: number | null;
+  /**
+   * Regional names generated from the grocery dictionary ("chawal", "బియ్యం" for
+   * a rice product). Matched like other names, but an other name the shop typed
+   * always wins over a generated one.
+   */
+  autoAliases?: string[];
+}
+
+export type PriceSource = 'manual' | 'import' | 'bill';
+
+/** One change of a product's selling or purchase price. Never edited. */
+export interface PriceChange {
+  id: string;
+  productId: string;
+  kind: 'selling' | 'purchase';
+  oldPaise: number | null;
+  newPaise: number | null;
+  source: PriceSource;
+  createdAt: number;
+}
+
+export type MovementKind = 'opening' | 'sale' | 'sale_reversal' | 'adjustment';
+
+/** A change in stock on hand. Stock is the sum of a product's movements; nothing is overwritten. */
+export interface StockMovement {
+  id: string;
+  productId: string;
+  kind: MovementKind;
+  /** Signed, in the product's unit: positive adds stock, negative removes it. */
+  qtyMilli: number;
+  billId?: string;
+  importJobId?: string;
+  note?: string;
+  createdAt: number;
+}
+
+/** What one catalogue import did, kept for audit. */
+export interface ImportJob {
+  id: string;
+  fileName: string;
+  totalRows: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  empty: number;
+  createdAt: number;
 }
 
 export interface BillItem {
@@ -100,7 +163,16 @@ export interface ShopSettings {
   voiceURI?: string | null;
   /** Speaking speed, 0.7–1.3. */
   speechRate?: number;
+  /** Shop profile collected at onboarding (real shops only). */
+  category?: ShopCategory;
+  ownerName?: string;
+  currency?: 'INR';
+  address?: string | null;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
 }
+
+export type ShopCategory = 'grocery' | 'supermarket' | 'vegetables' | 'clothing' | 'stationery' | 'tea_stall' | 'general' | 'other';
 
 export interface AppData {
   version: number;
@@ -114,6 +186,11 @@ export interface AppData {
   /** Snapshots of earlier draft states for draft-level undo. */
   draftHistory: DraftBill[];
   billCounter: number;
+  /** Price changes, oldest first. */
+  priceHistory: PriceChange[];
+  /** Stock movements, oldest first. */
+  movements: StockMovement[];
+  importJobs: ImportJob[];
 }
 
 export type Intent =

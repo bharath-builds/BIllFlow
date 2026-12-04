@@ -2,8 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { addItem, BillingError, removeItem, setDiscount, updateQty, updateRate } from '../domain/billing';
 import { createCustomer, LedgerError, updateCustomerPhone, balanceOf } from '../domain/ledger';
 import { buildReminder, normalizePhone } from '../domain/reminders';
+import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { createSeedData } from '../data/seed';
-import { clearData, loadData, saveData } from '../storage/persistence';
+import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
 import type { AppData, CommandResult, CommandSource, ConversationContext, Intent, Lang, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
 import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
 import { navigate } from './router';
@@ -26,6 +27,8 @@ export interface Toast {
 }
 
 export interface UiState {
+  /** Which shop's books are open: the demo shop or a real shop id. */
+  scope: Scope;
   data: AppData;
   ctx: ConversationContext;
   storageStatus: 'loaded' | 'seeded' | 'recovered';
@@ -42,8 +45,14 @@ export interface UiState {
 
 type Listener = () => void;
 
-const loaded = loadData();
+function initialScope(): Scope {
+  const s = getActiveScope();
+  return s !== 'demo' && !hasSavedData(s) ? 'demo' : s;
+}
+const startScope = initialScope();
+const loaded = loadData(undefined, Date.now(), keyFor(startScope));
 let state: UiState = {
+  scope: startScope,
   data: loaded.data,
   ctx: emptyContext(),
   storageStatus: loaded.status,
@@ -63,11 +72,31 @@ export function getState(): UiState {
   return state;
 }
 
+let saveFailedShown = false;
+
 function set(patch: Partial<UiState>) {
   const prevData = state.data;
   state = { ...state, ...patch };
-  if (patch.data && patch.data !== prevData) saveData(state.data);
+  if (patch.data && patch.data !== prevData) {
+    const ok = saveData(state.data, undefined, keyFor(state.scope));
+    if (!ok && !saveFailedShown) {
+      // Never fail silently: the shopkeeper must know this device is not keeping their books.
+      saveFailedShown = true;
+      state = { ...state, toast: { id: ++seq, message: 'This phone could not save your data (storage full or blocked). Free up space or back up now.', tone: 'error' } };
+    } else if (ok) saveFailedShown = false;
+  }
   listeners.forEach((l) => l());
+}
+
+/**
+ * Open another shop's books on this device. With `data`, those books are saved
+ * as that shop's copy (new shop or cloud restore); otherwise they are loaded.
+ */
+export function switchScope(scope: Scope, data?: AppData) {
+  const next = data ?? loadData(undefined, Date.now(), keyFor(scope)).data;
+  setActiveScope(scope);
+  state = { ...state, scope };
+  set({ data: next, ctx: emptyContext(), exchanges: [], highlight: [], reminder: null, demoProgress: [] });
 }
 
 export function subscribe(l: Listener): () => void {
@@ -237,6 +266,62 @@ export function openReminder(customerId: string) {
 
 export const closeReminder = () => set({ reminder: null });
 
+// ----------------------------------------------------------------- products
+
+function catalogMessage(e: unknown): string {
+  if (!(e instanceof CatalogError)) throw e;
+  switch (e.code) {
+    case 'INVALID_NAME':
+      return 'Enter a product name of 2–60 letters.';
+    case 'INVALID_RATE':
+      return 'Price must be zero or more (up to ₹1,00,000).';
+    case 'INVALID_UNIT':
+      return 'Choose a unit.';
+    case 'DUPLICATE_PRODUCT':
+      return `“${e.detail}” already uses that name. Use a different name.`;
+    default:
+      return 'That product was not found.';
+  }
+}
+
+/** Replace the shop's books with the result of a catalogue import (built from the current data). */
+export function setImportedData(data: AppData) {
+  set({ data });
+}
+
+/** Returns an error message, or null when saved. */
+export function saveNewProduct(input: ProductInput): string | null {
+  try {
+    const r = createProduct(state.data, input, Date.now());
+    set({ data: r.data });
+    toast(`${r.product.name} added.`, 'success');
+    return null;
+  } catch (e) {
+    return catalogMessage(e);
+  }
+}
+
+export function saveProduct(id: string, input: ProductInput): string | null {
+  try {
+    set({ data: updateProduct(state.data, id, input, Date.now()) });
+    toast('Product saved.', 'success');
+    return null;
+  } catch (e) {
+    return catalogMessage(e);
+  }
+}
+
+export function removeProduct(id: string): string | null {
+  try {
+    const name = state.data.products.find((p) => p.id === id)?.name ?? 'Product';
+    set({ data: archiveProduct(state.data, id, Date.now()) });
+    toast(`${name} removed from your products.`, 'success');
+    return null;
+  } catch (e) {
+    return catalogMessage(e);
+  }
+}
+
 // ------------------------------------------------------------------ settings
 
 export function updateSettings(patch: Partial<ShopSettings>) {
@@ -253,6 +338,8 @@ export function finishOnboarding(patch: Partial<ShopSettings>) {
 
 /** Wipe everything and return to the seeded demo shop. */
 export function resetDemoData() {
+  // Only the demo shop can be reset; a real shop's books are never wiped from here.
+  if (state.scope !== 'demo') return;
   const keep = state.data.settings;
   clearData();
   const fresh = createSeedData(Date.now());

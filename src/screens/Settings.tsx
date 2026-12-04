@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Download, Play, RotateCcw, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { CloudBackup } from '../components/CloudBackup';
 import { PageHeader, Sheet, Toggle } from '../components/ui';
 import { exportJson } from '../storage/persistence';
 import { resetDemoData, setLanguage, toast, updateSettings, useStore } from '../state/store';
@@ -24,6 +25,7 @@ function Capability({ ok, label, detail }: { ok: boolean; label: string; detail:
 
 export function Settings() {
   const data = useStore((s) => s.data);
+  const isDemo = useStore((s) => s.scope === 'demo');
   const { settings } = data;
   const [shopName, setShopName] = useState(settings.shopName);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -85,6 +87,8 @@ export function Settings() {
           </a>
         </div>
       </section>
+
+      <CloudBackup />
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="lang-title">
         <h2 id="lang-title" className="text-[1.5rem] text-ink">
@@ -169,15 +173,19 @@ export function Settings() {
         </h2>
         <p className="mt-2 flex gap-2 text-sm text-ink-2">
           <ShieldCheck size={18} className="shrink-0 text-emerald" aria-hidden />
-          Records stay in this browser on this device. No account, no server, no audio stored.
+          {isDemo
+            ? 'This is the sample shop. Its records stay in this browser only.'
+            : 'Your books are saved on this phone first, so billing works offline. No audio is stored.'}
         </p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <button type="button" className="btn btn-outline flex-1" onClick={exportData}>
             <Download size={18} aria-hidden /> Export JSON
           </button>
-          <button type="button" className="btn btn-outline flex-1 text-danger" onClick={() => setConfirmReset(true)} data-testid="reset-demo">
-            <RotateCcw size={18} aria-hidden /> Reset demo data
-          </button>
+          {isDemo && (
+            <button type="button" className="btn btn-outline flex-1 text-danger" onClick={() => setConfirmReset(true)} data-testid="reset-demo">
+              <RotateCcw size={18} aria-hidden /> Reset demo data
+            </button>
+          )}
         </div>
       </section>
 

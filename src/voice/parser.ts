@@ -36,35 +36,118 @@ const RATE_LINKERS = new Set(['ka', 'ki', 'ke', 'का', 'की', 'के', 'p
 const PERCENT_WORDS = new Set(['percent', 'pratishat', 'प्रतिशत', 'परसेंट', 'శాతం', 'சதவீதம்', 'टक्के', 'শতাংশ']);
 const NEUTRAL_REPLY_WORDS = new Set(['kar', 'do', 'karo', 'please', 'ji', 'ok', 'okay', 'save', 'bhai', 'हाँ', 'जी', 'दो', 'कर', 'करो', ',']);
 
-function productCandidates(products: Product[]): FuzzyCandidate<string>[] {
-  return products.map((p) => ({
-    value: p.id,
-    keys: [...new Set([p.name, ...Object.values(p.names), ...p.aliases].map(phoneticKey).filter(Boolean))],
-  }));
+/**
+ * Product retrieval, in levels:
+ *   L1 exact     — the words are a name the product has ("chawal", "चावल").
+ *   L2 normalised — same phonetic key across scripts and spellings ("chaaval").
+ *   L3 word      — one word of a product's name ("rice" in "Sona Masoori Rice").
+ *   L3 fuzzy     — close phonetic match (mis-heard or mis-spelt).
+ * Names the shop typed always win over generated regional names. When two or
+ * more products fit equally well, all are returned so the assistant can ask
+ * which one; a shared name never silently picks one product.
+ */
+export interface ProductIndex {
+  exact: Map<string, string[]>;
+  phonetic: Map<string, string[]>;
+  words: Map<string, string[]>;
+  candidates: FuzzyCandidate<string>[];
+}
+
+const WORD_SCORE = 0.85;
+/** Fewest letters for a single name word to identify a product on its own. */
+const WORD_MIN = 3;
+
+const lower = (s: string) => s.normalize('NFC').toLowerCase().trim();
+const indexCache = new WeakMap<Product[], ProductIndex>();
+
+function push(map: Map<string, string[]>, key: string, id: string) {
+  if (!key) return;
+  const list = map.get(key);
+  if (!list) map.set(key, [id]);
+  else if (!list.includes(id)) list.push(id);
+}
+
+/** Build (or reuse) the lookup index for a product list. */
+export function productIndex(products: Product[]): ProductIndex {
+  const cached = indexCache.get(products);
+  if (cached) return cached;
+  const exact = new Map<string, string[]>();
+  const phonetic = new Map<string, string[]>();
+  const autoExact = new Map<string, string[]>();
+  const autoPhonetic = new Map<string, string[]>();
+  const words = new Map<string, string[]>();
+  const candidates: FuzzyCandidate<string>[] = [];
+  for (const p of products) {
+    const own = [p.name, ...Object.values(p.names), ...p.aliases].filter((x): x is string => Boolean(x));
+    const auto = p.autoAliases ?? [];
+    const keys = new Set<string>();
+    for (const n of own) {
+      push(exact, lower(n), p.id);
+      const k = phoneticKey(n);
+      push(phonetic, k, p.id);
+      if (k) keys.add(k);
+    }
+    for (const n of auto) {
+      push(autoExact, lower(n), p.id);
+      const k = phoneticKey(n);
+      push(autoPhonetic, k, p.id);
+      if (k) keys.add(k);
+    }
+    for (const n of [p.name, ...Object.values(p.names)]) {
+      if (!n) continue;
+      const parts = lower(n).split(/[^\p{L}\p{M}\p{Nd}]+/u).filter(Boolean);
+      if (parts.length < 2) continue;
+      for (const w of parts) {
+        const k = phoneticKey(w);
+        if (k.length >= WORD_MIN) push(words, k, p.id);
+      }
+    }
+    candidates.push({ value: p.id, keys: [...keys] });
+  }
+  // A generated name only counts where the shop has not used that name for a product itself.
+  for (const [k, ids] of autoExact) if (!exact.has(k) && !phonetic.has(phoneticKey(k))) for (const id of ids) push(exact, k, id);
+  for (const [k, ids] of autoPhonetic) if (!phonetic.has(k)) for (const id of ids) push(phonetic, k, id);
+  const index = { exact, phonetic, words, candidates };
+  indexCache.set(products, index);
+  return index;
 }
 
 /** Match product words (possibly several) against the catalogue. */
 export function matchProduct(words: string[], products: Product[]): ProductMatch & { matchedText: string } {
-  const candidates = productCandidates(products);
-  const exactNative = new Map<string, string>();
-  for (const p of products) for (const a of p.aliases) exactNative.set(a.normalize('NFC').toLowerCase(), p.id);
+  const index = productIndex(products);
   let best: { id: string; score: number; text: string } | null = null;
   const scores = new Map<string, number>();
   for (const gram of ngrams(words, 3)) {
-    const exact = exactNative.get(gram.text);
-    const ranked = exact ? [{ value: exact, score: 1 }] : rankCandidates(gram.text, candidates);
+    const n = gram.end - gram.start;
+    const key = phoneticKey(gram.text);
+    let ranked: { value: string; score: number }[];
+    const hit = index.exact.get(lower(gram.text)) ?? (key ? index.phonetic.get(key) : undefined);
+    if (hit) ranked = hit.map((value) => ({ value, score: 1 }));
+    else {
+      ranked = rankCandidates(gram.text, index.candidates);
+      const byWord = n === 1 && key.length >= WORD_MIN ? index.words.get(key) : undefined;
+      if (byWord) {
+        const top = new Map(ranked.map((r) => [r.value, r.score]));
+        for (const id of byWord) top.set(id, Math.max(top.get(id) ?? 0, WORD_SCORE));
+        ranked = [...top].map(([value, score]) => ({ value, score }));
+      }
+    }
     for (const r of ranked) {
       // Prefer longer n-grams slightly when scores tie ("chai patti" over "chai").
-      const adjusted = r.score + (gram.end - gram.start - 1) * 0.001;
+      const adjusted = r.score + (n - 1) * 0.001;
       if ((scores.get(r.value) ?? 0) < adjusted) scores.set(r.value, adjusted);
       if (!best || adjusted > best.score) best = { id: r.value, score: adjusted, text: gram.text };
     }
   }
   if (!best || best.score < MATCH_MIN) return { productId: null, score: best?.score ?? 0, alternatives: [], matchedText: '' };
+  const top = best;
+  // An exact name only competes with other exact names of the same length; a near match with anything close.
+  const close = (s: number) => (top.score >= 1 ? top.score - s < 0.0005 : s >= MATCH_MIN && top.score - s <= AMBIGUITY_GAP);
   const alternatives = [...scores.entries()]
-    .filter(([id, s]) => id !== best!.id && s >= MATCH_MIN && best!.score - s <= AMBIGUITY_GAP && best!.score < 1)
+    .filter(([id, s]) => id !== top.id && close(s))
+    .sort((a, b) => b[1] - a[1])
     .map(([id]) => id);
-  return { productId: best.id, score: Math.min(1, best.score), alternatives, matchedText: best.text };
+  return { productId: top.id, score: Math.min(1, top.score), alternatives, matchedText: top.text };
 }
 
 function isStopWord(word: string, lex: Lexicon): boolean {
@@ -360,10 +443,13 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
 
 /** Ordinal/choice replies: "pehla", "doosra", "first", "1". Returns a zero-based index. */
 export function parseChoiceIndex(normalized: string): number | null {
-  const first = ['pehla', 'pehle', 'pahla', 'first', '1', 'ek', 'पहला', 'మొదటి', 'முதல்', 'पहिला', 'প্রথম', 'modati'];
-  const second = ['doosra', 'dusra', 'second', '2', 'दूसरा', 'రెండవ', 'இரண்டாவது', 'दुसरा', 'দ্বিতীয়', 'rendava'];
+  const choices = [
+    ['pehla', 'pehle', 'pahla', 'first', '1', 'ek', 'पहला', 'మొదటి', 'మొదటిది', 'முதல்', 'முதலாவது', 'पहिला', 'প্রথম', 'প্রথমটা', 'modati'],
+    ['doosra', 'dusra', 'second', '2', 'दूसरा', 'రెండవ', 'రెండోది', 'இரண்டாவது', 'दुसरा', 'দ্বিতীয়', 'দ্বিতীয়টা', 'rendava'],
+    ['teesra', 'tisra', 'third', '3', 'तीसरा', 'మూడవ', 'మూడోది', 'மூன்றாவது', 'तिसरा', 'তৃতীয়', 'moodava'],
+    ['chautha', 'chotha', 'fourth', '4', 'चौथा', 'నాలుగవ', 'నాలుగోది', 'நான்காவது', 'चौथा', 'চতুর্থ', 'nalugava'],
+  ];
   const w = ` ${normalized} `;
-  if (first.some((x) => w.includes(` ${x} `))) return 0;
-  if (second.some((x) => w.includes(` ${x} `))) return 1;
+  for (let i = 0; i < choices.length; i++) if (choices[i].some((x) => w.includes(` ${x} `))) return i;
   return null;
 }

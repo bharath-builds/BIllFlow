@@ -11,7 +11,7 @@ import {
   addItem as addDraftItem,
   makeItem,
 } from '../domain/billing';
-import { productName } from '../domain/catalog';
+import { activeProducts, productName } from '../domain/catalog';
 import {
   balanceOf,
   commitCashBill,
@@ -49,6 +49,8 @@ import { MATCH_CONFIDENT, matchProduct, parseChoiceIndex, parseCommand } from '.
 
 export const MAX_DRAFT_HISTORY = 30;
 export const LOW_CONFIDENCE = 0.6;
+/** Most products offered in one "which one?" question. */
+export const MAX_CHOICES = 4;
 
 export interface ExecState {
   data: AppData;
@@ -176,9 +178,9 @@ class Exec {
       while (queue.length) {
         const it = queue.shift()!;
         if (it.match.productId && it.match.alternatives.length) {
-          const options = [it.match.productId, ...it.match.alternatives].slice(0, 2);
+          const options = [it.match.productId, ...it.match.alternatives].slice(0, MAX_CHOICES);
           this.setPending({ kind: 'choose_product', options, parsed: it, queue });
-          question = this.m.chooseProduct(this.itemName({ productId: options[0], name: '' }), this.itemName({ productId: options[1], name: '' }));
+          question = this.chooseQuestion(options);
           break;
         }
         const uncertain = lowConfidence || (it.match.productId !== null && it.match.score < MATCH_CONFIDENT);
@@ -545,9 +547,19 @@ class Exec {
     }
   }
 
+  /** "Sona Masoori ₹60 ya Basmati ₹120? Kaun sa?" — names with the shop's price, so similar products can be told apart. */
+  chooseQuestion(options: string[]): string {
+    const labels = options.map((id) => {
+      const p = this.product(id);
+      const name = this.itemName({ productId: id, name: p?.name ?? '' });
+      return p?.ratePaise != null ? `${name} ₹${spokenAmount(p.ratePaise)}` : name;
+    });
+    return this.m.chooseProduct(labels.slice(0, -1).join(', '), labels[labels.length - 1]);
+  }
+
   repeatQuestion(p: PendingAction): string {
     if (p.kind === 'need_rate') return this.m.needRate(this.itemName(p.item));
-    if (p.kind === 'choose_product') return this.m.chooseProduct(this.itemName({ productId: p.options[0], name: '' }), this.itemName({ productId: p.options[1], name: '' }));
+    if (p.kind === 'choose_product') return this.chooseQuestion(p.options);
     if (p.kind === 'price_kind') return this.m.priceKind(spokenAmount(p.parsed.pricePaise!), this.unitName(this.product(p.parsed.match.productId)?.unit ?? 'kg'));
     return this.m.nothingToConfirm;
   }
@@ -589,6 +601,11 @@ class Exec {
     }
     if (p.kind === 'choose_product') {
       let index = cmd.intent === 'CHOOSE' ? (cmd.index ?? null) : parseChoiceIndex(cmd.normalized);
+      if (index === null && cmd.amountPaise !== undefined && !cmd.items?.some((i) => i.qtyMilli !== null)) {
+        // "120 wala": the option with that price.
+        const byPrice = p.options.filter((id) => this.product(id)?.ratePaise === cmd.amountPaise);
+        if (byPrice.length === 1) index = p.options.indexOf(byPrice[0]);
+      }
       if (index === null) {
         const words = cmd.normalized.split(' ');
         const m = matchProduct(words, this.data.products.filter((x) => p.options.includes(x.id)));
@@ -675,7 +692,7 @@ export function runText(
   const { data } = state;
   const command = parseCommand(text, {
     lang: data.settings.lang,
-    products: data.products,
+    products: activeProducts(data.products),
     customers: data.customers,
     source: opts.source ?? 'text',
     confidence: opts.confidence,

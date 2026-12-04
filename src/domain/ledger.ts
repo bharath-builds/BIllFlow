@@ -2,6 +2,7 @@ import type { AppData, Bill, Customer, LedgerEntry, Payment } from '../types';
 import { newId } from '../utils/id';
 import { emptyDraft, finalizeBill } from './billing';
 import { rememberRates } from './catalog';
+import { diffPrices, reversalMovements, saleMovements } from './inventory';
 
 export type LedgerErrorCode =
   | 'DUPLICATE_BILL'
@@ -55,6 +56,16 @@ function nextBillNumber(data: AppData): number {
   return data.billCounter + 1;
 }
 
+/** Catalogue memory, price history and stock movements that follow a saved bill. */
+function afterSale(data: AppData, bill: Bill, now: number): Pick<AppData, 'products' | 'priceHistory' | 'movements'> {
+  const products = rememberRates(data.products, bill.items, now);
+  return {
+    products,
+    priceHistory: [...data.priceHistory, ...diffPrices(data.products, products, 'bill', now)],
+    movements: [...data.movements, ...saleMovements(products, bill, now)],
+  };
+}
+
 /**
  * Save the current draft as a cash bill. The bill, catalogue memory and the
  * fresh draft are produced in one new AppData value, so persistence writes all
@@ -70,7 +81,7 @@ export function commitCashBill(data: AppData, now: number): { data: AppData; bil
     data: {
       ...data,
       bills: [...data.bills, bill],
-      products: rememberRates(data.products, bill.items, now),
+      ...afterSale(data, bill, now),
       billCounter: number,
       draft: emptyDraft(now),
       draftHistory: [],
@@ -103,7 +114,7 @@ export function commitCreditBill(data: AppData, customerId: string, now: number,
       ...data,
       bills: [...data.bills, bill],
       ledger,
-      products: rememberRates(data.products, bill.items, now),
+      ...afterSale(data, bill, now),
       billCounter: number,
       draft: emptyDraft(now),
       draftHistory: [],
@@ -167,7 +178,7 @@ export function reverseBill(data: AppData, billId: string, now: number): AppData
       },
     ];
   }
-  return { ...data, bills, ledger };
+  return { ...data, bills, ledger, movements: [...data.movements, ...reversalMovements(data, bill, now)] };
 }
 
 export function reversePayment(data: AppData, paymentId: string, now: number): AppData {

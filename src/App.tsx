@@ -6,8 +6,11 @@ import { ReminderSheet } from './components/ReminderSheet';
 import { Toast } from './components/Toast';
 import { Billing } from './screens/Billing';
 import { CustomerProfile, Customers } from './screens/Customers';
+import { CatalogueSetup } from './screens/CatalogueSetup';
 import { Home } from './screens/Home';
+import { ImportProducts } from './screens/ImportProducts';
 import { Onboarding } from './screens/Onboarding';
+import { Products } from './screens/Products';
 import { Settings } from './screens/Settings';
 import { Transactions } from './screens/Transactions';
 import { useRoute, type Route } from './state/router';
@@ -17,6 +20,10 @@ function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case 'billing':
       return <Billing />;
+    case 'products':
+      return <Products />;
+    case 'import':
+      return <ImportProducts />;
     case 'customers':
       return <Customers />;
     case 'customer':
@@ -60,6 +67,15 @@ export function App() {
     return (
       <>
         <Onboarding />
+        <Toast />
+      </>
+    );
+  }
+
+  if (route.name === 'setup') {
+    return (
+      <>
+        <CatalogueSetup />
         <Toast />
       </>
     );
