@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
  * preview`, a file share) can serve it, and refresh keeps the current screen.
  */
 export type Route =
+  | { name: 'welcome' }
   | { name: 'home' }
   | { name: 'billing' }
   | { name: 'customers' }
@@ -16,6 +17,8 @@ export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').split('?')[0];
   const [head, id] = path.split('/');
   switch (head) {
+    case 'welcome':
+      return { name: 'welcome' };
     case 'billing':
       return { name: 'billing' };
     case 'customers':

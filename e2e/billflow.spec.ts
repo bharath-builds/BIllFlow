@@ -32,6 +32,29 @@ test.describe('BillFlow', () => {
     await expect(page.getByRole('navigation', { name: 'Primary' }).last()).toBeVisible();
   });
 
+  test('can return to the welcome homepage after clicking Try Demo', async ({ page }) => {
+    await enterDemo(page);
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+
+    // Browser Back returns to the welcome homepage.
+    await page.goBack();
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+    await expect(page.getByTestId('back-to-shop')).toBeVisible();
+
+    // Return to shop, then use the Home "Welcome page" link.
+    await page.getByTestId('back-to-shop').click();
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await page.getByTestId('home-welcome').click();
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+
+    // Re-enter demo, then return via Settings.
+    await page.getByTestId('try-demo').click();
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await page.goto('/#/settings');
+    await page.getByTestId('settings-welcome').click();
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+  });
+
   test('completes the full voice billing journey with exact amounts', async ({ page }) => {
     await enterDemo(page);
     await say(page, 'Daal 2 kilo 180, chawal 5 kilo 300, cheeni 1 kilo 45, tel 1 litre 140');

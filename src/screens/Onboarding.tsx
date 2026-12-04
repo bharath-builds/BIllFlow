@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, Mic, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Mic, Sparkles } from 'lucide-react';
 import { Wordmark } from '../components/Wordmark';
 import { Toggle } from '../components/ui';
 import { finishOnboarding, useStore } from '../state/store';
@@ -25,6 +25,17 @@ export function Onboarding() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pt-12 pb-10">
+      {settings.onboarded && (
+        <div className="mb-6">
+          <a
+            href="#/"
+            data-testid="back-to-shop"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-paper px-4 text-sm font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+          >
+            <ArrowLeft size={16} aria-hidden /> Back to shop
+          </a>
+        </div>
+      )}
       <Wordmark size="lg" />
       <p className="mt-6 font-serif text-[2.4rem] leading-[1.08] text-ink">
         Speak. Bill. <span className="italic text-emerald">Done.</span>

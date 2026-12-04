@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Download, Play, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { Check, Download, Play, RotateCcw, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { PageHeader, Sheet, Toggle } from '../components/ui';
 import { exportJson } from '../storage/persistence';
 import { resetDemoData, setLanguage, toast, updateSettings, useStore } from '../state/store';
@@ -79,6 +79,11 @@ export function Settings() {
             Save
           </button>
         </form>
+        <div className="mt-4 border-t border-line pt-4">
+          <a href="#/welcome" className="btn btn-outline w-full sm:w-auto" data-testid="settings-welcome">
+            <Sparkles size={18} aria-hidden /> Open welcome page
+          </a>
+        </div>
       </section>
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="lang-title">

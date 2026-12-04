@@ -52,7 +52,15 @@ export function Sidebar({ route }: { route: Route }) {
   const shop = useStore((s) => s.data.settings.shopName);
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-paper/60 px-5 py-7 md:flex">
-      <Wordmark />
+      <a
+        href="#/welcome"
+        aria-label="BillFlow — Welcome page"
+        title="Welcome page"
+        data-testid="sidebar-welcome"
+        className="inline-flex w-fit rounded-lg transition-opacity hover:opacity-80"
+      >
+        <Wordmark />
+      </a>
       <p className="mt-1 truncate text-sm text-ink-3">{shop}</p>
       <nav aria-label="Primary" className="mt-10">
         <ul className="space-y-1">

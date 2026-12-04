@@ -43,7 +43,16 @@ export function Home() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 md:px-10 md:pb-16">
       <header className="pt-8 md:pt-12">
-        <Eyebrow>{shopName}</Eyebrow>
+        <div className="flex items-center justify-between gap-3">
+          <Eyebrow>{shopName}</Eyebrow>
+          <a
+            href="#/welcome"
+            data-testid="home-welcome"
+            className="inline-flex min-h-10 items-center rounded-full border border-line bg-paper px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+          >
+            Welcome page
+          </a>
+        </div>
         <h1 className="mt-2 text-display text-ink" lang={lang}>
           {pack.ui.greeting[greetingKey(now)]}.
         </h1>

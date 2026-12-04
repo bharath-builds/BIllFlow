@@ -45,11 +45,18 @@ export function App() {
   }, [storageStatus]);
 
   useEffect(() => {
+    // Ensure initial onboarding has a real `#/welcome` history entry so browser Back returns here after entering the demo.
+    if (!onboarded && (!window.location.hash || window.location.hash === '#' || window.location.hash === '#/')) {
+      window.history.replaceState(null, '', '#/welcome');
+    }
+  }, [onboarded]);
+
+  useEffect(() => {
     // Newer Chrome returns a Promise from scrollTo, so don't use it as the effect's return value.
     window.scrollTo?.(0, 0);
   }, [route.name]);
 
-  if (!onboarded) {
+  if (!onboarded || route.name === 'welcome') {
     return (
       <>
         <Onboarding />
