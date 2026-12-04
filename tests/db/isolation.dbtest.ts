@@ -6,6 +6,9 @@ import { createEmptyData, createSeedData } from '../../src/data/seed';
 import { emptyContext, runText } from '../../src/state/executor';
 import { detectHeaderRow, suggestMapping } from '../../src/import/fields';
 import { applyImport, planImport } from '../../src/import/plan';
+import { fromRows } from '../../src/cloud/mapping';
+import { forgetLearned, learn } from '../../src/domain/learning';
+import { matchProduct } from '../../src/voice/parser';
 import { parseCsv, templateCsv } from '../../src/import/read';
 import type { AppData } from '../../src/types';
 
@@ -79,6 +82,10 @@ describe.skipIf(!configured)('tenant isolation (live database, rolled back)', ()
     // Shop C imports its catalogue: products with opening stock, first prices and an import record.
     const rows = parseCsv(templateCsv());
     const h = detectHeaderRow(rows);
+    // Shop A taught its assistant "small rice" (and later forgot an old nickname).
+    data.A = learn(data.A, { kind: 'product_name', phrase: 'small rice', targetId: 'p_chawal' }, Date.now()).data;
+    const nick = learn(data.A, { kind: 'customer_nickname', phrase: 'Ramu', targetId: 'cust_ramesh' }, Date.now());
+    data.A = forgetLearned(nick.data, nick.item!.id, Date.now());
     data.C = (await applyImport(data.C, planImport(data.C, rows, h, suggestMapping(rows[h]), 'skip'), 'products.csv', Date.now())).data;
     for (const k of ['A', 'B', 'C'] as const) {
       await as(users[k]);
@@ -172,6 +179,32 @@ describe.skipIf(!configured)('tenant isolation (live database, rolled back)', ()
     expect((await attempt(`update public.shops set owner_id = $1 where id = $2`, [users.B, shops.A])).error).toMatch(/permission denied/);
     expect((await attempt(`update public.bills set total_paise = total_paise + 100, subtotal_paise = subtotal_paise + 100 where shop_id = $1`, [shops.A])).error).toMatch(/cannot be changed/);
     expect((await attempt(`delete from public.bills where shop_id = $1`, [shops.A])).rowCount).toBe(0);
+  });
+
+  it('"small rice" learned in shop A is unknown in shop B; forgetting is a status change, never a delete', async () => {
+    const restore = async (k: 'A' | 'B') => {
+      await as(users[k]);
+      const rows = {} as CloudRows;
+      for (const t of TABLE_ORDER) (rows as unknown as Record<string, unknown>)[t] = (await c.query(`select * from public.${t}`)).rows.map((r) => ({ ...r, created_at: r.created_at?.toISOString?.() ?? r.created_at, updated_at: r.updated_at?.toISOString?.() ?? r.updated_at, archived_at: r.archived_at?.toISOString?.() ?? r.archived_at, voided_at: r.voided_at?.toISOString?.() ?? r.voided_at }));
+      return fromRows(rows, { shopName: k, lang: 'hi', speak: false, onboarded: true, demoMode: false }, Date.now());
+    };
+    const a = await restore('A');
+    const b = await restore('B');
+    expect(a.learned.filter((l) => l.status === 'active').map((l) => l.phrase)).toEqual(['small rice']);
+    expect(matchProduct(['small', 'rice'], a.products, { learned: a.learned }).matchedText).toBe('small rice');
+    expect(b.learned).toEqual([]);
+    expect(matchProduct(['small', 'rice'], b.products, { learned: b.learned }).matchedText).not.toBe('small rice');
+
+    await as(users.B);
+    expect((await attempt(`select * from public.learned_items where shop_id = $1`, [shops.A])).rows).toHaveLength(0);
+    expect((await attempt(`insert into public.learned_items (shop_id, id, kind, phrase, target_id, source, created_at, updated_at) values ($1, 'l_x', 'product_name', 'x', 'p_chawal', 'manual', now(), now())`, [shops.A])).error).toMatch(/row-level security/);
+    await as(users.A);
+    expect((await attempt(`delete from public.learned_items where shop_id = $1`, [shops.A])).error).toMatch(/permission denied/);
+    const live = expected.A.learned_items.find((l) => l.status === 'active')!;
+    const gone = expected.A.learned_items.find((l) => l.status === 'deleted')!;
+    expect((await attempt(`update public.learned_items set target_id = 'p_daal' where shop_id = $1 and id = $2`, [shops.A, live.id])).error).toMatch(/cannot be moved/);
+    expect((await attempt(`update public.learned_items set status = 'active' where shop_id = $1 and id = $2`, [shops.A, gone.id])).error).toMatch(/cannot be changed/);
+    expect((await attempt(`update public.learned_items set status = 'deleted', updated_at = now() where shop_id = $1 and id = $2`, [shops.A, live.id])).error).toBeNull();
   });
 
   it('gives visitors who are not signed in nothing', async () => {

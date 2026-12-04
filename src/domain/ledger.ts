@@ -71,11 +71,12 @@ function afterSale(data: AppData, bill: Bill, now: number): Pick<AppData, 'produ
  * fresh draft are produced in one new AppData value, so persistence writes all
  * of it atomically.
  */
-export function commitCashBill(data: AppData, now: number): { data: AppData; bill: Bill } {
+/** Save the draft as a paid bill (cash or UPI). The draft id is the bill id, so a retry never saves twice. */
+export function commitCashBill(data: AppData, now: number, method: 'cash' | 'upi' = 'cash'): { data: AppData; bill: Bill } {
   if (data.bills.some((b) => b.id === data.draft.id)) throw new LedgerError('DUPLICATE_BILL');
   if (!data.draft.items.length) throw new LedgerError('EMPTY_BILL');
   const number = nextBillNumber(data);
-  const bill = finalizeBill(data.draft, number, 'cash', null, now);
+  const bill = finalizeBill(data.draft, number, method, null, now);
   return {
     bill,
     data: {

@@ -22,6 +22,7 @@ export type KeywordGroup =
   | 'addMore'
   | 'separator'
   | 'help'
+  | 'remember'
   | 'filler';
 
 export interface Messages {
@@ -45,7 +46,12 @@ export interface Messages {
   confirmCredit(name: string, prev: string, bill: string, next: string): string;
   creditSaved(name: string, amount: string, balance: string): string;
   cashSaved(total: string): string;
+  upiSaved(total: string): string;
+  /** Stock on hand is less than the bill asks for (the sale is still allowed). */
+  stockLow(name: string, qty: string, unit: string): string;
   alreadySaved: string;
+  /** The bill was edited after the shopkeeper was asked to confirm it; the old yes no longer applies. */
+  billChanged: string;
   balance(name: string, amount: string): string;
   noBalance(name: string): string;
   confirmPayment(name: string, amount: string, next: string): string;
@@ -68,6 +74,20 @@ export interface Messages {
   noSpeech: string;
   invalid: string;
   uncertainConfirmed: string;
+  /** "small rice" now means Sona Masoori Rice for this shop. */
+  learned(phrase: string, name: string): string;
+  learnTaken(phrase: string, other: string): string;
+  notLearnedUnsure: string;
+  confirmCustomer(name: string): string;
+  askRememberUnit(name: string, unit: string): string;
+  learnedUnit(name: string, unit: string): string;
+  askProductName: string;
+  askSellPrice(name: string): string;
+  askUnit(name: string): string;
+  /** Preview before adding: cost and stock may be empty strings. */
+  productPreview(name: string, sell: string, unit: string, cost: string, stock: string): string;
+  productCreated(name: string): string;
+  productExists(name: string): string;
   /** What the assistant can do, with example phrases. */
   help: string;
 }

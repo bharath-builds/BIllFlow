@@ -71,7 +71,7 @@ export function CatalogueSetup() {
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-sm text-ink-3">Reading a photo of a price list and adding products by voice are planned. They are not available yet.</p>
+      <p className="mt-6 text-sm text-ink-3">You can also add a product by voice later: say “new product Tata Salt, 28 rupees a packet”. Reading a photo of a price list is not available yet.</p>
     </main>
   );
 }

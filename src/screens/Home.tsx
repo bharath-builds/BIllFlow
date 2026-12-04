@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronRight, Keyboard, Package, ReceiptText } from 'lucide-react';
 import { DemoGuide } from '../components/DemoGuide';
+import { FirstBill } from '../components/FirstBill';
 import { MicButton } from '../components/MicButton';
 import { Amount, Eyebrow } from '../components/ui';
 import { EXAMPLES } from '../data/examples';
-import { activeProducts } from '../domain/catalog';
+import { activeProducts, productName } from '../domain/catalog';
 import { allBalances } from '../domain/ledger';
 import { activityFeed, todaySummary } from '../domain/reports';
 import { openAssistant, useStore } from '../state/store';
@@ -39,7 +40,13 @@ export function Home() {
       .filter((x) => x.bal > 0)
       .sort((a, b) => b.bal - a.bal);
   }, [data]);
-  const example = useRotatingExample(EXAMPLES[lang]);
+  // A real shop gets examples with its own products, not the sample shop's.
+  const own = useMemo(() => {
+    if (isDemo) return null;
+    const live = activeProducts(data.products).slice(0, 3);
+    return live.length ? live.map((p, i) => `${productName(p, lang)} ${i + 1} ${pack.unitNames[p.unit]}`) : null;
+  }, [isDemo, data.products, lang, pack]);
+  const example = useRotatingExample(own ?? EXAMPLES[lang]);
   const draftCount = data.draft.items.length;
 
   return (
@@ -72,6 +79,8 @@ export function Home() {
           <ChevronRight size={20} className="shrink-0 text-ink-3" aria-hidden />
         </a>
       )}
+
+      {!isDemo && <FirstBill />}
 
       {/* Voice hero */}
       <section aria-label="Voice billing" className="flex flex-col items-center pt-10 pb-8 text-center">

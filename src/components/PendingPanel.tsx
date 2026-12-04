@@ -128,6 +128,56 @@ export function PendingPanel() {
         true,
       );
     }
+    case 'confirm_customer':
+      return frame(
+        'Do you mean…?',
+        <>
+          <p className="font-serif text-2xl text-ink">{nameOfCustomer(pending.customerId)}</p>
+          <p className="mt-1 text-sm text-ink-3">
+            Heard “{pending.heard}”. Say “haan, yaad rakho” to remember this nickname for {nameOfCustomer(pending.customerId)}.
+          </p>
+          {confirmBar('Yes, this customer')}
+        </>,
+      );
+    case 'confirm_learn':
+      return frame(
+        'Remember this?',
+        <>
+          <ul className="divide-y divide-line">
+            {pending.learn.map((l) => (
+              <li key={`${l.kind}:${l.targetId}`} className="py-2 text-ink">
+                {nameOfProduct(l.targetId)} → {l.kind === 'preferred_unit' ? getPack(lang).unitNames[l.unit] : `“${l.phrase}”`}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-sm text-ink-3">Used when you say the product without a unit. You can change it in Settings.</p>
+          {confirmBar('Remember')}
+        </>,
+      );
+    case 'create_product': {
+      const d = pending.draft;
+      const unitName = d.unit ? getPack(lang).unitNames[d.unit] : '—';
+      const ask = { name: 'What is the product called?', price: 'What is the selling price?', unit: 'Sold by kg, litre, piece or packet?', confirm: 'Check and save' }[pending.awaiting];
+      return frame(
+        'New product',
+        <>
+          <div className="divide-y divide-line" data-testid="new-product">
+            <Row label="Name" value={d.name || '—'} />
+            <Row label="Selling price" value={d.sellPaise !== null ? `${formatINR(d.sellPaise)} / ${unitName}` : '—'} />
+            <Row label="Cost price" value={d.costPaise !== null ? formatINR(d.costPaise) : 'Not given'} />
+            <Row label="Opening stock" value={d.stockMilli !== null ? `${d.stockMilli / 1000} ${unitName}` : 'Not tracked'} />
+          </div>
+          <p className="mt-2 text-sm text-ink-3">{ask}{pending.awaiting !== 'confirm' && ' Say it or type it.'}</p>
+          {pending.awaiting === 'confirm' ? (
+            confirmBar('Save product')
+          ) : (
+            <button type="button" className="btn btn-outline mt-4 w-full" onClick={() => act(cancelPending)}>
+              Cancel
+            </button>
+          )}
+        </>,
+      );
+    }
     case 'confirm_reverse': {
       const label =
         pending.target.type === 'bill'

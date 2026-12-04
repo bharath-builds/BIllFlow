@@ -1,6 +1,6 @@
 import { emptyDraft } from '../domain/billing';
 import { SCHEMA_VERSION } from '../data/seed';
-import type { AppData, Bill, Customer, ImportJob, LedgerEntry, Payment, PriceChange, Product, ShopSettings, StockMovement, Unit } from '../types';
+import type { AppData, Bill, Customer, ImportJob, LearnedItem, LedgerEntry, Payment, PriceChange, Product, ShopSettings, StockMovement, Unit } from '../types';
 
 /**
  * Pure conversion between the app's local data and the Supabase table rows.
@@ -22,6 +22,10 @@ export interface MovementRow {
 }
 export interface ImportJobRow {
   shop_id: string; id: string; file_name: string; total_rows: number; created: number; updated: number; skipped: number; failed: number; empty: number; created_at: string;
+}
+export interface LearnedRow {
+  shop_id: string; id: string; kind: LearnedItem['kind']; phrase: string; target_id: string; unit: Unit | null;
+  source: LearnedItem['source']; status: LearnedItem['status']; created_at: string; updated_at: string;
 }
 export interface CustomerRow { shop_id: string; id: string; name: string; phone: string | null; created_at: string }
 export interface BillRow {
@@ -48,11 +52,12 @@ export interface CloudRows {
   product_import_jobs: ImportJobRow[];
   product_price_history: PriceRow[];
   inventory_movements: MovementRow[];
+  learned_items: LearnedRow[];
 }
 
 /** Tables in foreign-key order: parents before children. */
 export const TABLE_ORDER: (keyof CloudRows)[] = [
-  'customers', 'products', 'bills', 'bill_items', 'payments', 'ledger_entries', 'product_import_jobs', 'product_price_history', 'inventory_movements',
+  'customers', 'products', 'bills', 'bill_items', 'payments', 'ledger_entries', 'product_import_jobs', 'product_price_history', 'inventory_movements', 'learned_items',
 ];
 
 /** Primary-key columns per table, used for upserts. */
@@ -66,6 +71,7 @@ export const CONFLICT_KEYS: Record<keyof CloudRows, string> = {
   product_import_jobs: 'shop_id,id',
   product_price_history: 'shop_id,id',
   inventory_movements: 'shop_id,id',
+  learned_items: 'shop_id,id',
 };
 
 export function rowKey(table: keyof CloudRows, row: CloudRows[keyof CloudRows][number]): string {
@@ -106,6 +112,10 @@ export function toRows(data: AppData, shopId: string): CloudRows {
     inventory_movements: data.movements.map((m) => ({
       shop_id: shopId, id: m.id, product_id: m.productId, kind: m.kind, qty_milli: m.qtyMilli, bill_id: m.billId ?? null, import_job_id: m.importJobId ?? null, note: m.note ?? null, created_at: iso(m.createdAt),
     })),
+    learned_items: (data.learned ?? []).map((l) => ({
+      shop_id: shopId, id: l.id, kind: l.kind, phrase: l.phrase, target_id: l.targetId, unit: l.unit ?? null,
+      source: l.source, status: l.status, created_at: iso(l.createdAt), updated_at: iso(l.updatedAt),
+    })),
   };
 }
 
@@ -137,6 +147,10 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
   }));
   const importJobs: ImportJob[] = byTime(rows.product_import_jobs).map((r) => ({
     id: r.id, fileName: r.file_name, totalRows: r.total_rows, created: r.created, updated: r.updated, skipped: r.skipped, failed: r.failed, empty: r.empty, createdAt: ms(r.created_at),
+  }));
+  const learned: LearnedItem[] = byTime(rows.learned_items).map((r) => ({
+    id: r.id, kind: r.kind, phrase: r.phrase, targetId: r.target_id, ...(r.unit ? { unit: r.unit } : {}),
+    source: r.source, status: r.status, createdAt: ms(r.created_at), updatedAt: ms(r.updated_at),
   }));
   const customers: Customer[] = rows.customers.map((r) => ({ id: r.id, name: r.name, phone: r.phone, createdAt: ms(r.created_at) }));
   const itemsByBill = new Map<string, BillItemRow[]>();
@@ -186,5 +200,6 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
     priceHistory,
     movements,
     importJobs,
+    learned,
   };
 }

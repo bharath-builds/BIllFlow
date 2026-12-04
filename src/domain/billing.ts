@@ -54,6 +54,16 @@ export function totalsOf(draft: Pick<DraftBill, 'items' | 'discountPaise'>): Tot
   return { subtotalPaise, discountPaise, totalPaise: subtotalPaise - discountPaise, itemCount: draft.items.length };
 }
 
+/**
+ * The exact content of a draft: every line (product, quantity, rate, total)
+ * and the discount. A confirmation stores the fingerprint of the bill it
+ * asked about and applies only while the bill still has it.
+ */
+export function draftFingerprint(draft: Pick<DraftBill, 'id' | 'items' | 'discountPaise'>): string {
+  const lines = draft.items.map((i) => [i.id, i.productId ?? i.name, i.qtyMilli, i.unit, i.ratePaise, i.totalPaise].join(':'));
+  return `${draft.id}|${lines.join(',')}|${draft.discountPaise}|${totalsOf(draft).totalPaise}`;
+}
+
 export interface NewItem {
   productId: string | null;
   name: string;

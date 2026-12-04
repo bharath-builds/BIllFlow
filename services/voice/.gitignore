@@ -1,0 +1,5 @@
+.venv
+.venv-internal
+__pycache__/
+samples/out/
+voices/

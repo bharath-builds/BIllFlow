@@ -156,7 +156,7 @@ export function AssistantSheet() {
             {voice.error}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="btn btn-outline min-h-10" onClick={startListening}>
+            <button type="button" className="btn btn-outline min-h-10" onClick={() => startListening()}>
               <RotateCcw size={16} aria-hidden /> Try again
             </button>
             <button type="button" className="btn btn-quiet min-h-10" onClick={() => input.current?.focus()}>

@@ -1,0 +1,122 @@
+[
+ {
+  "model": "mlx-community/whisper-large-v3-turbo",
+  "lang": "hi",
+  "intent_ok": "10/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 447,
+  "median_rtf": 0.326,
+  "load_ms": 241604,
+  "peak_rss_mb": 458
+ },
+ {
+  "model": "mlx-community/whisper-large-v3-turbo",
+  "lang": "en",
+  "intent_ok": "19/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 397,
+  "median_rtf": 0.233,
+  "load_ms": 241604,
+  "peak_rss_mb": 458
+ },
+ {
+  "model": "mlx-community/whisper-large-v3-turbo",
+  "lang": "te",
+  "intent_ok": "8/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 519,
+  "median_rtf": 0.286,
+  "load_ms": 241604,
+  "peak_rss_mb": 458
+ },
+ {
+  "model": "mlx-community/whisper-large-v3-turbo",
+  "lang": "ta",
+  "intent_ok": "11/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 447,
+  "median_rtf": 0.276,
+  "load_ms": 241604,
+  "peak_rss_mb": 458
+ },
+ {
+  "model": "mlx-community/whisper-large-v3-turbo",
+  "lang": "mr",
+  "intent_ok": "11/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 450,
+  "median_rtf": 0.296,
+  "load_ms": 241604,
+  "peak_rss_mb": 458
+ },
+ {
+  "model": "mlx-community/whisper-large-v3-turbo",
+  "lang": "bn",
+  "intent_ok": "6/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 481,
+  "median_rtf": 0.331,
+  "load_ms": 241604,
+  "peak_rss_mb": 458
+ },
+ {
+  "model": "mlx-community/whisper-small-mlx",
+  "lang": "hi",
+  "intent_ok": "9/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 173,
+  "median_rtf": 0.128,
+  "load_ms": 2996,
+  "peak_rss_mb": 459
+ },
+ {
+  "model": "mlx-community/whisper-small-mlx",
+  "lang": "en",
+  "intent_ok": "19/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 121,
+  "median_rtf": 0.07,
+  "load_ms": 2996,
+  "peak_rss_mb": 459
+ },
+ {
+  "model": "mlx-community/whisper-small-mlx",
+  "lang": "te",
+  "intent_ok": "0/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 974,
+  "median_rtf": 0.557,
+  "load_ms": 2996,
+  "peak_rss_mb": 459
+ },
+ {
+  "model": "mlx-community/whisper-small-mlx",
+  "lang": "ta",
+  "intent_ok": "12/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 175,
+  "median_rtf": 0.106,
+  "load_ms": 2996,
+  "peak_rss_mb": 459
+ },
+ {
+  "model": "mlx-community/whisper-small-mlx",
+  "lang": "mr",
+  "intent_ok": "4/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 194,
+  "median_rtf": 0.122,
+  "load_ms": 2996,
+  "peak_rss_mb": 459
+ },
+ {
+  "model": "mlx-community/whisper-small-mlx",
+  "lang": "bn",
+  "intent_ok": "3/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 954,
+  "median_rtf": 0.509,
+  "load_ms": 2996,
+  "peak_rss_mb": 459
+ }
+]

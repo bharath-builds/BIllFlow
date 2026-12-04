@@ -1,0 +1,726 @@
+{
+ "about": "Script for recording real shopkeepers. Each line is read once, naturally, at the counter. Recordings go in tests/fixtures/human-speech/<speaker>/<id>.wav (16 kHz mono). No recordings or scores are included: they must come from real people, with their consent.",
+ "fields": "id, lang, text (what to say), intent (what the app should do)",
+ "commands": [
+  {
+   "id": "hi-01",
+   "lang": "hi",
+   "text": "daal do kilo",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "hi-02",
+   "lang": "hi",
+   "text": "chawal paanch kilo",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "hi-03",
+   "lang": "hi",
+   "text": "cheeni ek kilo aur chai patti do sau gram",
+   "intent": "ADD_MULTIPLE_ITEMS"
+  },
+  {
+   "id": "hi-04",
+   "lang": "hi",
+   "text": "tel ek litre ek sau chalis rupaye",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "hi-05",
+   "lang": "hi",
+   "text": "maggi teen packet",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "hi-06",
+   "lang": "hi",
+   "text": "ande ek darjan",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "hi-07",
+   "lang": "hi",
+   "text": "daal hata do",
+   "intent": "REMOVE_ITEM"
+  },
+  {
+   "id": "hi-08",
+   "lang": "hi",
+   "text": "chawal teen kilo kar do",
+   "intent": "UPDATE_QUANTITY"
+  },
+  {
+   "id": "hi-09",
+   "lang": "hi",
+   "text": "dus rupaye discount",
+   "intent": "APPLY_DISCOUNT"
+  },
+  {
+   "id": "hi-10",
+   "lang": "hi",
+   "text": "cash mein",
+   "intent": "SAVE_CASH_BILL"
+  },
+  {
+   "id": "hi-11",
+   "lang": "hi",
+   "text": "UPI se diya",
+   "intent": "SAVE_UPI_BILL"
+  },
+  {
+   "id": "hi-12",
+   "lang": "hi",
+   "text": "Ramesh ke khate mein daal do",
+   "intent": "SAVE_CREDIT_BILL"
+  },
+  {
+   "id": "hi-13",
+   "lang": "hi",
+   "text": "Ramesh ka kitna baaki hai",
+   "intent": "CHECK_BALANCE"
+  },
+  {
+   "id": "hi-14",
+   "lang": "hi",
+   "text": "Ramesh ne paanch sau diye",
+   "intent": "RECORD_PAYMENT"
+  },
+  {
+   "id": "hi-15",
+   "lang": "hi",
+   "text": "aaj ka hisaab batao",
+   "intent": "DAILY_SUMMARY"
+  },
+  {
+   "id": "hi-16",
+   "lang": "hi",
+   "text": "Sunita ko yaad dilao",
+   "intent": "GENERATE_REMINDER"
+  },
+  {
+   "id": "hi-17",
+   "lang": "hi",
+   "text": "haan",
+   "intent": "CONFIRM"
+  },
+  {
+   "id": "hi-18",
+   "lang": "hi",
+   "text": "nahi rehne do",
+   "intent": "CANCEL"
+  },
+  {
+   "id": "hi-19",
+   "lang": "hi",
+   "text": "pichla wapas lo",
+   "intent": "UNDO"
+  },
+  {
+   "id": "hi-20",
+   "lang": "hi",
+   "text": "dedh kilo aata",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "en-01",
+   "lang": "en",
+   "text": "two kilo dal",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "en-02",
+   "lang": "en",
+   "text": "five kilo rice",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "en-03",
+   "lang": "en",
+   "text": "one kilo sugar and two hundred grams tea",
+   "intent": "ADD_MULTIPLE_ITEMS"
+  },
+  {
+   "id": "en-04",
+   "lang": "en",
+   "text": "one litre oil one hundred forty rupees",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "en-05",
+   "lang": "en",
+   "text": "three packets of maggi",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "en-06",
+   "lang": "en",
+   "text": "one dozen eggs",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "en-07",
+   "lang": "en",
+   "text": "remove the dal",
+   "intent": "REMOVE_ITEM"
+  },
+  {
+   "id": "en-08",
+   "lang": "en",
+   "text": "make rice three kilo",
+   "intent": "UPDATE_QUANTITY"
+  },
+  {
+   "id": "en-09",
+   "lang": "en",
+   "text": "ten rupees discount",
+   "intent": "APPLY_DISCOUNT"
+  },
+  {
+   "id": "en-10",
+   "lang": "en",
+   "text": "paid in cash",
+   "intent": "SAVE_CASH_BILL"
+  },
+  {
+   "id": "en-11",
+   "lang": "en",
+   "text": "paid by UPI",
+   "intent": "SAVE_UPI_BILL"
+  },
+  {
+   "id": "en-12",
+   "lang": "en",
+   "text": "put it on Ramesh's account",
+   "intent": "SAVE_CREDIT_BILL"
+  },
+  {
+   "id": "en-13",
+   "lang": "en",
+   "text": "how much does Ramesh owe",
+   "intent": "CHECK_BALANCE"
+  },
+  {
+   "id": "en-14",
+   "lang": "en",
+   "text": "Ramesh paid five hundred",
+   "intent": "RECORD_PAYMENT"
+  },
+  {
+   "id": "en-15",
+   "lang": "en",
+   "text": "today's summary",
+   "intent": "DAILY_SUMMARY"
+  },
+  {
+   "id": "en-16",
+   "lang": "en",
+   "text": "remind Sunita",
+   "intent": "GENERATE_REMINDER"
+  },
+  {
+   "id": "en-17",
+   "lang": "en",
+   "text": "yes",
+   "intent": "CONFIRM"
+  },
+  {
+   "id": "en-18",
+   "lang": "en",
+   "text": "no cancel",
+   "intent": "CANCEL"
+  },
+  {
+   "id": "en-19",
+   "lang": "en",
+   "text": "undo",
+   "intent": "UNDO"
+  },
+  {
+   "id": "en-20",
+   "lang": "en",
+   "text": "one and a half kilo flour",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "te-01",
+   "lang": "te",
+   "text": "పప్పు రెండు కిలోలు",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "te-02",
+   "lang": "te",
+   "text": "బియ్యం ఐదు కిలోలు",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "te-03",
+   "lang": "te",
+   "text": "చక్కెర ఒక కిలో టీ పొడి రెండు వందల గ్రాములు",
+   "intent": "ADD_MULTIPLE_ITEMS"
+  },
+  {
+   "id": "te-04",
+   "lang": "te",
+   "text": "నూనె ఒక లీటరు నూట నలభై రూపాయలు",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "te-05",
+   "lang": "te",
+   "text": "మ్యాగీ మూడు ప్యాకెట్లు",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "te-06",
+   "lang": "te",
+   "text": "గుడ్లు ఒక డజను",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "te-07",
+   "lang": "te",
+   "text": "పప్పు తీసేయండి",
+   "intent": "REMOVE_ITEM"
+  },
+  {
+   "id": "te-08",
+   "lang": "te",
+   "text": "బియ్యం మూడు కిలోలు చేయండి",
+   "intent": "UPDATE_QUANTITY"
+  },
+  {
+   "id": "te-09",
+   "lang": "te",
+   "text": "పది రూపాయలు తగ్గింపు",
+   "intent": "APPLY_DISCOUNT"
+  },
+  {
+   "id": "te-10",
+   "lang": "te",
+   "text": "క్యాష్",
+   "intent": "SAVE_CASH_BILL"
+  },
+  {
+   "id": "te-11",
+   "lang": "te",
+   "text": "యూపీఐ ద్వారా",
+   "intent": "SAVE_UPI_BILL"
+  },
+  {
+   "id": "te-12",
+   "lang": "te",
+   "text": "రమేష్ ఖాతాలో వేయండి",
+   "intent": "SAVE_CREDIT_BILL"
+  },
+  {
+   "id": "te-13",
+   "lang": "te",
+   "text": "రమేష్ బాకీ ఎంత",
+   "intent": "CHECK_BALANCE"
+  },
+  {
+   "id": "te-14",
+   "lang": "te",
+   "text": "రమేష్ ఐదు వందలు ఇచ్చాడు",
+   "intent": "RECORD_PAYMENT"
+  },
+  {
+   "id": "te-15",
+   "lang": "te",
+   "text": "ఈ రోజు లెక్క చెప్పండి",
+   "intent": "DAILY_SUMMARY"
+  },
+  {
+   "id": "te-16",
+   "lang": "te",
+   "text": "సునీతకు గుర్తు చేయండి",
+   "intent": "GENERATE_REMINDER"
+  },
+  {
+   "id": "te-17",
+   "lang": "te",
+   "text": "అవును",
+   "intent": "CONFIRM"
+  },
+  {
+   "id": "te-18",
+   "lang": "te",
+   "text": "వద్దు",
+   "intent": "CANCEL"
+  },
+  {
+   "id": "te-19",
+   "lang": "te",
+   "text": "వెనక్కి తీసుకోండి",
+   "intent": "UNDO"
+  },
+  {
+   "id": "te-20",
+   "lang": "te",
+   "text": "ఒకటిన్నర కిలో పిండి",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "ta-01",
+   "lang": "ta",
+   "text": "பருப்பு இரண்டு கிலோ",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "ta-02",
+   "lang": "ta",
+   "text": "அரிசி ஐந்து கிலோ",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "ta-03",
+   "lang": "ta",
+   "text": "சர்க்கரை ஒரு கிலோ டீ தூள் இருநூறு கிராம்",
+   "intent": "ADD_MULTIPLE_ITEMS"
+  },
+  {
+   "id": "ta-04",
+   "lang": "ta",
+   "text": "எண்ணெய் ஒரு லிட்டர் நூற்று நாற்பது ரூபாய்",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "ta-05",
+   "lang": "ta",
+   "text": "மேகி மூன்று பாக்கெட்",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "ta-06",
+   "lang": "ta",
+   "text": "முட்டை ஒரு டஜன்",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "ta-07",
+   "lang": "ta",
+   "text": "பருப்பை எடுத்துவிடுங்கள்",
+   "intent": "REMOVE_ITEM"
+  },
+  {
+   "id": "ta-08",
+   "lang": "ta",
+   "text": "அரிசி மூன்று கிலோ ஆக்குங்கள்",
+   "intent": "UPDATE_QUANTITY"
+  },
+  {
+   "id": "ta-09",
+   "lang": "ta",
+   "text": "பத்து ரூபாய் தள்ளுபடி",
+   "intent": "APPLY_DISCOUNT"
+  },
+  {
+   "id": "ta-10",
+   "lang": "ta",
+   "text": "கேஷ்",
+   "intent": "SAVE_CASH_BILL"
+  },
+  {
+   "id": "ta-11",
+   "lang": "ta",
+   "text": "யுபிஐ மூலம்",
+   "intent": "SAVE_UPI_BILL"
+  },
+  {
+   "id": "ta-12",
+   "lang": "ta",
+   "text": "ரமேஷ் கணக்கில் போடுங்கள்",
+   "intent": "SAVE_CREDIT_BILL"
+  },
+  {
+   "id": "ta-13",
+   "lang": "ta",
+   "text": "ரமேஷ் எவ்வளவு பாக்கி",
+   "intent": "CHECK_BALANCE"
+  },
+  {
+   "id": "ta-14",
+   "lang": "ta",
+   "text": "ரமேஷ் ஐநூறு கொடுத்தார்",
+   "intent": "RECORD_PAYMENT"
+  },
+  {
+   "id": "ta-15",
+   "lang": "ta",
+   "text": "இன்றைய கணக்கு சொல்லுங்கள்",
+   "intent": "DAILY_SUMMARY"
+  },
+  {
+   "id": "ta-16",
+   "lang": "ta",
+   "text": "சுனிதாவுக்கு நினைவூட்டுங்கள்",
+   "intent": "GENERATE_REMINDER"
+  },
+  {
+   "id": "ta-17",
+   "lang": "ta",
+   "text": "ஆமாம்",
+   "intent": "CONFIRM"
+  },
+  {
+   "id": "ta-18",
+   "lang": "ta",
+   "text": "வேண்டாம்",
+   "intent": "CANCEL"
+  },
+  {
+   "id": "ta-19",
+   "lang": "ta",
+   "text": "திரும்பப் பெறுங்கள்",
+   "intent": "UNDO"
+  },
+  {
+   "id": "ta-20",
+   "lang": "ta",
+   "text": "ஒன்றரை கிலோ மாவு",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "mr-01",
+   "lang": "mr",
+   "text": "डाळ दोन किलो",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "mr-02",
+   "lang": "mr",
+   "text": "तांदूळ पाच किलो",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "mr-03",
+   "lang": "mr",
+   "text": "साखर एक किलो आणि चहा पावडर दोनशे ग्रॅम",
+   "intent": "ADD_MULTIPLE_ITEMS"
+  },
+  {
+   "id": "mr-04",
+   "lang": "mr",
+   "text": "तेल एक लिटर एकशे चाळीस रुपये",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "mr-05",
+   "lang": "mr",
+   "text": "मॅगी तीन पाकीट",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "mr-06",
+   "lang": "mr",
+   "text": "अंडी एक डझन",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "mr-07",
+   "lang": "mr",
+   "text": "डाळ काढून टाका",
+   "intent": "REMOVE_ITEM"
+  },
+  {
+   "id": "mr-08",
+   "lang": "mr",
+   "text": "तांदूळ तीन किलो करा",
+   "intent": "UPDATE_QUANTITY"
+  },
+  {
+   "id": "mr-09",
+   "lang": "mr",
+   "text": "दहा रुपये सूट",
+   "intent": "APPLY_DISCOUNT"
+  },
+  {
+   "id": "mr-10",
+   "lang": "mr",
+   "text": "रोख",
+   "intent": "SAVE_CASH_BILL"
+  },
+  {
+   "id": "mr-11",
+   "lang": "mr",
+   "text": "यूपीआयने दिले",
+   "intent": "SAVE_UPI_BILL"
+  },
+  {
+   "id": "mr-12",
+   "lang": "mr",
+   "text": "रमेशच्या खात्यात टाका",
+   "intent": "SAVE_CREDIT_BILL"
+  },
+  {
+   "id": "mr-13",
+   "lang": "mr",
+   "text": "रमेशचे किती बाकी आहे",
+   "intent": "CHECK_BALANCE"
+  },
+  {
+   "id": "mr-14",
+   "lang": "mr",
+   "text": "रमेशने पाचशे दिले",
+   "intent": "RECORD_PAYMENT"
+  },
+  {
+   "id": "mr-15",
+   "lang": "mr",
+   "text": "आजचा हिशोब सांगा",
+   "intent": "DAILY_SUMMARY"
+  },
+  {
+   "id": "mr-16",
+   "lang": "mr",
+   "text": "सुनीताला आठवण करून द्या",
+   "intent": "GENERATE_REMINDER"
+  },
+  {
+   "id": "mr-17",
+   "lang": "mr",
+   "text": "हो",
+   "intent": "CONFIRM"
+  },
+  {
+   "id": "mr-18",
+   "lang": "mr",
+   "text": "नको",
+   "intent": "CANCEL"
+  },
+  {
+   "id": "mr-19",
+   "lang": "mr",
+   "text": "मागचे परत घ्या",
+   "intent": "UNDO"
+  },
+  {
+   "id": "mr-20",
+   "lang": "mr",
+   "text": "दीड किलो पीठ",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "bn-01",
+   "lang": "bn",
+   "text": "ডাল দুই কেজি",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "bn-02",
+   "lang": "bn",
+   "text": "চাল পাঁচ কেজি",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "bn-03",
+   "lang": "bn",
+   "text": "চিনি এক কেজি আর চা পাতা দুশো গ্রাম",
+   "intent": "ADD_MULTIPLE_ITEMS"
+  },
+  {
+   "id": "bn-04",
+   "lang": "bn",
+   "text": "তেল এক লিটার একশো চল্লিশ টাকা",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "bn-05",
+   "lang": "bn",
+   "text": "ম্যাগি তিন প্যাকেট",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "bn-06",
+   "lang": "bn",
+   "text": "ডিম এক ডজন",
+   "intent": "ADD_ITEM"
+  },
+  {
+   "id": "bn-07",
+   "lang": "bn",
+   "text": "ডাল বাদ দিন",
+   "intent": "REMOVE_ITEM"
+  },
+  {
+   "id": "bn-08",
+   "lang": "bn",
+   "text": "চাল তিন কেজি করুন",
+   "intent": "UPDATE_QUANTITY"
+  },
+  {
+   "id": "bn-09",
+   "lang": "bn",
+   "text": "দশ টাকা ছাড়",
+   "intent": "APPLY_DISCOUNT"
+  },
+  {
+   "id": "bn-10",
+   "lang": "bn",
+   "text": "নগদ",
+   "intent": "SAVE_CASH_BILL"
+  },
+  {
+   "id": "bn-11",
+   "lang": "bn",
+   "text": "ইউপিআই দিয়ে",
+   "intent": "SAVE_UPI_BILL"
+  },
+  {
+   "id": "bn-12",
+   "lang": "bn",
+   "text": "রমেশের খাতায় লিখুন",
+   "intent": "SAVE_CREDIT_BILL"
+  },
+  {
+   "id": "bn-13",
+   "lang": "bn",
+   "text": "রমেশের কত বাকি",
+   "intent": "CHECK_BALANCE"
+  },
+  {
+   "id": "bn-14",
+   "lang": "bn",
+   "text": "রমেশ পাঁচশো দিয়েছে",
+   "intent": "RECORD_PAYMENT"
+  },
+  {
+   "id": "bn-15",
+   "lang": "bn",
+   "text": "আজকের হিসাব বলুন",
+   "intent": "DAILY_SUMMARY"
+  },
+  {
+   "id": "bn-16",
+   "lang": "bn",
+   "text": "সুনীতাকে মনে করিয়ে দিন",
+   "intent": "GENERATE_REMINDER"
+  },
+  {
+   "id": "bn-17",
+   "lang": "bn",
+   "text": "হ্যাঁ",
+   "intent": "CONFIRM"
+  },
+  {
+   "id": "bn-18",
+   "lang": "bn",
+   "text": "না থাক",
+   "intent": "CANCEL"
+  },
+  {
+   "id": "bn-19",
+   "lang": "bn",
+   "text": "আগেরটা ফেরত নিন",
+   "intent": "UNDO"
+  },
+  {
+   "id": "bn-20",
+   "lang": "bn",
+   "text": "দেড় কেজি আটা",
+   "intent": "ADD_ITEM"
+  }
+ ]
+}

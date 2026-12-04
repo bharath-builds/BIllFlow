@@ -71,6 +71,29 @@ export interface StockMovement {
   createdAt: number;
 }
 
+export type LearnedKind = 'product_name' | 'customer_nickname' | 'preferred_unit';
+
+/**
+ * Something the assistant learned for this shop: another name for a product,
+ * a nickname for a customer, or the unit a product is sold in when no unit is
+ * said ("doodh" = packet). Learned only from an explicit confirmation or added
+ * by hand in Settings. Never removed: deleting sets the status to 'deleted'.
+ */
+export interface LearnedItem {
+  id: string;
+  kind: LearnedKind;
+  /** The words as the shopkeeper says them ("small rice", "pappu"); for a unit, the product's name as heard. */
+  phrase: string;
+  /** Product id (product_name, preferred_unit) or customer id (customer_nickname). */
+  targetId: string;
+  /** Only for preferred_unit. */
+  unit?: Unit;
+  source: 'confirmation' | 'manual';
+  status: 'active' | 'deleted';
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** What one catalogue import did, kept for audit. */
 export interface ImportJob {
   id: string;
@@ -104,7 +127,8 @@ export interface DraftBill {
   createdAt: number;
 }
 
-export type PaymentMethod = 'cash' | 'credit';
+/** How a bill was paid: cash in the drawer, UPI (any UPI app), or udhaar on the customer's account. */
+export type PaymentMethod = 'cash' | 'upi' | 'credit';
 
 export interface Bill {
   id: string;
@@ -191,6 +215,8 @@ export interface AppData {
   /** Stock movements, oldest first. */
   movements: StockMovement[];
   importJobs: ImportJob[];
+  /** Names, nicknames and units learned for this shop (v3). */
+  learned: LearnedItem[];
 }
 
 export type Intent =
@@ -203,6 +229,7 @@ export type Intent =
   | 'REMOVE_DISCOUNT'
   | 'CLEAR_BILL'
   | 'SAVE_CASH_BILL'
+  | 'SAVE_UPI_BILL'
   | 'SAVE_CREDIT_BILL'
   | 'CREATE_CUSTOMER'
   | 'CHECK_BALANCE'
@@ -213,7 +240,10 @@ export type Intent =
   | 'CONFIRM'
   | 'CANCEL'
   | 'CHOOSE'
+  | 'CREATE_PRODUCT'
   | 'HELP'
+  /** "total", "total kitna hua": say the current bill's total. */
+  | 'BILL_TOTAL'
   | 'UNKNOWN';
 
 export type PriceKind = 'total' | 'rate';
@@ -241,7 +271,25 @@ export interface CustomerRef {
   name: string;
   customerId: string | null;
   score: number;
+  /** When no customer matched well enough: the closest one, to ask "Do you mean …?". */
+  suggestedId?: string;
 }
+
+/** A product being added by voice, before it is confirmed. */
+export interface ProductDraft {
+  name: string;
+  unit: Unit | null;
+  sellPaise: number | null;
+  costPaise: number | null;
+  /** Opening stock in milli-units of `unit`. */
+  stockMilli: number | null;
+}
+
+/** Something the assistant will remember once the action it belongs to is confirmed. */
+export type LearnRequest =
+  | { kind: 'product_name'; phrase: string; targetId: string }
+  | { kind: 'customer_nickname'; phrase: string; targetId: string }
+  | { kind: 'preferred_unit'; phrase: string; targetId: string; unit: Unit };
 
 export type CommandSource = 'voice' | 'text' | 'demo' | 'manual';
 
@@ -260,16 +308,23 @@ export interface VoiceCommand {
   phone?: string;
   confidence?: number;
   source: CommandSource;
+  /** For CREATE_PRODUCT: what was said about the new product. */
+  newProduct?: ProductDraft;
+  /** The shopkeeper said to remember this ("hamesha", "yaad rakho", "always"). */
+  remember?: boolean;
 }
 
 export type PendingAction =
   | { kind: 'need_rate'; item: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'>; queue: ParsedItem[] }
-  | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[] }
+  | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[]; learnable?: boolean }
   | { kind: 'price_kind'; parsed: ParsedItem; queue: ParsedItem[] }
-  | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number }
+  | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number; fingerprint: string; learn?: LearnRequest[] }
   | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none' }
-  | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean }
-  | { kind: 'confirm_uncertain'; itemIds: string[] }
+  | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean; learn?: LearnRequest[] }
+  | { kind: 'confirm_uncertain'; itemIds: string[]; learn?: LearnRequest[] }
+  | { kind: 'confirm_customer'; heard: string; customerId: string; command: VoiceCommand; learnable: boolean }
+  | { kind: 'confirm_learn'; learn: LearnRequest[] }
+  | { kind: 'create_product'; draft: ProductDraft; awaiting: 'name' | 'price' | 'unit' | 'confirm' }
   | { kind: 'confirm_reverse'; target: { type: 'bill' | 'payment'; id: string } };
 
 export interface ConversationContext {
@@ -297,4 +352,6 @@ export interface CommandResult {
   navigate?: string;
   /** True when financial data changed. */
   mutated: boolean;
+  /** A bill was just saved: the UI can show its receipt. */
+  receiptBillId?: string;
 }

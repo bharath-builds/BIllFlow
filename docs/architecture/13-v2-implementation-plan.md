@@ -177,11 +177,11 @@ Each AI provider has a health check; failure within 1.5 s → deterministic/brow
 | 2 | Auth + multi-tenant shop setup: register/confirm/sign-in, memberships, preferences, onboarding steps W→R→L→S, voice preview | 3 test shops created; RLS tests prove isolation of every table; no seed data in real shops | **[DONE]** — see §12 |
 | 3 | Product DB + import engine + template + manual/quick add + price history + opening stock movements | All brief import cases (bad mappings, dupes, negatives, empty rows, 5k-row file) pass; summary counts exact | **[DONE]** — see §13 |
 | 4 | Retrieval L1–L3 + alias generation + collision handling + ambiguity clarification; L4 evaluated and reported | Retrieval accuracy measured on a 300-utterance set across 3 shops/3 languages; ambiguous names always clarify | **[DONE]** — see §14 |
-| 5 | Learning: alias/nickname/unit learning from explicit confirmations + "What your assistant knows" screen | "small rice" learned in shop A is unknown in shop B; deleting it stops matching | M |
-| 6 | Assistant: state machine, tools, Ollama provider, conversational product creation, grounding | LLM-off and LLM-on produce identical books for the scripted journeys; invented numbers rejected | L |
-| 7 | Speech providers: whisper.cpp + vocabulary prompt, Parler-TTS, benchmarks on this Mac | Published latency/WER/RAM table; fallback < 1.5 s | M |
-| 8 | Guided first real bill (cash/UPI, stock check, receipt) | Cancel leaves no sale/movement; retry with same command id creates one sale; price change appears in next bill | M |
-| 9 | UI polish, tests, docs (brief §17 list), performance | Full checklist in brief §15 green | M |
+| 5 | Learning: alias/nickname/unit learning from explicit confirmations + "What your assistant knows" screen | "small rice" learned in shop A is unknown in shop B; deleting it stops matching | **[DONE]** — see §15 |
+| 6 | Assistant: state machine, tools, Ollama provider, conversational product creation, grounding | LLM-off and LLM-on produce identical books for the scripted journeys; invented numbers rejected | **[DONE]** — see §16 |
+| 7 | Speech providers: whisper.cpp + vocabulary prompt, Parler-TTS, benchmarks on this Mac | Published latency/WER/RAM table; fallback < 1.5 s | **[DONE, Parler-TTS not run]** — see §17 |
+| 8 | Guided first real bill (cash/UPI, stock check, receipt) | Cancel leaves no sale/movement; retry with same command id creates one sale; price change appears in next bill | **[DONE]** — see §18 |
+| 9 | UI polish, tests, docs (brief §17 list), performance | Full checklist in brief §15 green | **[DONE]** — see §19 |
 
 ## 11. Questions to approve
 
@@ -252,3 +252,59 @@ Shared names asked which product: **40 / 40**. The confirmations are misspelling
 **L4 (semantic, embeddings) — evaluated, not built.** On this set L1–L3 leave no product unfound and pick no wrong product, so embeddings would add a model download of tens of megabytes (multilingual-e5-small via transformers.js) and slower first use on phones for no measured gain. Where L4 could help — descriptive requests ("the cheaper rice", "the oil in the blue bottle") — the right answer is the clarification flow plus learning (Phase 5) and the assistant (Phase 6). Revisit if the speech-based measure in Phase 7 shows misses that L1–L3 cannot fix.
 
 Not built in Phase 4 (later phases): learning names from the shopkeeper's confirmations (Phase 5), ranking by how often the shop sells each product (needs sales history per product; Phase 5), choosing by context such as the last product discussed (Phase 6).
+
+## 15. Phase 5 — learning from confirmations
+
+- **What is learned.** Three kinds of thing, per shop only (`LearnedItem` in `src/types/index.ts`, logic in `src/domain/learning.ts`): another name for a product ("lambu" → Sona Masoori Rice), a customer's nickname, and the unit a product is sold in when no unit is said.
+- **When.** Only when the assistant asked ("Do you mean X?", "which one?", "Do you mean Ramesh?") and the shopkeeper both confirms *and* says to remember ("haan, hamesha", "yaad rakho", "always", and the same in te/ta/mr/bn). A plain "yes" bills it once and learns nothing. Nothing is learned from a low-confidence match or reply, a cancelled action, or a money action that was not confirmed: a nickname heard during "Pappu ne 200 diye" is saved only when the payment itself is confirmed.
+- **Matching.** Learned names are treated as the shop's own names (exact match, score 1) with the Phase 4 collision rules: a name is refused if it already means another product (its own names or another learned name) or, for nicknames, another customer or a product. Equal matches are ranked by how often this shop sold each product (non-voided bills).
+- **Screen.** Settings → "What your assistant knows" (`src/components/AssistantKnowledge.tsx`) lists everything learned, grouped; each item can be edited or forgotten, and items can be added by hand. Forgetting stops matching at once.
+- **Storage.** Local AppData v3 (`learned`), migrated from v2 in `src/storage/persistence.ts`. Supabase `learned_items` (migration 0007): membership RLS; no client deletes (delete and truncate revoked); forgetting sets `status = 'deleted'`; a trigger stops an item from being moved to another product or kind, and a deleted item from being changed. Mapping in `src/cloud/mapping.ts`.
+- **Tests.** `tests/learning.test.ts` (14): shop A's "small rice" is unknown in shop B; forgetting stops matching; nothing learned without "remember", from a cancel, or from an unconfirmed payment; collisions refused; ranking by sales. Live: `tests/db/isolation.dbtest.ts` — another shop cannot read or write shop A's learned items, deletes are refused, the trigger holds.
+
+## 16. Phase 6 — assistant state machine, tools, optional local LLM, product creation
+
+- **State machine.** The executor's `PendingAction` is the conversation state (documented in `src/assistant/assist.ts`). New states: `confirm_customer`, `confirm_learn`, `create_product` (asks for name, then price, then unit, then shows a preview to confirm).
+- **Product creation by voice.** "new product Tata Salt, 28 rupees a packet, stock 50" / "naya product gud, 38 mein kharida, 45 mein bechna, 20 kilo stock" / Telugu, Tamil, Marathi, Bengali equivalents (`src/assistant/productCreation.ts`). An amount in rupees with no buy/sell word is the selling price; a bare number with no word saying what it is is never guessed — the assistant asks. Nothing is added until the shopkeeper confirms the preview; an existing name is not added twice; opening stock is a stock movement.
+- **Tools.** `src/assistant/tools.ts`: product details, stock level, product search (max 5), customer search (max 3), outstanding balance — read-only.
+- **Local LLM (optional, off by default).** `OllamaProvider` (`src/assistant/llm.ts`), settings in Settings → Local AI (device-only, `localStorage`). The model is called only when the deterministic parser did not understand and nothing is pending. It sees at most 5 product and 3 customer candidates and must answer JSON. `validateProposal` rejects: not JSON, unknown action, a product or customer id not in the lists, **any number not said in the sentence**, bad values. An accepted proposal becomes the same command the parser would build, with LLM-picked items highlighted for the shopkeeper to confirm. It cannot remove items, save bills or move money on its own: those still go through the normal confirmations.
+- **Deviation:** the plan named Qwen3-4B; this Mac has `qwen2.5:3b` (default) and `qwen2.5:7b` installed, so those were measured instead (no new download).
+- **Measured** (`npm run test:live`, needs Ollama running): the scripted journeys give identical books with the model on and off. On 10 sentences the parser does not understand: qwen2.5:3b — 3/10 proposals accepted, 0.2–0.7 s each, 2 invented numbers rejected; qwen2.5:7b — 5/10 accepted, 0.7–4.2 s. No money moved in any case. A wrong "remove item" proposal from the 3B model led to removing that action from the model's choices.
+- **Tests.** `tests/assistant.test.ts` (22) with a fake model: identical books, every rejection reason, fallback when the model is slow or down, product creation in several languages.
+
+## 17. Phase 7 — speech providers and benchmarks
+
+- **whisper.cpp** (`src/voice/whisper.ts`): optional, chosen in Settings → Local AI. The shop's vocabulary (learned names first, then product names, customers, other names; ≤ 600 characters) is sent as the prompt. If `whisper-server` does not answer within 1.5 s the app uses the browser's recognition. Audio is recorded in the browser, stops on silence, and is resampled to 16 kHz WAV.
+- **Benchmark** (`tests/live/speech.livetest.ts`, `WHISPER_MODELS=… npm run test:live`). Speech was **synthesised** with the macOS voices Lekha (hi), Rishi (en), Geeta (te), Vani (ta) — not recorded from people — so this is a lower bound on difficulty in some ways (clean audio) and harsher in others (synthetic accents). 10 sentences per language, through the real parser and the Phase 4 shops. "Wrong" means a different product was put on the draft (the shopkeeper sees it before choosing Cash/UPI/Udhaar; nothing is saved without that).
+
+| Model | Lang | Vocabulary hint | Right | After confirm | Wrong | Not found | Mean latency |
+|---|---|---|---|---|---|---|---|
+| typed text (baseline) | hi / en / te / ta | — | 9 / 10 / 7 / 8 | 1 / 0 / 3 / 2 | 0 | 0 | — |
+| ggml-small | hi | no / yes | 5 / 9 | 2 / 0 | 1 / 0 | 2 / 1 | 632 / 563 ms |
+| ggml-small | en | no / yes | 9 / 9 | 0 / 0 | 0 / 0 | 1 / 1 | 226 / 572 ms |
+| ggml-small | te | no / yes | 1 / 7 | 0 / 0 | 2 / 0 | 7 / 3 | 5026 / 774 ms |
+| ggml-small | ta | no / yes | 5 / 6 | 2 / 1 | 0 / 1 | 3 / 2 | 308 / 267 ms |
+| large-v3-turbo q5_0 | hi | no / yes | 7 / 6 | 2 / 2 | 0 / 1 | 1 / 1 | 1058 / 1087 ms |
+| large-v3-turbo q5_0 | en | no / yes | 9 / 9 | 0 / 0 | 0 / 0 | 1 / 1 | 1000 / 1041 ms |
+| large-v3-turbo q5_0 | te | no / yes | 4 / 8 | 1 / 0 | 2 / 1 | 3 / 1 | 1390 / 1347 ms |
+| large-v3-turbo q5_0 | ta | no / yes | 4 / 6 | 2 / 1 | 1 / 1 | 3 / 2 | 1047 / 1173 ms |
+
+  whisper-server load: 0.5 s for both; memory 688 MB (small), 766 MB (large-v3-turbo q5_0). System voices take 0.4–0.54 s to synthesise a sentence.
+
+- **What it shows.** The vocabulary hint is the biggest gain (Telugu with ggml-small: 1 → 7 right). With the hint, whisper often writes Indian words in Latin letters ("lesson 2 kg" for लहसुन), so word error rate against native script goes *up* even when retrieval gets better; WER above 100% comes from extra words. Speech still puts wrong products on the draft (up to 1–2 in 10 for te/ta), unlike typed text (0) — so the draft and its confirmations remain essential. **Recommendation:** ggml-small with the hint on a laptop (fast, ~0.7 GB); large-v3-turbo is not clearly better here. Repeat with recorded shopkeeper speech before drawing firm conclusions.
+- **Parler-TTS (Indic) not benchmarked.** It needs PyTorch and model downloads (several GB); per the working rules that download needs the owner's approval first. The app keeps using the device's voices.
+
+## 18. Phase 8 — guided first real bill
+
+- **Guide on Home** (`src/components/FirstBill.tsx`) for a real shop with products and no bills: add an item (example built from the shop's own first product, e.g. "Tata Salt 1 packet"), check the bill, take payment, see the receipt. Steps tick only when they really happened. Home's "Try …" examples also use the shop's own products.
+- **UPI** bills (`commitCashBill(…, 'upi')`, voice "UPI" / "UPI se diya"; "Ramesh ne UPI se 200 diye" is still a repayment). UPI is counted in sales but not in cash in the drawer. Supabase migration 0008 allows `method = 'upi'` and still requires a customer for credit bills.
+- **Stock check**: selling more than is in stock warns ("only 10 kg in stock") but does not block; the movement is still recorded.
+- **Receipt** (`src/domain/receipt.ts`, `src/components/ReceiptSheet.tsx`): after every saved bill and from Transactions. Print (prints only the receipt, 80 mm wide) or WhatsApp (opens `wa.me` with the text; the shopkeeper chooses who to send it to — nothing is sent by the app).
+- **Tests** (`tests/firstbill.test.ts`, 8): cancel leaves no sale and no movement; saving the same draft twice creates one sale; a price change appears in the next bill and old bills keep their price; UPI; stock warning; receipt text. e2e: `e2e/firstbill.spec.ts`.
+
+## 19. Phase 9 — polish, tests, performance
+
+- **Performance** (`tests/performance.test.ts`): 5,000 products with a learned name — first utterance (builds the index) 22 ms, then 4.2 ms per utterance on this Mac.
+- **Bundle**: main chunk 771 kB (224 kB gzip) vs 713 kB (208 kB gzip) at the end of Phase 4 with the same settings: +16 kB gzip for Phases 5–9. Most of the main chunk is React DOM and supabase-js; SheetJS stays a separate chunk loaded only for Excel files. Splitting supabase-js out is a possible later step.
+- **Honesty fixes**: setup no longer says adding products by voice is "not available" (it now is); reading a photo of a price list is still labelled not available.
+- **e2e** for the new flows: first bill by UPI with receipt, teach/use/forget a learned name, Local AI settings.

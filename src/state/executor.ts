@@ -10,8 +10,9 @@ import {
   updateRate,
   addItem as addDraftItem,
   makeItem,
+  draftFingerprint,
 } from '../domain/billing';
-import { activeProducts, productName } from '../domain/catalog';
+import { activeProducts, CatalogError, ownNames, productName } from '../domain/catalog';
 import {
   balanceOf,
   commitCashBill,
@@ -24,6 +25,10 @@ import {
   reverseBill,
   reversePayment,
 } from '../domain/ledger';
+import { addDraftProduct, fillFromReply } from '../assistant/productCreation';
+import { foldNumbers } from '../voice/numbers';
+import { stockOf } from '../domain/inventory';
+import { lastRateInUnit, learn, LearningError, preferredUnit, salesCounts } from '../domain/learning';
 import { buildReminder } from '../domain/reminders';
 import { todaySummary } from '../domain/reports';
 import type {
@@ -35,7 +40,9 @@ import type {
   Customer,
   DraftBill,
   Intent,
+  LearnRequest,
   ParsedItem,
+  ProductDraft,
   PendingAction,
   Product,
   ResultTone,
@@ -44,7 +51,7 @@ import type {
 } from '../types';
 import { convertQty, formatINR, formatQty, rateFromTotal, spokenAmount } from '../utils/money';
 import { getLexicon, getPack, type Messages } from '../voice/languages';
-import { findPhrase, normalize } from '../voice/normalizer';
+import { findPhrase, normalize, tokenize } from '../voice/normalizer';
 import { MATCH_CONFIDENT, matchProduct, parseChoiceIndex, parseCommand } from '../voice/parser';
 
 export const MAX_DRAFT_HISTORY = 30;
@@ -60,6 +67,8 @@ export interface ExecState {
 export interface ExecOutput extends ExecState {
   result: CommandResult;
 }
+
+const isLowConfidence = (cmd: VoiceCommand) => cmd.confidence !== undefined && cmd.confidence < LOW_CONFIDENCE;
 
 export const emptyContext = (): ConversationContext => ({ pending: null, lastCustomerId: null });
 
@@ -127,17 +136,20 @@ class Exec {
     | { kind: 'need_rate'; partial: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'> }
     | { kind: 'price_kind' } {
     const product = this.product(it.match.productId);
-    const baseUnit: Unit = product?.unit ?? it.unit ?? 'piece';
+    // No unit said: the unit this shop taught for the product ("doodh" = packet), if any.
+    const said: Unit | null = it.unit ?? (product ? preferredUnit(this.data.learned, product.id) : null);
+    const baseUnit: Unit = product?.unit ?? said ?? 'piece';
     let qtyMilli = it.qtyMilli ?? 1000;
     let unit = baseUnit;
-    if (it.unit && it.unit !== baseUnit) {
-      const converted = convertQty(qtyMilli, it.unit, baseUnit);
+    if (said && said !== baseUnit) {
+      const converted = convertQty(qtyMilli, said, baseUnit);
       if (converted !== null) qtyMilli = converted;
-      else unit = it.unit;
+      else unit = said;
     }
     const common = { productId: product?.id ?? null, name: product?.name ?? it.name, qtyMilli, unit, ...(uncertain ? { uncertain: true } : {}) };
     if (it.pricePaise === null) {
-      const remembered = product && product.unit === unit ? product.ratePaise : null;
+      // The product's rate in its own unit; in another unit, the rate it was last sold at in that unit.
+      const remembered = !product ? null : product.unit === unit ? product.ratePaise : lastRateInUnit(this.data.bills, product.id, unit);
       if (remembered === null || remembered === undefined) return { kind: 'need_rate', partial: common };
       return { kind: 'ok', item: { ...common, ratePaise: remembered, totalPaise: Math.round((qtyMilli * remembered) / 1000) } };
     }
@@ -167,9 +179,12 @@ class Exec {
     return { ...r, replaced: false };
   }
 
-  addItems(cmd: VoiceCommand, items: ParsedItem[]): ExecOutput {
+  addItems(cmd: VoiceCommand, items: ParsedItem[], offerUnitLearning = false): ExecOutput {
     let draft = this.data.draft;
     const added: BillItem[] = [];
+    /** Names matched with low certainty (not from unclear speech): learnable if the shopkeeper confirms with "yaad rakho". */
+    const learnable: LearnRequest[] = [];
+    const units: LearnRequest[] = [];
     let replaced = 0;
     let question: string | null = null;
     const lowConfidence = cmd.confidence !== undefined && cmd.confidence < LOW_CONFIDENCE;
@@ -179,7 +194,7 @@ class Exec {
         const it = queue.shift()!;
         if (it.match.productId && it.match.alternatives.length) {
           const options = [it.match.productId, ...it.match.alternatives].slice(0, MAX_CHOICES);
-          this.setPending({ kind: 'choose_product', options, parsed: it, queue });
+          this.setPending({ kind: 'choose_product', options, parsed: it, queue, learnable: !lowConfidence });
           question = this.chooseQuestion(options);
           break;
         }
@@ -199,6 +214,10 @@ class Exec {
         draft = placed.draft;
         added.push(placed.item);
         if (placed.replaced) replaced++;
+        const pid = it.match.productId;
+        if (pid && it.name && uncertain && !lowConfidence) learnable.push({ kind: 'product_name', phrase: it.name, targetId: pid });
+        if (pid && offerUnitLearning && it.unit && !uncertain && !lowConfidence && preferredUnit(this.data.learned, pid) !== it.unit)
+          units.push({ kind: 'preferred_unit', phrase: it.name, targetId: pid, unit: it.unit });
       }
     } catch (e) {
       if (e instanceof BillingError) return this.out(cmd.intent, 'error', this.m.invalid);
@@ -217,11 +236,23 @@ class Exec {
     } else if (added.length > 1) {
       parts.push(this.m.itemsAdded(added.length, t));
     }
+    // Stock check: warn (never block) when the shop counts stock and has less than the bill asks for.
+    for (const a of added) {
+      const p = this.product(a.productId);
+      if (!p?.trackStock || p.unit !== a.unit) continue;
+      const onHand = stockOf(this.data.movements, p.id);
+      if (a.qtyMilli > onHand) parts.push(this.m.stockLow(this.itemName(a), formatQty(Math.max(0, onHand)), this.unitName(p.unit)));
+    }
     const unsure = added.filter((a) => a.uncertain);
     if (question) parts.push(question);
     else if (unsure.length) {
-      this.setPending({ kind: 'confirm_uncertain', itemIds: unsure.map((u) => u.id) });
+      this.setPending({ kind: 'confirm_uncertain', itemIds: unsure.map((u) => u.id), ...(learnable.length ? { learn: learnable } : {}) });
       parts.push(this.m.uncertain(unsure.map((u) => this.itemName(u)).join(', ')));
+    } else if (cmd.remember && units.length) {
+      // "doodh 2 packet, hamesha": ask once before remembering the unit.
+      this.setPending({ kind: 'confirm_learn', learn: units });
+      parts.push(this.m.askRememberUnit(this.itemName({ productId: units[0].targetId, name: units[0].phrase }), this.unitName((units[0] as Extract<LearnRequest, { kind: 'preferred_unit' }>).unit)));
+      question = parts[parts.length - 1];
     }
     const intent: Intent = replaced && added.length === 1 ? 'UPDATE_QUANTITY' : added.length > 1 ? 'ADD_MULTIPLE_ITEMS' : 'ADD_ITEM';
     return this.out(intent, question || unsure.length ? 'question' : 'success', parts.join(' '), {
@@ -238,8 +269,19 @@ class Exec {
 
   // --------------------------------------------------------------- handlers
 
+  /** A bill line whose name is said in the command: items added by name that are not in the catalogue ("maggi"). */
+  lineNamedIn(normalized: string): BillItem | undefined {
+    const said = ` ${normalized.toLowerCase()} `;
+    let best: BillItem | undefined;
+    for (const line of this.data.draft.items) {
+      const name = line.name.trim().toLowerCase();
+      if (name && said.includes(` ${name} `) && (!best || name.length >= best.name.trim().length)) best = line;
+    }
+    return best;
+  }
+
   removeItem(cmd: VoiceCommand): ExecOutput {
-    const line = this.findLine(cmd.target);
+    const line = this.findLine(cmd.target) ?? this.lineNamedIn(cmd.normalized);
     if (!line) return this.out('REMOVE_ITEM', 'warning', this.m.itemNotInBill(cmd.target ? this.itemName({ productId: cmd.target.match.productId, name: cmd.target.name }) : '—'));
     this.data = withDraft(this.data, removeItem(this.data.draft, line.id));
     return this.out('REMOVE_ITEM', 'success', this.m.itemRemoved(this.itemName(line), this.total()), { mutated: true, navigate: 'billing' });
@@ -317,27 +359,33 @@ class Exec {
     return this.out(intent, 'question', this.m.uncertain(unsure.map((u) => this.itemName(u)).join(', ')), { navigate: 'billing' });
   }
 
-  saveCash(): ExecOutput {
-    if (!this.data.draft.items.length) return this.out('SAVE_CASH_BILL', 'warning', this.m.billEmpty);
-    const gate = this.uncertainGate('SAVE_CASH_BILL');
+  saveCash(method: 'cash' | 'upi' = 'cash'): ExecOutput {
+    const intent: Intent = method === 'upi' ? 'SAVE_UPI_BILL' : 'SAVE_CASH_BILL';
+    if (!this.data.draft.items.length) return this.out(intent, 'warning', this.m.billEmpty);
+    const gate = this.uncertainGate(intent);
     if (gate) return gate;
     try {
-      const r = commitCashBill(this.data, this.now);
+      const r = commitCashBill(this.data, this.now, method);
       this.data = r.data;
       this.setPending(null);
-      return this.out('SAVE_CASH_BILL', 'success', this.m.cashSaved(spokenAmount(r.bill.totalPaise)), { mutated: true });
+      const total = spokenAmount(r.bill.totalPaise);
+      return this.out(intent, 'success', method === 'upi' ? this.m.upiSaved(total) : this.m.cashSaved(total), { mutated: true, receiptBillId: r.bill.id });
     } catch (e) {
-      if (e instanceof LedgerError && e.code === 'DUPLICATE_BILL') return this.out('SAVE_CASH_BILL', 'warning', this.m.alreadySaved);
-      return this.out('SAVE_CASH_BILL', 'error', this.m.billEmpty);
+      if (e instanceof LedgerError && e.code === 'DUPLICATE_BILL') return this.out(intent, 'warning', this.m.alreadySaved);
+      return this.out(intent, 'error', this.m.billEmpty);
     }
   }
 
   /** Resolve a customer reference; falls back to the last customer discussed. */
-  resolveCustomer(cmd: VoiceCommand): { customer?: Customer; unknownName?: string } {
+  resolveCustomer(cmd: VoiceCommand): { customer?: Customer; unknownName?: string; suggested?: Customer } {
     const ref = cmd.customer;
     if (ref?.customerId) {
       const c = this.customer(ref.customerId);
       if (c) return { customer: c };
+    }
+    if (ref?.name && ref.suggestedId) {
+      const c = this.customer(ref.suggestedId);
+      if (c) return { unknownName: ref.name, suggested: c };
     }
     if (ref?.name) return { unknownName: ref.name };
     if (this.ctx.lastCustomerId) {
@@ -345,6 +393,84 @@ class Exec {
       if (c) return { customer: c };
     }
     return {};
+  }
+
+  // ------------------------------------------------------ new products by voice
+
+  /** Ask for what is missing (name, selling price, unit), then show the preview to confirm. Never guesses. */
+  productStep(draft: ProductDraft): ExecOutput {
+    const intent: Intent = 'CREATE_PRODUCT';
+    if (!draft.name) {
+      this.setPending({ kind: 'create_product', draft, awaiting: 'name' });
+      return this.out(intent, 'question', this.m.askProductName);
+    }
+    const lowered = draft.name.toLowerCase();
+    const existing = activeProducts(this.data.products).find((p) => ownNames(p).includes(lowered));
+    if (existing) {
+      this.setPending(null);
+      return this.out(intent, 'info', this.m.productExists(productName(existing, this.lang)), { navigate: 'products' });
+    }
+    if (draft.sellPaise === null) {
+      this.setPending({ kind: 'create_product', draft, awaiting: 'price' });
+      return this.out(intent, 'question', this.m.askSellPrice(draft.name));
+    }
+    if (draft.unit === null) {
+      this.setPending({ kind: 'create_product', draft, awaiting: 'unit' });
+      return this.out(intent, 'question', this.m.askUnit(draft.name));
+    }
+    this.setPending({ kind: 'create_product', draft, awaiting: 'confirm' });
+    const u = this.unitName(draft.unit);
+    return this.out(
+      intent,
+      'question',
+      this.m.productPreview(
+        draft.name,
+        spokenAmount(draft.sellPaise),
+        u,
+        draft.costPaise !== null ? spokenAmount(draft.costPaise) : '',
+        draft.stockMilli ? formatQty(draft.stockMilli) : '',
+      ),
+    );
+  }
+
+  createProductConfirmed(draft: ProductDraft): ExecOutput {
+    this.setPending(null);
+    try {
+      const r = addDraftProduct(this.data, draft, this.now);
+      this.data = r.data;
+      return this.out('CREATE_PRODUCT', 'success', this.m.productCreated(r.product.name), { mutated: true });
+    } catch (e) {
+      if (e instanceof CatalogError && e.code === 'DUPLICATE_PRODUCT') return this.out('CREATE_PRODUCT', 'info', this.m.productExists(e.detail ?? draft.name));
+      if (e instanceof CatalogError) return this.out('CREATE_PRODUCT', 'error', this.m.invalid);
+      throw e;
+    }
+  }
+
+  /** "Do you mean Ramesh?" — heard a name close to a customer, but not close enough to assume. */
+  askWhichCustomer(cmd: VoiceCommand, heard: string, suggested: Customer): ExecOutput {
+    this.setPending({ kind: 'confirm_customer', heard, customerId: suggested.id, command: { ...cmd, remember: undefined }, learnable: !isLowConfidence(cmd) });
+    return this.out(cmd.intent, 'question', this.m.confirmCustomer(suggested.name));
+  }
+
+  /** Save what the shopkeeper confirmed; returns what to say about it. */
+  applyLearning(reqs: LearnRequest[] | undefined): string[] {
+    const said: string[] = [];
+    for (const req of reqs ?? []) {
+      try {
+        const r = learn(this.data, req, this.now);
+        this.data = r.data;
+        if (r.known) continue;
+        if (req.kind === 'preferred_unit') said.push(this.m.learnedUnit(this.itemName({ productId: req.targetId, name: req.phrase }), this.unitName(req.unit)));
+        else {
+          const name = req.kind === 'product_name' ? this.itemName({ productId: req.targetId, name: '' }) : (this.customer(req.targetId)?.name ?? '');
+          said.push(this.m.learned(r.item!.phrase, name));
+        }
+      } catch (e) {
+        if (e instanceof LearningError && e.code === 'TAKEN') said.push(this.m.learnTaken(req.phrase.toLowerCase(), e.detail ?? ''));
+        else if (!(e instanceof LearningError)) throw e;
+      }
+    }
+    return said;
   }
 
   remember(c: Customer) {
@@ -364,6 +490,8 @@ class Exec {
     const ref = cmd.customer;
     if (!ref) return this.out('SAVE_CREDIT_BILL', 'question', this.m.whichCustomer);
     const customer = ref.customerId ? this.customer(ref.customerId) : undefined;
+    const suggested = !customer && ref.suggestedId ? this.customer(ref.suggestedId) : undefined;
+    if (suggested) return this.askWhichCustomer(cmd, ref.name, suggested);
     if (!customer) return this.askCreate('SAVE_CREDIT_BILL', ref.name, 'credit');
     return this.askCreditConfirm(customer);
   }
@@ -372,7 +500,7 @@ class Exec {
     const prev = balanceOf(this.data.ledger, customer.id);
     const bill = totalsOf(this.data.draft).totalPaise;
     this.remember(customer);
-    this.setPending({ kind: 'confirm_credit', draftId: this.data.draft.id, customerId: customer.id, totalPaise: bill });
+    this.setPending({ kind: 'confirm_credit', draftId: this.data.draft.id, customerId: customer.id, totalPaise: bill, fingerprint: draftFingerprint(this.data.draft) });
     return this.out(
       'SAVE_CREDIT_BILL',
       'question',
@@ -381,8 +509,9 @@ class Exec {
   }
 
   checkBalance(cmd: VoiceCommand): ExecOutput {
-    const { customer, unknownName } = this.resolveCustomer(cmd);
+    const { customer, unknownName, suggested } = this.resolveCustomer(cmd);
     if (!customer) {
+      if (suggested) return this.askWhichCustomer(cmd, unknownName!, suggested);
       if (unknownName) return this.askCreate('CHECK_BALANCE', unknownName, 'none');
       return this.out('CHECK_BALANCE', 'question', this.m.whichCustomer);
     }
@@ -393,8 +522,9 @@ class Exec {
   }
 
   payment(cmd: VoiceCommand): ExecOutput {
-    const { customer, unknownName } = this.resolveCustomer(cmd);
+    const { customer, unknownName, suggested } = this.resolveCustomer(cmd);
     if (!customer) {
+      if (suggested) return this.askWhichCustomer(cmd, unknownName!, suggested);
       if (unknownName) return this.askCreate('RECORD_PAYMENT', unknownName, 'none');
       return this.out('RECORD_PAYMENT', 'question', this.m.whichCustomer);
     }
@@ -424,8 +554,9 @@ class Exec {
   }
 
   reminder(cmd: VoiceCommand): ExecOutput {
-    const { customer, unknownName } = this.resolveCustomer(cmd);
+    const { customer, unknownName, suggested } = this.resolveCustomer(cmd);
     if (!customer) {
+      if (suggested) return this.askWhichCustomer(cmd, unknownName!, suggested);
       if (unknownName) return this.askCreate('GENERATE_REMINDER', unknownName, 'none');
       return this.out('GENERATE_REMINDER', 'question', this.m.whichCustomer);
     }
@@ -479,20 +610,36 @@ class Exec {
     return this.out('UNDO', 'question', this.m.confirmReverse(this.describeTarget(type, id)));
   }
 
-  confirm(): ExecOutput {
+  confirm(cmd: VoiceCommand): ExecOutput {
     const p = this.ctx.pending;
     if (!p) return this.out('CONFIRM', 'info', this.m.nothingToConfirm);
+    const withLearning = (o: ExecOutput, said: string[]): ExecOutput =>
+      said.length ? { ...o, data: this.data, result: { ...o.result, message: `${o.result.message} ${said.join(' ')}`, mutated: true } } : o;
     switch (p.kind) {
       case 'confirm_credit': {
         this.setPending(null);
         if (p.draftId !== this.data.draft.id) return this.out('CONFIRM', 'warning', this.m.alreadySaved);
+        if (p.fingerprint !== draftFingerprint(this.data.draft)) {
+          // The bill was edited after the question: the yes was for a different bill. Ask again with the new numbers.
+          const c = this.customer(p.customerId);
+          if (!c || !this.data.draft.items.length) return this.out('CONFIRM', 'warning', this.m.billChanged);
+          const again = this.askCreditConfirm(c);
+          if (p.learn && again.ctx.pending?.kind === 'confirm_credit') {
+            this.setPending({ ...again.ctx.pending, learn: p.learn });
+            return { ...again, ctx: this.ctx, result: { ...again.result, message: `${this.m.billChanged} ${again.result.message}` } };
+          }
+          return { ...again, result: { ...again.result, message: `${this.m.billChanged} ${again.result.message}` } };
+        }
         try {
           const r = commitCreditBill(this.data, p.customerId, this.now, p.draftId);
           this.data = r.data;
           const c = this.customer(p.customerId)!;
-          return this.out('SAVE_CREDIT_BILL', 'success', this.m.creditSaved(c.name, spokenAmount(r.bill.totalPaise), spokenAmount(r.balancePaise)), {
+          // A nickname confirmed on the way here is saved only now that the money action is confirmed.
+          const said = this.applyLearning(p.learn);
+          return withLearning(this.out('SAVE_CREDIT_BILL', 'success', this.m.creditSaved(c.name, spokenAmount(r.bill.totalPaise), spokenAmount(r.balancePaise)), {
             mutated: true,
-          });
+            receiptBillId: r.bill.id,
+          }), said);
         } catch (e) {
           if (e instanceof LedgerError && e.code === 'DUPLICATE_BILL') return this.out('CONFIRM', 'warning', this.m.alreadySaved);
           return this.out('CONFIRM', 'error', this.m.billEmpty);
@@ -520,9 +667,10 @@ class Exec {
           const r = recordPayment(this.data, p.customerId, p.amountPaise, this.now);
           this.data = r.data;
           const c = this.customer(p.customerId)!;
-          return this.out('RECORD_PAYMENT', 'success', this.m.paymentSaved(c.name, spokenAmount(p.amountPaise), spokenAmount(r.balancePaise)), {
+          const said = this.applyLearning(p.learn);
+          return withLearning(this.out('RECORD_PAYMENT', 'success', this.m.paymentSaved(c.name, spokenAmount(p.amountPaise), spokenAmount(r.balancePaise)), {
             mutated: true,
-          });
+          }), said);
         } catch {
           return this.out('RECORD_PAYMENT', 'error', this.m.invalid);
         }
@@ -530,7 +678,38 @@ class Exec {
       case 'confirm_uncertain': {
         this.setPending(null);
         this.data = withDraft(this.data, markItemsCertain(this.data.draft, p.itemIds));
-        return this.out('CONFIRM', 'success', `${this.m.uncertainConfirmed} ${this.m.totalIs(this.total())}`, { mutated: true });
+        const out = this.out('CONFIRM', 'success', `${this.m.uncertainConfirmed} ${this.m.totalIs(this.total())}`, { mutated: true });
+        if (!cmd.remember) return out;
+        // "haan, yaad rakho": remember the words only if they were heard clearly, both times.
+        if (isLowConfidence(cmd) || !p.learn?.length) return withLearning(out, [this.m.notLearnedUnsure]);
+        return withLearning(out, this.applyLearning(p.learn));
+      }
+      case 'confirm_customer': {
+        this.setPending(null);
+        const c = this.customer(p.customerId);
+        if (!c) return this.out('CONFIRM', 'warning', this.m.whichCustomer);
+        const next = this.run({ ...p.command, customer: { name: c.name, customerId: c.id, score: 1 } });
+        this.data = next.data;
+        this.ctx = next.ctx;
+        if (!cmd.remember) return next;
+        if (!p.learnable || isLowConfidence(cmd)) return withLearning(next, [this.m.notLearnedUnsure]);
+        const req: LearnRequest = { kind: 'customer_nickname', phrase: p.heard, targetId: c.id };
+        const pending = this.ctx.pending;
+        if (pending && (pending.kind === 'confirm_payment' || pending.kind === 'confirm_credit')) {
+          // Money is not confirmed yet: remember the nickname only when it is.
+          this.ctx = { ...this.ctx, pending: { ...pending, learn: [...(pending.learn ?? []), req] } };
+          return { ...next, ctx: this.ctx };
+        }
+        return withLearning({ ...next, ctx: this.ctx }, this.applyLearning([req]));
+      }
+      case 'create_product':
+        if (p.awaiting === 'confirm') return this.createProductConfirmed(p.draft);
+        return this.out('CONFIRM', 'question', this.repeatQuestion(p));
+      case 'confirm_learn': {
+        this.setPending(null);
+        if (isLowConfidence(cmd)) return this.out('CONFIRM', 'info', this.m.notLearnedUnsure);
+        const said = this.applyLearning(p.learn);
+        return this.out('CONFIRM', 'success', said.join(' ') || this.m.uncertainConfirmed, { mutated: said.length > 0 });
       }
       case 'confirm_reverse': {
         this.setPending(null);
@@ -560,6 +739,11 @@ class Exec {
   repeatQuestion(p: PendingAction): string {
     if (p.kind === 'need_rate') return this.m.needRate(this.itemName(p.item));
     if (p.kind === 'choose_product') return this.chooseQuestion(p.options);
+    if (p.kind === 'create_product') {
+      if (p.awaiting === 'name') return this.m.askProductName;
+      if (p.awaiting === 'price') return this.m.askSellPrice(p.draft.name);
+      if (p.awaiting === 'unit') return this.m.askUnit(p.draft.name);
+    }
     if (p.kind === 'price_kind') return this.m.priceKind(spokenAmount(p.parsed.pricePaise!), this.unitName(this.product(p.parsed.match.productId)?.unit ?? 'kg'));
     return this.m.nothingToConfirm;
   }
@@ -567,6 +751,10 @@ class Exec {
   cancel(): ExecOutput {
     const p = this.ctx.pending;
     this.setPending(null);
+    if (p?.kind === 'confirm_customer') {
+      // Not that customer: offer to add the name as heard, as before.
+      return this.askCreate(p.command.intent, p.heard, p.command.intent === 'SAVE_CREDIT_BILL' ? 'credit' : 'none');
+    }
     if (p?.kind === 'confirm_uncertain') {
       let draft = this.data.draft;
       for (const id of p.itemIds) if (draft.items.some((i) => i.id === id)) draft = removeItem(draft, id);
@@ -614,7 +802,19 @@ class Exec {
       if (index === null || index < 0 || index >= p.options.length) return null;
       const chosen = { ...p.parsed, match: { productId: p.options[index], score: 1, alternatives: [] } };
       this.setPending(null);
-      return this.addItems({ ...cmd, intent: 'ADD_ITEM' }, [chosen, ...p.queue]);
+      const out = this.addItems({ ...cmd, intent: 'ADD_ITEM', remember: undefined }, [chosen, ...p.queue]);
+      if (!cmd.remember) return out;
+      // "doosra, hamesha": the words used for the shared name now mean this product in this shop.
+      const said = p.learnable !== false && !isLowConfidence(cmd) && p.parsed.name
+        ? this.applyLearning([{ kind: 'product_name', phrase: p.parsed.name, targetId: p.options[index] }])
+        : [this.m.notLearnedUnsure];
+      return { ...out, data: this.data, result: { ...out.result, message: `${out.result.message} ${said.join(' ')}`.trim() } };
+    }
+    if (p.kind === 'create_product' && p.awaiting !== 'confirm') {
+      if (cmd.intent === 'CANCEL' || cmd.intent === 'CREATE_PRODUCT') return null;
+      const lex = getLexicon(this.lang);
+      const next = fillFromReply(p.draft, p.awaiting, foldNumbers(tokenize(cmd.normalized), lex), lex);
+      return next ? this.productStep(next) : null;
     }
     if (p.kind === 'price_kind') {
       const lex = getLexicon(this.lang);
@@ -633,14 +833,15 @@ class Exec {
   run(cmd: VoiceCommand): ExecOutput {
     const answered = this.followUp(cmd);
     if (answered) return answered;
-    if (cmd.intent === 'CONFIRM') return this.confirm();
+    if (cmd.intent === 'CONFIRM') return this.confirm(cmd);
     if (cmd.intent === 'CANCEL') return this.cancel();
     if (cmd.intent === 'CHOOSE') return this.out('CHOOSE', 'info', this.m.nothingToConfirm);
-    if (cmd.intent !== 'UNKNOWN') this.setPending(null);
+    // Asking for the total does not cancel a question the app is waiting on.
+    if (cmd.intent !== 'UNKNOWN' && cmd.intent !== 'BILL_TOTAL') this.setPending(null);
     switch (cmd.intent) {
       case 'ADD_ITEM':
       case 'ADD_MULTIPLE_ITEMS':
-        return this.addItems(cmd, cmd.items ?? []);
+        return this.addItems(cmd, cmd.items ?? [], true);
       case 'REMOVE_ITEM':
         return this.removeItem(cmd);
       case 'UPDATE_QUANTITY':
@@ -655,6 +856,8 @@ class Exec {
         return this.clearBill();
       case 'SAVE_CASH_BILL':
         return this.saveCash();
+      case 'SAVE_UPI_BILL':
+        return this.saveCash('upi');
       case 'SAVE_CREDIT_BILL':
         return this.saveCredit(cmd);
       case 'CREATE_CUSTOMER':
@@ -669,8 +872,12 @@ class Exec {
         return this.reminder(cmd);
       case 'UNDO':
         return this.undo();
+      case 'CREATE_PRODUCT':
+        return this.productStep(cmd.newProduct ?? { name: '', unit: null, sellPaise: null, costPaise: null, stockMilli: null });
       case 'HELP':
         return this.out('HELP', 'info', this.m.help);
+      case 'BILL_TOTAL':
+        return this.out('BILL_TOTAL', 'info', this.m.totalIs(this.total()), { navigate: 'billing' });
       default:
         // Unknown input never touches financial records.
         return this.out('UNKNOWN', 'error', this.m.unknown);
@@ -696,6 +903,8 @@ export function runText(
     customers: data.customers,
     source: opts.source ?? 'text',
     confidence: opts.confidence,
+    learned: data.learned,
+    sales: salesCounts(data.bills),
   });
   return { ...executeCommand(state, command, opts.now), command };
 }

@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AssistantSheet } from './components/AssistantSheet';
 import { MicButton } from './components/MicButton';
 import { BottomNav, Sidebar } from './components/Nav';
+import { ReceiptSheet } from './components/ReceiptSheet';
 import { ReminderSheet } from './components/ReminderSheet';
 import { Toast } from './components/Toast';
 import { Billing } from './screens/Billing';
@@ -15,6 +16,11 @@ import { Settings } from './screens/Settings';
 import { Transactions } from './screens/Transactions';
 import { useRoute, type Route } from './state/router';
 import { toast, useStore } from './state/store';
+import { useDevice } from './assistant/device';
+import { warmNatural } from './voice/naturalVoice';
+
+// Developer-only; a separate chunk, so the shop's app never downloads it.
+const DevVoices = lazy(() => import('./screens/DevVoices').then((m) => ({ default: m.DevVoices })));
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -32,6 +38,12 @@ function Screen({ route }: { route: Route }) {
       return <Transactions />;
     case 'settings':
       return <Settings />;
+    case 'dev-voices':
+      return (
+        <Suspense fallback={null}>
+          <DevVoices />
+        </Suspense>
+      );
     default:
       return <Home />;
   }
@@ -46,6 +58,12 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en-IN' : lang;
   }, [lang]);
+
+  const natural = useDevice().settings.tts;
+  useEffect(() => {
+    // Load the natural voice when the app opens, so the first reply is not a cold start.
+    if (natural.natural) void warmNatural(natural.url, lang);
+  }, [natural.natural, natural.url, lang]);
 
   useEffect(() => {
     if (storageStatus === 'recovered') toast('Saved data could not be read, so the sample shop was restored. A backup was kept.', 'error');
@@ -101,6 +119,7 @@ export function App() {
       <BottomNav route={route} />
       <AssistantSheet />
       <ReminderSheet />
+      <ReceiptSheet />
       <Toast />
     </div>
   );

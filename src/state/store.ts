@@ -3,11 +3,15 @@ import { addItem, BillingError, removeItem, setDiscount, updateQty, updateRate }
 import { createCustomer, LedgerError, updateCustomerPhone, balanceOf } from '../domain/ledger';
 import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
+import { assist } from '../assistant/assist';
+import { getDevice, llmProvider, setAiHealth } from '../assistant/device';
 import { createSeedData } from '../data/seed';
+import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
-import type { AppData, CommandResult, CommandSource, ConversationContext, Intent, Lang, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
+import type { AppData, CommandResult, LearnRequest, Unit, CommandSource, ConversationContext, Intent, Lang, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
 import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
 import { navigate } from './router';
+import { turns } from '../ai/turns';
 
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'clarify' | 'speaking' | 'success' | 'error';
 
@@ -41,6 +45,10 @@ export interface UiState {
   toast: Toast | null;
   voice: { status: VoiceStatus; interim: string; error: string | null };
   demoProgress: number[];
+  /** The bill saved most recently in this session (shown as "Bill saved — receipt"). */
+  lastReceipt: string | null;
+  /** Bill whose receipt is open. */
+  receiptOpen: string | null;
 }
 
 type Listener = () => void;
@@ -64,6 +72,8 @@ let state: UiState = {
   toast: null,
   voice: { status: 'idle', interim: '', error: null },
   demoProgress: [],
+  lastReceipt: null,
+  receiptOpen: null,
 };
 const listeners = new Set<Listener>();
 let seq = 0;
@@ -96,7 +106,7 @@ export function switchScope(scope: Scope, data?: AppData) {
   const next = data ?? loadData(undefined, Date.now(), keyFor(scope)).data;
   setActiveScope(scope);
   state = { ...state, scope };
-  set({ data: next, ctx: emptyContext(), exchanges: [], highlight: [], reminder: null, demoProgress: [] });
+  set({ data: next, ctx: emptyContext(), exchanges: [], highlight: [], reminder: null, demoProgress: [], lastReceipt: null, receiptOpen: null });
 }
 
 export function subscribe(l: Listener): () => void {
@@ -126,6 +136,7 @@ function apply(out: ExecOutput, heard: string, source: CommandSource): CommandRe
     ctx: out.ctx,
     exchanges: [...state.exchanges, exchange].slice(-20),
     highlight: out.result.touchedItemIds ?? state.highlight,
+    ...(out.result.receiptBillId ? { lastReceipt: out.result.receiptBillId } : {}),
   };
   // Questions and confirmations must be visible, wherever they came from.
   if (out.ctx.pending || out.result.tone === 'question') patch.assistantOpen = true;
@@ -149,6 +160,33 @@ export function submitText(text: string, source: CommandSource, confidence?: num
   const out = runText({ data: state.data, ctx: state.ctx }, clean, { source, confidence });
   return apply(out, clean, source);
 }
+
+/**
+ * Same as submitText, but when the parser does not understand and local AI is
+ * on, the local model gets one try (see assistant/assist.ts). Falls back to the
+ * parser's answer when the model is off, slow or proposes something invalid.
+ */
+export async function submitTextAssisted(text: string, source: CommandSource, confidence?: number): Promise<CommandResult | null | undefined> {
+  const clean = text.trim();
+  if (!clean) return null;
+  const turn = turns.begin();
+  const llm = llmProvider();
+  if (!llm) return submitText(clean, source, confidence);
+  const before = { data: state.data, ctx: state.ctx };
+  const history = state.exchanges.slice(-6).map((e) => ({ heard: e.heard, reply: e.result.message }));
+  const out = await assist(before, clean, { llm, source, confidence, history, signal: turn.signal });
+  // A newer turn started while the model was thinking. Nothing was applied
+  // (assist only proposes; apply() commits), so dropping this is safe.
+  // `undefined` tells the caller to say nothing: the newer turn owns the voice.
+  if (!turns.isCurrent(turn.id)) return undefined;
+  if (out.via === 'basic') setAiHealth('down');
+  else if (out.via === 'llm') setAiHealth('ok');
+  // The books changed while the model was thinking (a tap elsewhere): answer from the parser on the new state.
+  if (state.data !== before.data || state.ctx !== before.ctx) return submitText(clean, source, confidence);
+  return apply(out, clean, source);
+}
+
+export const localAiOn = () => getDevice().settings.ai.enabled;
 
 export function runCommand(intent: Intent, extra: Partial<VoiceCommand> = {}, heard = ''): CommandResult {
   const out = executeCommand({ data: state.data, ctx: state.ctx }, structured(intent, extra));
@@ -176,6 +214,13 @@ export function requestPayment(customerId: string, amountPaise: number) {
 export function saveCashBill() {
   return runCommand('SAVE_CASH_BILL');
 }
+
+export function saveUpiBill() {
+  return runCommand('SAVE_UPI_BILL');
+}
+
+export const openReceipt = (billId: string) => set({ receiptOpen: billId });
+export const closeReceipt = () => set({ receiptOpen: null });
 
 export function undoDraft() {
   return runCommand('UNDO');
@@ -319,6 +364,55 @@ export function removeProduct(id: string): string | null {
     return null;
   } catch (e) {
     return catalogMessage(e);
+  }
+}
+
+// ------------------------------------------------------------ what it knows
+
+function learningMessage(e: unknown): string {
+  if (!(e instanceof LearningError)) throw e;
+  switch (e.code) {
+    case 'INVALID_PHRASE':
+      return 'Enter 2–40 letters.';
+    case 'INVALID_UNIT':
+      return 'Choose a unit.';
+    case 'TAKEN':
+      return `“${e.detail}” already answers to that name. Use different words.`;
+    default:
+      return 'That was not found.';
+  }
+}
+
+/** Teach a name, nickname or unit by hand (Settings). Returns an error message, or null when saved. */
+export function teach(req: LearnRequest): string | null {
+  try {
+    const r = learn(state.data, req, Date.now(), 'manual');
+    if (r.known) return 'The assistant already knows that.';
+    set({ data: r.data });
+    toast('Saved. The assistant will use it from now on.', 'success');
+    return null;
+  } catch (e) {
+    return learningMessage(e);
+  }
+}
+
+export function editLearnedItem(id: string, patch: { phrase?: string; unit?: Unit }): string | null {
+  try {
+    set({ data: editLearned(state.data, id, patch, Date.now()) });
+    toast('Saved.', 'success');
+    return null;
+  } catch (e) {
+    return learningMessage(e);
+  }
+}
+
+export function forgetLearnedItem(id: string): string | null {
+  try {
+    set({ data: forgetLearned(state.data, id, Date.now()) });
+    toast('Forgotten. It will not be matched again.', 'success');
+    return null;
+  } catch (e) {
+    return learningMessage(e);
   }
 }
 

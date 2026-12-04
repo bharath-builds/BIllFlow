@@ -1,0 +1,17 @@
+[project]
+name = "billflow-voice"
+version = "0.1.0"
+description = "BillFlow local voice service: speech-to-text and text-to-speech on 127.0.0.1 (optional; the app works without it)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "numpy>=1.26",
+  "soundfile>=0.12",
+  "psutil>=6.0",
+  "mlx-whisper>=0.4",
+  "torch>=2.5",
+  "transformers>=4.46",
+  "kokoro>=0.9",
+  "huggingface_hub>=0.26",
+]

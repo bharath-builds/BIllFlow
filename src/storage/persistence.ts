@@ -98,6 +98,8 @@ const MIGRATIONS: Record<number, (d: Record<string, unknown>) => Record<string, 
       : d.products;
     return { ...d, version: 2, products, priceHistory: [], movements: [], importJobs: [] };
   },
+  // v3: names, nicknames and units the assistant learned for this shop.
+  2: (d) => ({ ...d, version: 3, learned: isArr(d.learned) ? d.learned : [] }),
 };
 
 function migrate(raw: Record<string, unknown>): Record<string, unknown> {
@@ -147,6 +149,7 @@ export function loadData(
       priceHistory: dedupe(isArr(parsed.priceHistory) ? parsed.priceHistory : []),
       movements: dedupe(isArr(parsed.movements) ? parsed.movements : []),
       importJobs: dedupe(isArr(parsed.importJobs) ? parsed.importJobs : []),
+      learned: dedupe(isArr(parsed.learned) ? parsed.learned : []),
     };
     return { data, status: 'loaded' };
   } catch {

@@ -1,0 +1,22 @@
+# Security and privacy (AI and voice)
+
+- **Local only.**
+  - Ollama listens on 127.0.0.1:11434.
+  - whisper-server on 127.0.0.1:8080.
+  - The voice service on 127.0.0.1:8765: it binds 127.0.0.1, and CORS allows only `localhost` / `127.0.0.1` pages.
+  - Audio, text and books do not leave the machine.
+- **No keys.** No API keys or paid services are used. The app needs no AI service to work.
+- **Model output is data.**
+  - It is validated by a schema and grounded: ids come from the retrieved lists, numbers must have been said.
+  - It cannot confirm, delete, or save cash or UPI bills.
+  - Product names it creates are trimmed to 60 characters.
+- **Money needs explicit authorisation.** See TOOL_CALLING.md. Confirmations are bound to the exact bill (fingerprint).
+- **Microphone.**
+  - It is open only while listening.
+  - In conversation mode, with barge-in on, it is also open while the app speaks, to a voice-activity detector only, never the recogniser. Barge-in is on only after the device passes the self-hearing test.
+- **Licences.** Production models must allow commercial use. Qwen2.5-3B (research licence) is no longer the default model.
+  - OmniVoice (weights CC BY-NC 4.0) is used **only for the hackathon demo** (the owner's decision, 2026-12-04), for Telugu, Tamil, Marathi and Bengali.
+  - It lives in a separate environment (`services/voice/.venv-internal`), and `/synth` serves it only when the service is started with `BILLFLOW_DEMO_VOICES=1`. Without that flag only production voices are served.
+  - Settings shows the credit "Voice: OmniVoice by k2-fsa (CC BY-NC 4.0), used for a non-commercial demo" whenever the shop's language uses it.
+  - A commercial release must not start the service with that flag, and the cloned reference voices (`services/voice/voices/`) are git-ignored.
+- **Developer tools.** The voice comparison page is on only in a dev build, or after `localStorage['billflow:dev']='1'`, and is a separate code chunk.

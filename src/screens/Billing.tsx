@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, BookUser, Banknote, Minus, Plus, Search, Trash2, Undo2, X } from 'lucide-react';
+import { AlertTriangle, BookUser, Banknote, CheckCircle2, Minus, Plus, ReceiptText, Search, Smartphone, Trash2, Undo2, X } from 'lucide-react';
 import { MicButton } from '../components/MicButton';
 import { Amount, EmptyState, PageHeader, Sheet } from '../components/ui';
 import { totalsOf } from '../domain/billing';
@@ -10,9 +10,11 @@ import {
   addProductManual,
   clearDraft,
   openAssistant,
+  openReceipt,
   removeDraftItem,
   requestCredit,
   saveCashBill,
+  saveUpiBill,
   setDraftDiscount,
   setItemQty,
   setItemRate,
@@ -229,6 +231,7 @@ function CustomerPicker({ open, onClose }: { open: boolean; onClose: () => void 
 
 export function Billing() {
   const data = useStore((s) => s.data);
+  const lastReceipt = useStore((s) => s.lastReceipt);
   const highlight = useStore((s) => s.highlight);
   const { draft, settings, products } = data;
   const totals = totalsOf(draft);
@@ -247,6 +250,8 @@ export function Billing() {
     if (setDraftDiscount(p)) setDiscount('');
   };
 
+  const lastBill = lastReceipt ? data.bills.find((b) => b.id === lastReceipt) : undefined;
+
   return (
     <div className="mx-auto max-w-3xl px-4 pb-[19rem] md:px-10 md:pb-52">
       <PageHeader eyebrow="Current bill" title={<>Bill <span className="num">#{data.billCounter + 1}</span></>}>
@@ -259,6 +264,18 @@ export function Billing() {
           </button>
         </div>
       </PageHeader>
+
+      {empty && lastBill && (
+        <div className="anim-rise mb-4 flex items-center gap-3 rounded-[1.25rem] border border-line bg-emerald-wash p-4" data-testid="bill-saved">
+          <CheckCircle2 size={22} className="shrink-0 text-emerald" aria-hidden />
+          <p className="min-w-0 flex-1 text-ink">
+            Bill <span className="num">#{lastBill.number}</span> saved · <span className="num">{formatINR(lastBill.totalPaise)}</span> · {lastBill.method === 'upi' ? 'UPI' : lastBill.method === 'cash' ? 'Cash' : 'Udhaar'}
+          </p>
+          <button type="button" className="btn btn-outline shrink-0" onClick={() => openReceipt(lastBill.id)} data-testid="open-receipt">
+            <ReceiptText size={18} aria-hidden /> Receipt
+          </button>
+        </div>
+      )}
 
       <ProductAdder products={products} lang={settings.lang} />
 
@@ -317,14 +334,16 @@ export function Billing() {
             </div>
             <MicButton size="inline" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <button type="button" className="btn btn-primary min-h-13" onClick={() => void respond(saveCashBill())} disabled={empty} data-testid="save-cash">
               <Banknote size={20} aria-hidden /> Cash
             </button>
+            <button type="button" className="btn btn-outline min-h-13" onClick={() => void respond(saveUpiBill())} disabled={empty} data-testid="save-upi">
+              <Smartphone size={20} aria-hidden /> UPI
+            </button>
             <button type="button" className="btn btn-amber min-h-13 whitespace-nowrap px-3" onClick={() => setPicker(true)} disabled={empty} data-testid="save-credit" aria-label="Add to Udhaar">
               <BookUser size={20} aria-hidden />
-              <span className="min-[400px]:hidden">Udhaar</span>
-              <span className="hidden min-[400px]:inline">Add to Udhaar</span>
+              Udhaar
             </button>
           </div>
         </div>

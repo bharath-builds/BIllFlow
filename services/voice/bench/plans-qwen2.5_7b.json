@@ -1,0 +1,203 @@
+{
+ "model": "qwen2.5:7b",
+ "cases": 21,
+ "correct": 9,
+ "declined": 7,
+ "wrong": 5,
+ "p50_ms": 923,
+ "p90_ms": 1433,
+ "rows": [
+  {
+   "text": "thoda chena dena",
+   "got": "declined (invented_number)",
+   "result": "declined",
+   "ms": 1651
+  },
+  {
+   "text": "nahane wala dena ek",
+   "got": "declined (bad_value)",
+   "result": "declined",
+   "ms": 959
+  },
+  {
+   "text": "chai banane wali patti chahiye",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "roti banane ka aata paanch",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "kal wala hisaab Imran ka",
+   "got": "SAVE_CREDIT_BILL",
+   "result": "wrong",
+   "ms": 923
+  },
+  {
+   "text": "Sunita ji ka purana kitna chal raha hai",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "ramesh wala hisaab dikhao phir yeh bhi unka",
+   "got": "CHECK_BALANCE  p_daal×1",
+   "result": "wrong",
+   "ms": 976
+  },
+  {
+   "text": "ramesh bhai ka dekh lo, yeh unke naam",
+   "got": "CHECK_BALANCE  p_daal×1",
+   "result": "wrong",
+   "ms": 1013
+  },
+  {
+   "text": "bachon ke liye meetha kuch, biscuit wala",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "subzi mein dalne wala kanda",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "batata bhi rakh do",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "dudh ki thaili",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "khane ka namak wala",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "give me the yellow lentils",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "what is Sunita’s outstanding",
+   "got": "parser: CHECK_BALANCE",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "something to wash hands",
+   "got": "declined (nothing)",
+   "result": "declined",
+   "ms": 553
+  },
+  {
+   "text": "jo bhi sasta ho woh dal do",
+   "got": "parser: ADD_ITEM",
+   "result": "skipped",
+   "ms": 0
+  },
+  {
+   "text": "aaj mausam kaisa hai",
+   "got": "declined (nothing)",
+   "result": "correct",
+   "ms": 581
+  },
+  {
+   "text": "Ramesh se hisaab barabar",
+   "got": "CHECK_BALANCE",
+   "result": "correct",
+   "ms": 936
+  },
+  {
+   "text": "kuch bhi mat karo abhi",
+   "got": "declined (nothing)",
+   "result": "correct",
+   "ms": 608
+  },
+  {
+   "text": "nahane ka ek de do",
+   "got": "declined (invented_number)",
+   "result": "declined",
+   "ms": 2276
+  },
+  {
+   "text": "kapde nahi, haath dhone wala",
+   "got": "declined (nothing)",
+   "result": "declined",
+   "ms": 637
+  },
+  {
+   "text": "bachche ke liye cream wale",
+   "got": "declined (nothing)",
+   "result": "declined",
+   "ms": 583
+  },
+  {
+   "text": "sunita didi ka purana dikhao",
+   "got": "SAVE_CREDIT_BILL",
+   "result": "wrong",
+   "ms": 949
+  },
+  {
+   "text": "ramesh ka scene kya hai",
+   "got": "CHECK_BALANCE",
+   "result": "correct",
+   "ms": 1067
+  },
+  {
+   "text": "put this under Imran",
+   "got": "SAVE_CREDIT_BILL confirm_credit p_daal×1",
+   "result": "correct",
+   "ms": 847
+  },
+  {
+   "text": "what does Imran owe me",
+   "got": "declined (invented_number)",
+   "result": "declined",
+   "ms": 1003
+  },
+  {
+   "text": "mausam accha hai",
+   "got": "declined (nothing)",
+   "result": "correct",
+   "ms": 546
+  },
+  {
+   "text": "kal milte hain",
+   "got": "declined (nothing)",
+   "result": "correct",
+   "ms": 587
+  },
+  {
+   "text": "nimbu paani",
+   "got": "declined (nothing)",
+   "result": "correct",
+   "ms": 526
+  },
+  {
+   "text": "ghee hai kya",
+   "got": "declined (nothing)",
+   "result": "correct",
+   "ms": 516
+  },
+  {
+   "text": "bread do",
+   "got": "CREATE_PRODUCT create_product",
+   "result": "wrong",
+   "ms": 1433
+  }
+ ]
+}

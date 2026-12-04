@@ -5,6 +5,8 @@
  * language, the app stays silent and shows the reply as text.
  */
 
+import { naturalSpeaking, stopNatural } from './naturalVoice';
+
 export function synthesisSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
 }
@@ -73,10 +75,12 @@ export function hasVoiceFor(locale: string): boolean {
 let speaking = false;
 
 export function isSpeaking(): boolean {
-  return speaking;
+  return speaking || naturalSpeaking();
 }
 
+/** Stops whichever voice is talking: the natural voice and the device voice. */
 export function stopSpeaking(): void {
+  stopNatural();
   if (!synthesisSupported()) return;
   speaking = false;
   window.speechSynthesis.cancel();

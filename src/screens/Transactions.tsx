@@ -4,7 +4,7 @@ import { SalesChart } from '../components/SalesChart';
 import { Amount, EmptyState, PageHeader } from '../components/ui';
 import { productName } from '../domain/catalog';
 import { activityFeed, salesByDay, todaySummary, type Activity } from '../domain/reports';
-import { reverseTransaction, useStore } from '../state/store';
+import { openReceipt, reverseTransaction, useStore } from '../state/store';
 import { formatINR, formatQty, UNIT_LABEL } from '../utils/money';
 import { dayKey, formatDayLabel, formatTime } from '../utils/time';
 
@@ -60,11 +60,16 @@ export function ActivityRow({ activity: a, subtitle, compact = false }: { activi
           )}
         </div>
       )}
-      {canReverse && (open || !bill) && (
-        <div className="mt-2 ml-13">
-          <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => reverseTransaction(a.kind === 'bill' ? 'bill' : 'payment', a.billId ?? a.paymentId!)}>
+      {((canReverse && (open || !bill)) || (open && bill)) && (
+        <div className="mt-2 ml-13 flex gap-2">
+          {bill && (
+            <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => openReceipt(bill.id)} data-testid="tx-receipt">
+              <ReceiptText size={15} aria-hidden /> Receipt
+            </button>
+          )}
+          {canReverse && <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => reverseTransaction(a.kind === 'bill' ? 'bill' : 'payment', a.billId ?? a.paymentId!)}>
             <RotateCcw size={15} aria-hidden /> Reverse
-          </button>
+          </button>}
         </div>
       )}
     </li>

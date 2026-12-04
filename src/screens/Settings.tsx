@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Check, Download, Play, RotateCcw, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { AssistantKnowledge } from '../components/AssistantKnowledge';
 import { CloudBackup } from '../components/CloudBackup';
+import { LocalAiSettings } from '../components/LocalAiSettings';
 import { PageHeader, Sheet, Toggle } from '../components/ui';
 import { exportJson } from '../storage/persistence';
 import { resetDemoData, setLanguage, toast, updateSettings, useStore } from '../state/store';
@@ -166,6 +168,10 @@ export function Settings() {
           />
         </ul>
       </section>
+
+      <AssistantKnowledge />
+
+      <LocalAiSettings />
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="data-title">
         <h2 id="data-title" className="text-[1.5rem] text-ink">

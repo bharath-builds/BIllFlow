@@ -14,7 +14,8 @@ export type Route =
   | { name: 'customers' }
   | { name: 'customer'; id: string }
   | { name: 'transactions' }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'dev-voices' };
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').split('?')[0];
@@ -34,8 +35,20 @@ export function parseRoute(hash: string): Route {
       return { name: 'transactions' };
     case 'settings':
       return { name: 'settings' };
+    case 'dev':
+      // Developer tools: only in a dev build, or after localStorage 'billflow:dev' = '1'.
+      return id === 'voices' && devToolsOn() ? { name: 'dev-voices' } : { name: 'home' };
     default:
       return { name: 'home' };
+  }
+}
+
+export function devToolsOn(): boolean {
+  if (import.meta.env.DEV) return true;
+  try {
+    return globalThis.localStorage?.getItem('billflow:dev') === '1';
+  } catch {
+    return false;
   }
 }
 

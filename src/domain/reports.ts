@@ -8,6 +8,8 @@ export interface DailySummary {
   salesPaise: number;
   billCount: number;
   cashSalesPaise: number;
+  /** Paid by UPI: in the bank, not the drawer. */
+  upiSalesPaise: number;
   creditSalesPaise: number;
   /** Collections against old udhaar. Not revenue. */
   repaymentsPaise: number;
@@ -22,12 +24,14 @@ export function dailySummary(data: AppData, day: string): DailySummary {
   let salesPaise = 0;
   let billCount = 0;
   let cashSalesPaise = 0;
+  let upiSalesPaise = 0;
   let creditSalesPaise = 0;
   for (const b of data.bills) {
     if (b.voidedAt || dayKey(b.createdAt) !== day) continue;
     billCount++;
     salesPaise += b.totalPaise;
     if (b.method === 'cash') cashSalesPaise += b.totalPaise;
+    else if (b.method === 'upi') upiSalesPaise += b.totalPaise;
     else creditSalesPaise += b.totalPaise;
   }
   let repaymentsPaise = 0;
@@ -40,6 +44,7 @@ export function dailySummary(data: AppData, day: string): DailySummary {
     salesPaise,
     billCount,
     cashSalesPaise,
+    upiSalesPaise,
     creditSalesPaise,
     repaymentsPaise,
     cashReceivedPaise: cashSalesPaise + repaymentsPaise,
@@ -97,7 +102,7 @@ export function activityFeed(data: AppData): Activity[] {
       kind: 'bill',
       at: b.createdAt,
       amountPaise: b.totalPaise,
-      title: b.method === 'credit' ? `Bill #${b.number} · Udhaar · ${nameOf(b.customerId)}` : `Bill #${b.number} · Cash`,
+      title: b.method === 'credit' ? `Bill #${b.number} · Udhaar · ${nameOf(b.customerId)}` : `Bill #${b.number} · ${b.method === 'upi' ? 'UPI' : 'Cash'}`,
       method: b.method,
       customerId: b.customerId,
       billId: b.id,

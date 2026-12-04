@@ -54,7 +54,7 @@ export function productName(product: Pick<Product, 'name' | 'names'>, lang: Lang
 export function searchProducts(products: Product[], query: string): Product[] {
   const q = query.trim().toLowerCase();
   const live = activeProducts(products);
-  if (!q) return live;
+  if (!q) return [...live];
   return live.filter(
     (p) =>
       p.name.toLowerCase().includes(q) ||
@@ -77,8 +77,15 @@ export class CatalogError extends Error {
 export const UNITS: Unit[] = ['kg', 'g', 'l', 'ml', 'piece', 'packet', 'dozen'];
 
 /** Products that can be sold and matched by voice (removed ones are kept for history only). */
+const activeCache = new WeakMap<Product[], Product[]>();
 export function activeProducts(products: Product[]): Product[] {
-  return products.filter((p) => !p.archivedAt);
+  // Same list in, same list out: lets the match index be built once per catalogue.
+  let live = activeCache.get(products);
+  if (!live) {
+    live = products.filter((p) => !p.archivedAt);
+    activeCache.set(products, live);
+  }
+  return live;
 }
 
 export interface ProductInput {

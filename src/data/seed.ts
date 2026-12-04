@@ -2,7 +2,7 @@ import { emptyDraft, makeItem } from '../domain/billing';
 import type { AppData, Bill, Customer, LedgerEntry, Product, ShopSettings } from '../types';
 import { PRODUCT_SEEDS } from './products';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 const DAY = 86_400_000;
 
 /**
@@ -77,6 +77,7 @@ export function createSeedData(now: number): AppData {
     priceHistory: [],
     movements: [],
     importJobs: [],
+    learned: [],
   };
 }
 
@@ -96,5 +97,6 @@ export function createEmptyData(now: number, settings: ShopSettings): AppData {
     priceHistory: [],
     movements: [],
     importJobs: [],
+    learned: [],
   };
 }
