@@ -61,6 +61,13 @@ import { splitAtJoiner, splitRequests } from '../voice/references';
 
 export const MAX_DRAFT_HISTORY = 30;
 export const LOW_CONFIDENCE = 0.6;
+/**
+ * Browsers report modest confidence for Indian speech even when every word is right, so a low
+ * score alone does not ask "did I hear that right?". It asks when the score is very low, or when
+ * it is low and the words only loosely match a product. Learning still needs LOW_CONFIDENCE or better.
+ */
+export const VERY_LOW_CONFIDENCE = 0.3;
+const STRONG_MATCH = 0.95;
 /** Most products offered in one "which one?" question. */
 export const MAX_CHOICES = 4;
 
@@ -236,7 +243,9 @@ class Exec {
           question = this.chooseQuestion([it.match.productId]);
           break;
         }
-        const uncertain = lowConfidence || (it.match.productId !== null && it.match.score < MATCH_CONFIDENT);
+        const veryLow = cmd.confidence !== undefined && cmd.confidence < VERY_LOW_CONFIDENCE;
+        const strongMatch = it.match.productId !== null && it.match.score >= STRONG_MATCH;
+        const uncertain = veryLow || (lowConfidence && !strongMatch) || (it.match.productId !== null && it.match.score < MATCH_CONFIDENT);
         const r = this.resolveItem(it, uncertain);
         if (r.kind === 'need_rate') {
           this.setPending({ kind: 'need_rate', item: r.partial, queue });

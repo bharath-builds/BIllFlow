@@ -39,8 +39,13 @@ describe('ambiguity and clarification', () => {
     r = say(r.state, 'per kilo');
     expect(payable(r.state)).toBe(18000);
   });
-  it('flags low-confidence recognition and lets the user confirm', () => {
-    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.4, now: NOW });
+  it('does not ask "heard right?" for a clear product name at the modest confidence browsers report', () => {
+    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.45, now: NOW });
+    expect(out.data.draft.items[0].uncertain).toBeUndefined();
+    expect(out.ctx.pending).toBeNull();
+  });
+  it('flags very-low-confidence recognition and lets the user confirm', () => {
+    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.2, now: NOW });
     expect(out.data.draft.items[0].uncertain).toBe(true);
     expect(out.ctx.pending?.kind).toBe('confirm_uncertain');
     // Saving is blocked until the doubtful line is confirmed.
@@ -50,7 +55,7 @@ describe('ambiguity and clarification', () => {
     expect(ok.data.draft.items[0].uncertain).toBeUndefined();
   });
   it('rejecting an uncertain item removes it', () => {
-    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.4, now: NOW });
+    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.2, now: NOW });
     const no = runText({ data: out.data, ctx: out.ctx }, 'nahi', { now: NOW });
     expect(no.data.draft.items).toHaveLength(0);
   });

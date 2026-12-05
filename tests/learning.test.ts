@@ -69,7 +69,7 @@ describe('learning product names from explicit confirmations', () => {
   it('never learns from low-confidence speech or a cancelled action', async () => {
     const data = await shop('hi', 'Name,Price,Unit\nPyaaz,35,kg\nAloo,30,kg\n');
     // The item itself was heard unclearly.
-    const unclear = say(start(data), ['pyaaz 2 kilo', 0.4], 'haan yaad rakho');
+    const unclear = say(start(data), ['pyaaz 2 kilo', 0.2], 'haan yaad rakho');
     expect(unclear.state.data.learned).toEqual([]);
     expect(unclear.out.result.message).toContain('yaad nahi rakha');
     // The reply was heard unclearly.
