@@ -43,6 +43,7 @@ export interface LandingProps {
 }
 
 const HERO_IMG = '/landing/shopkeeper.webp';
+const COUNTER_IMG = '/landing/counter.webp';
 
 // ------------------------------------------------------------------ helpers
 
@@ -977,8 +978,14 @@ function FinalCta(props: LandingProps) {
   return (
     <section className="px-3 pb-3 md:px-5 md:pb-5" aria-labelledby="cta-title">
       <div className="relative isolate overflow-hidden rounded-[2rem] bg-ink px-6 py-20 text-paper md:rounded-[2.5rem] md:px-16 md:py-28">
-        <img src={HERO_IMG} alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover object-[75%_30%] opacity-35" loading="lazy" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/90 to-ink/30" aria-hidden />
+        <img src={COUNTER_IMG} alt="" aria-hidden className="absolute inset-0 -z-20 h-full w-full object-cover object-[78%_center]" loading="lazy" />
+        {/* The photo is dark on the left already; phones get a stronger wash so the copy stays readable. */}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/80 to-ink/40 md:hidden" aria-hidden />
+        <div
+          className="absolute inset-0 -z-10 hidden md:block"
+          aria-hidden
+          style={{ background: 'linear-gradient(90deg, rgb(29 27 24 / 0.92) 0%, rgb(29 27 24 / 0.7) 38%, rgb(29 27 24 / 0.1) 62%, transparent 75%)' }}
+        />
         <Reveal className="max-w-2xl">
           <h2 id="cta-title" className="lp-display text-[clamp(3rem,7vw,6rem)]">
             Your next bill is <span className="italic text-emerald-tint">one sentence</span> away.
