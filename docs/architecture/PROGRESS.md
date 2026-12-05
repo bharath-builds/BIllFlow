@@ -1,6 +1,6 @@
 # BillFlow V2 — progress and handoff
 
-Last updated: 5 Dec 2026. Branch: `architecture-redesign`. The plan and the detail of what each phase built are in [13-v2-implementation-plan.md](13-v2-implementation-plan.md) (§12 Phase 2 … §19 Phase 9).
+Last updated: 5 Dec 2026 (evening). Branch: `architecture-redesign`. The plan and the detail of what each phase built are in [13-v2-implementation-plan.md](13-v2-implementation-plan.md) (§12 Phase 2 … §19 Phase 9).
 
 ## Status by phase
 
@@ -26,22 +26,29 @@ Last updated: 5 Dec 2026. Branch: `architecture-redesign`. The plan and the deta
 | Finale | Scaler HackOS finale hardening, Hindi → English → Telugu first: hybrid BGE-M3 retrieval, model `choose` action (asks between 2–4 offered products), short p1/c1 labels, symptom glossary, shop learning ("doosra, hamesha" / "yaad rakho"), parser fixes, save-bill / balance / credit phrases in all six languages, assistant-sheet typing focus fix. Demo script `docs/FINALE_DEMO.md`, catalogue `public/demo/medical-store.csv`, e2e journey `tests/e2e-workflow.test.ts`, live rehearsal `tests/live/demo-rehearsal.livetest.ts` | Done, pushed (fd460fa, 6036003) |
 | Setup | `SETUP.md`: clone and run like the demo; exact voice packages `services/voice/requirements-demo.txt`; OmniVoice reference clips now in git | Done, pushed (73d2392) |
 | AI-F, H, I | Session memory; streaming LLM; whole-path latency harness | Not started (the sentence TTS queue is done in AI-G) |
+| Gap fill | Strategy-doc P0 list (split payment, spoken reports, same-name customers, corrections, sync badge, restore, PIN, PWA, pilot metrics); migration 0009 applied | Done, pushed (10320c7) |
+| Landing | New landing page: full-bleed hero photo, live "Try it" box on the real engine (hi/en/te), how it works, features, languages with live replies, trust, closing banner with the counter photo | Done, pushed (ea9ccc7, 14b6a21) |
+| Demo flow | Plain link opens the landing page first (before the PIN lock); Try Demo walks language → shop details → products, all prefilled, then a fresh demo shop with no bills; Reset demo empties the demo shop | Done, pushed (0c7e403) |
+| Fix | "Hard to hear — Correct / Remove" asked for every spoken item (browser confidence is modest for Indian speech). Now only below 0.3, or low with a loose product match | Done, pushed (0cae590); not yet tried on a real mic |
+| Mobile | Page no longer scrolls sideways on phones (single-column grids now shrink, `overflow-x: clip`); Guided demo is a stepper (progress, "Up next" card, list folds on phones); assistant sheet redesigned (grab handle, chat bubbles, listening card with Cancel / Done speaking, one input bar, safe-area padding) | Done, pushed (4ab179e); checked at 360 px, recheck on the phone |
 
 ## Next session: start here
 
-All work is pushed to `origin/architecture-redesign` (last commit 73d2392). Untracked on purpose: `launch-film/` (220 MB of videos, owner's decision), `services/voice/bench/parler-wav/`, `tests/live/extra-words.livetest.ts`, `tests/live/probe.livetest.ts` (scratch).
+All work is pushed to `origin/architecture-redesign` (last commit 4ab179e, 5 Dec 2026). Untracked on purpose: `launch-film/` (220 MB of videos, owner's decision). Since 10320c7 ("push everything"), `services/voice/bench/parler-wav/` and the scratch livetests `tests/live/extra-words.livetest.ts` and `tests/live/probe.livetest.ts` are in git.
+
+How the demo starts now: open the plain link → landing page → Try Demo → three prefilled setup screens (Hindi; Sharma Kirana Store, owner Rajesh Sharma; 12 products and Ramesh ₹250 / Sunita ₹120 / Imran) → the shop with no bills. Every Try Demo starts a fresh demo shop, so no reset is needed before a rehearsal. Settings → Reset demo leaves it completely empty (no products either) until the next Try Demo.
 
 To run: `billflow-local` (app, port 5174, no cloud) and `billflow-voice` launch configs, plus `ollama serve`. Then Settings → Local AI: turn on the language model and the natural voice, wait ~40 s for warm-up. Full steps for a fresh machine: `SETUP.md`.
 
 Still to do before the finale:
-1. Rehearse scenes 1–4 of `docs/FINALE_DEMO.md` in the browser with the **real microphone** (speech recognition on stage is untested). Reset demo data first: the demo shop has a ₹365 test cash bill from a check.
+1. Rehearse scenes 1–4 of `docs/FINALE_DEMO.md` in the browser with the **real microphone** (speech recognition on stage is untested). Start with Try Demo on the landing page. Check that "Hard to hear — Correct / Remove" now appears only for genuinely unclear words.
 2. Run the **locked finale set** `tests/fixtures/understanding/cases.finale.json` (108 cases) once only, at the final evaluation: `SPLIT=finale LLM=qwen3:4b SEMANTIC=bge-m3 LABEL=final npx vitest run --config vitest.live.config.ts tests/live/understanding.livetest.ts` (results go to `services/voice/bench/understanding-finale-final.json`).
-3. Check the app on a phone (never done).
+3. Recheck the app on the phone (`http://<Mac's address>:5174/`): the first phone test found the sideways-scroll bug and the cramped assistant sheet, both fixed in 4ab179e but not yet seen on the phone.
 4. Tamil, Marathi and Bengali are basic (18–20 of 25); polish only after hi/en/te are confirmed on stage.
 
 Understanding benchmark (150 sentences per split): parser alone 81.3%; with the model dev 87.3%, test 88.0%; 0 wrong products, 0 wrong money; hi/en/te 24–25 of 25 each. AI path ~2 s (1.3–3 s), occasionally fails, falling back to basic mode. Details: `docs/ai/MODEL_EVALUATION.md`.
 
-## Strategy gap fill (5 Dec 2026, after the "Bill by Voice v2" strategy review; not committed yet)
+## Strategy gap fill (5 Dec 2026, after the "Bill by Voice v2" strategy review; pushed as 10320c7)
 
 Built against the strategy doc's P0 list, Hindi → English → Telugu first:
 - **Split payment**: "305 ka bill, 100 cash mila, baaki udhaar", "100 paid in cash, rest on Ramesh account", "100 నగదు ఇచ్చారు, మిగతా రమేష్ ఖాతాలో", "100 cash, baaki UPI". Shows `₹total = ₹paid + ₹due`, asks before saving, refuses more than the bill, checks a spoken total against the bill. Touch: Billing → Split. `Bill.split` (cash/UPI/udhaar parts, always = total); reversal takes only the udhaar part off.
@@ -54,6 +61,25 @@ Built against the strategy doc's P0 list, Hindi → English → Telugu first:
 - New code: `src/voice/finaleParse.ts`, `src/voice/languages/finale.ts` (hi/en/te words and replies; ta/mr/bn replies fall back to English), `src/state/metrics.ts`, `src/state/pin.ts`, `src/screens/Metrics.tsx`, `src/components/{SyncBadge,PinLock}.tsx`, `public/{sw.js,manifest.webmanifest,icons/}`, migration `0009_split_bills_and_corrections.sql`.
 - Checks: 487 unit tests (24 new in `tests/finale.test.ts`), 15 e2e (1 new), lint/typecheck/build clean; browser-checked split, report answer, same-name choice, metrics, PIN, mobile layout.
 - **Migration 0009 is applied to Supabase** (5 Dec 2026). Checked in a rolled-back transaction: new columns present, a split that does not add up and an udhaar part without a customer are rejected, and the split cannot change after saving. `npm run test:db` passes 8/8.
+
+## Checks on 5 Dec 2026 (landing, demo flow, mobile)
+
+| Check | Result |
+|---|---|
+| `npm run lint`, typecheck, `npm run build` | Clean / OK |
+| `npm test` | 488 pass |
+| `npx playwright test` | 16 pass, 1 skipped (README screenshots); new journey: landing first, Try Demo prefilled twice, reset empties |
+| `npm run test:db` | 8 pass (after migration 0009) |
+| Browser pane | Landing at 1440 and 375 px; Try-it box runs hi/en/te scripts end to end; demo setup screens; every screen at 360 px has no sideways overflow; assistant sheet, listening card and udhaar confirm panel on a phone width |
+
+## Deploy review (5 Dec 2026, nothing changed yet)
+
+Blockers before a public deploy:
+1. **HTTPS**: nginx serves plain HTTP on 3000; browsers allow the microphone only on HTTPS (or localhost). Put TLS in front.
+2. **Docker build has no cloud**: the Supabase keys are build-time (`VITE_*`) and come from `.env.local`, which `.dockerignore` excludes; the Dockerfile has no build args. A Docker deploy runs local-only (no sign-in, no backup). `.env.example` still says no variables are needed.
+3. **Docker context ~5 GB**: `.dockerignore` does not exclude `services/` (4.8 GB) or `launch-film/` (211 MB).
+
+Also: natural voices and the local model point at `localhost` (the phone itself), so a deployed site uses device voices (often no Telugu voice) and no AI; Supabase needs the deployed domain in its redirect URLs, has a low built-in email rate and pauses free projects after a week idle; local-only shops live in ~5 MB of browser storage; Chrome speech goes to Google and needs internet (no Firefox, unreliable iPhone Safari); the service worker's cache name never changes (old files kept forever) and it caches any navigation response, errors included; first voice-detector use downloads ~16 MB; nginx's per-location headers drop `Referrer-Policy`, and there is no HSTS or CSP; the PIN is a device-side check, not encryption.
 
 ## Checks on 5 Dec 2026 (finale hardening)
 
