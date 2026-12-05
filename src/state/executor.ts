@@ -17,7 +17,9 @@ import {
   balanceOf,
   commitCashBill,
   commitCreditBill,
+  commitSplitBill,
   createCustomer,
+  lastBill,
   isLikelyDuplicatePayment,
   lastCommitted,
   LedgerError,
@@ -30,7 +32,8 @@ import { foldNumbers } from '../voice/numbers';
 import { stockOf } from '../domain/inventory';
 import { lastRateInUnit, learn, LearningError, preferredUnit, salesCounts } from '../domain/learning';
 import { buildReminder } from '../domain/reminders';
-import { todaySummary } from '../domain/reports';
+import { periodSummary, todaySummary } from '../domain/reports';
+import { finaleMessages, type FinaleMessages } from '../voice/languages/finale';
 import type {
   AppData,
   BillItem,
@@ -41,6 +44,7 @@ import type {
   DraftBill,
   Intent,
   LearnRequest,
+  PaidMethod,
   ParsedItem,
   ProductDraft,
   PendingAction,
@@ -83,12 +87,14 @@ class Exec {
   data: AppData;
   ctx: ConversationContext;
   readonly m: Messages;
+  readonly f: FinaleMessages;
   readonly now: number;
 
   constructor(state: ExecState, now: number) {
     this.data = state.data;
     this.ctx = state.ctx;
     this.m = getPack(state.data.settings.lang).messages;
+    this.f = finaleMessages(state.data.settings.lang);
     this.now = now;
   }
 
@@ -448,8 +454,9 @@ class Exec {
   }
 
   /** Resolve a customer reference; falls back to the last customer discussed. */
-  resolveCustomer(cmd: VoiceCommand): { customer?: Customer; unknownName?: string; suggested?: Customer } {
+  resolveCustomer(cmd: VoiceCommand): { customer?: Customer; unknownName?: string; suggested?: Customer; candidates?: string[] } {
     const ref = cmd.customer;
+    if (ref?.candidates && ref.candidates.length > 1) return { candidates: ref.candidates, unknownName: ref.name };
     if (ref?.customerId) {
       const c = this.customer(ref.customerId);
       if (c) return { customer: c };
@@ -579,6 +586,7 @@ class Exec {
       if (last) return this.askCreditConfirm(last);
     }
     if (!ref) return this.out('SAVE_CREDIT_BILL', 'question', this.m.whichCustomer);
+    if (ref.candidates && ref.candidates.length > 1) return this.askChooseCustomer(cmd, ref.name, ref.candidates);
     const customer = ref.customerId ? this.customer(ref.customerId) : undefined;
     const suggested = !customer && ref.suggestedId ? this.customer(ref.suggestedId) : undefined;
     if (suggested) return this.askWhichCustomer(cmd, ref.name, suggested);
@@ -598,8 +606,138 @@ class Exec {
     );
   }
 
+  /** "Ramesh" matches more than one customer: ask which, showing what tells them apart. Never guesses. */
+  askChooseCustomer(cmd: VoiceCommand, heard: string, ids: string[]): ExecOutput {
+    const options = ids.filter((id) => this.customer(id)).slice(0, MAX_CHOICES);
+    this.setPending({ kind: 'choose_customer', options, command: { ...cmd, remember: undefined } });
+    return this.out(cmd.intent, 'question', this.chooseCustomerQuestion(heard, options));
+  }
+
+  chooseCustomerQuestion(heard: string, options: string[]): string {
+    const list = options.map((id) => {
+      const c = this.customer(id)!;
+      const tail = c.phone ? `…${c.phone.slice(-4)}` : '';
+      const note = [c.note ?? '', tail].filter(Boolean).join(', ');
+      return this.f.customerOption(c.name, note, spokenAmount(Math.max(0, balanceOf(this.data.ledger, c.id))));
+    });
+    return this.f.chooseCustomer(heard || (this.customer(options[0])?.name.split(' ')[0] ?? ''), list.join('; '));
+  }
+
+  /** "305 ka bill, 100 cash mila, baaki Ramesh ke khate mein" / "100 cash, baaki UPI". */
+  splitBill(cmd: VoiceCommand): ExecOutput {
+    const intent: Intent = 'SAVE_SPLIT_BILL';
+    // "Ramesh ka bill 305 …" with nothing on the bill: one line for the amount said.
+    if (!this.data.draft.items.length && cmd.statedTotalPaise && cmd.statedTotalPaise > 0) {
+      try {
+        const r = addDraftItem(this.data.draft, { productId: null, name: this.f.quickItem, qtyMilli: 1000, unit: 'piece', ratePaise: cmd.statedTotalPaise });
+        this.data = withDraft(this.data, r.draft);
+      } catch {
+        return this.out(intent, 'error', this.m.invalid);
+      }
+    }
+    if (!this.data.draft.items.length) return this.out(intent, 'warning', this.m.billEmpty);
+    const gate = this.uncertainGate(intent);
+    if (gate) return gate;
+    const total = totalsOf(this.data.draft).totalPaise;
+    if (cmd.statedTotalPaise && cmd.statedTotalPaise !== total)
+      return this.out(intent, 'warning', this.f.statedTotalMismatch(spokenAmount(cmd.statedTotalPaise), spokenAmount(total)), { navigate: 'billing' });
+    const paid = cmd.amountPaise;
+    if (paid === undefined) return this.out(intent, 'question', this.m.needAmount);
+    if (!Number.isInteger(paid) || paid <= 0) return this.out(intent, 'error', this.m.invalid);
+    if (paid > total) return this.out(intent, 'error', this.f.paidTooMuch(spokenAmount(total)), { navigate: 'billing' });
+    const paidMethod: PaidMethod = cmd.paidMethod ?? 'cash';
+    // Everything paid now: an ordinary paid bill.
+    if (paid === total) return this.saveCash(paidMethod);
+    const restMethod = cmd.restMethod ?? 'credit';
+    if (restMethod !== 'credit') {
+      try {
+        const r = commitSplitBill(this.data, { paidPaise: paid, paidMethod, restMethod, customerId: null }, this.now);
+        this.data = r.data;
+        this.setPending(null);
+        const parts = r.bill.split ?? { cashPaise: 0, upiPaise: 0, creditPaise: 0 };
+        return this.out(intent, 'success', this.f.splitPaidSaved(spokenAmount(parts.cashPaise), spokenAmount(parts.upiPaise), spokenAmount(r.bill.totalPaise)), {
+          mutated: true,
+          receiptBillId: r.bill.id,
+        });
+      } catch (e) {
+        if (e instanceof LedgerError && e.code === 'DUPLICATE_BILL') return this.out(intent, 'warning', this.m.alreadySaved);
+        return this.out(intent, 'error', this.m.invalid);
+      }
+    }
+    // The rest goes on a customer's account: the customer must be certain before anything is saved.
+    const ref = cmd.customer;
+    const noName = !ref || (!ref.customerId && !ref.suggestedId && !ref.candidates);
+    if (noName && cmd.byPronoun && this.ctx.lastCustomerId) {
+      const last = this.customer(this.ctx.lastCustomerId);
+      if (last) return this.askSplitConfirm(last, paid, paidMethod);
+    }
+    if (!ref) return this.out(intent, 'question', this.m.whichCustomer);
+    if (ref.candidates && ref.candidates.length > 1) return this.askChooseCustomer(cmd, ref.name, ref.candidates);
+    const customer = ref.customerId ? this.customer(ref.customerId) : undefined;
+    const suggested = !customer && ref.suggestedId ? this.customer(ref.suggestedId) : undefined;
+    if (suggested) return this.askWhichCustomer(cmd, ref.name, suggested);
+    if (!customer) {
+      this.setPending({ kind: 'create_customer', name: ref.name, phone: null, then: 'credit', split: { paidPaise: paid, paidMethod } });
+      return this.out(intent, 'question', this.m.customerNotFound(ref.name));
+    }
+    return this.askSplitConfirm(customer, paid, paidMethod);
+  }
+
+  /** "₹305 = ₹100 cash + ₹205 Ramesh ke khate mein. Save karein?" */
+  askSplitConfirm(customer: Customer, paidPaise: number, paidMethod: PaidMethod): ExecOutput {
+    const total = totalsOf(this.data.draft).totalPaise;
+    const due = total - paidPaise;
+    const prev = balanceOf(this.data.ledger, customer.id);
+    this.remember(customer);
+    this.setPending({
+      kind: 'confirm_split',
+      draftId: this.data.draft.id,
+      fingerprint: draftFingerprint(this.data.draft),
+      customerId: customer.id,
+      paidPaise,
+      paidMethod,
+      restMethod: 'credit',
+      totalPaise: total,
+    });
+    return this.out(
+      'SAVE_SPLIT_BILL',
+      'question',
+      this.f.confirmSplit(spokenAmount(total), spokenAmount(paidPaise), this.f.paidLabel(paidMethod), spokenAmount(due), customer.name, spokenAmount(prev), spokenAmount(prev + due)),
+      { navigate: 'billing' },
+    );
+  }
+
+  /** "aaj UPI mein kitna aaya", "is hafte ki bikri", "total outstanding": computed from saved records only. */
+  report(cmd: VoiceCommand): ExecOutput {
+    const metric = cmd.metric ?? 'sales';
+    const period = cmd.period ?? 'today';
+    const s = periodSummary(this.data, period, this.now);
+    const figures: Record<string, [number, number]> = {
+      sales: [s.salesPaise, s.billCount],
+      bills: [s.salesPaise, s.billCount],
+      cash: [s.cashReceivedPaise, s.billCount + s.repaymentCount],
+      upi: [s.upiSalesPaise, s.upiBillCount],
+      credit: [s.creditSalesPaise, s.creditBillCount],
+      repayments: [s.repaymentsPaise, s.repaymentCount],
+      outstanding: [s.outstandingPaise, 1],
+    };
+    const [amount, count] = figures[metric];
+    // No record: say so; never make up a number.
+    const msg = amount === 0 && (count === 0 || metric === 'outstanding') ? this.f.reportEmpty(metric, period) : this.f.report(metric, period, spokenAmount(amount), count);
+    return this.out('REPORT_QUERY', 'info', msg, { navigate: metric === 'outstanding' ? 'customers' : 'transactions' });
+  }
+
+  /** "pichla bill cancel karo": ask before reversing the last saved bill. */
+  cancelLastBill(): ExecOutput {
+    const b = lastBill(this.data);
+    if (!b) return this.out('CANCEL_LAST_BILL', 'info', this.f.noBillToCancel);
+    this.setPending({ kind: 'confirm_reverse', target: { type: 'bill', id: b.id }, reason: 'cancelled by voice' });
+    return this.out('CANCEL_LAST_BILL', 'question', this.m.confirmReverse(this.describeTarget('bill', b.id)));
+  }
+
   checkBalance(cmd: VoiceCommand): ExecOutput {
-    const { customer, unknownName, suggested } = this.resolveCustomer(cmd);
+    const { customer, unknownName, suggested, candidates } = this.resolveCustomer(cmd);
+    if (candidates) return this.askChooseCustomer(cmd, unknownName ?? '', candidates);
     if (!customer) {
       if (suggested) return this.askWhichCustomer(cmd, unknownName!, suggested);
       if (unknownName) return this.askCreate('CHECK_BALANCE', unknownName, 'none');
@@ -612,7 +750,8 @@ class Exec {
   }
 
   payment(cmd: VoiceCommand): ExecOutput {
-    const { customer, unknownName, suggested } = this.resolveCustomer(cmd);
+    const { customer, unknownName, suggested, candidates } = this.resolveCustomer(cmd);
+    if (candidates) return this.askChooseCustomer(cmd, unknownName ?? '', candidates);
     if (!customer) {
       if (suggested) return this.askWhichCustomer(cmd, unknownName!, suggested);
       if (unknownName) return this.askCreate('RECORD_PAYMENT', unknownName, 'none');
@@ -638,13 +777,17 @@ class Exec {
 
   summary(): ExecOutput {
     const s = todaySummary(this.data, this.now);
-    return this.out('DAILY_SUMMARY', 'info', this.m.summary(spokenAmount(s.salesPaise), s.billCount, spokenAmount(s.cashReceivedPaise)), {
+    const msg = s.billCount === 0 && s.repaymentsPaise === 0
+      ? this.f.reportEmpty('sales', 'today')
+      : this.f.fullSummary(spokenAmount(s.salesPaise), s.billCount, spokenAmount(s.cashSalesPaise), spokenAmount(s.upiSalesPaise), spokenAmount(s.creditSalesPaise), spokenAmount(s.repaymentsPaise));
+    return this.out('DAILY_SUMMARY', 'info', msg, {
       navigate: 'transactions',
     });
   }
 
   reminder(cmd: VoiceCommand): ExecOutput {
-    const { customer, unknownName, suggested } = this.resolveCustomer(cmd);
+    const { customer, unknownName, suggested, candidates } = this.resolveCustomer(cmd);
+    if (candidates) return this.askChooseCustomer(cmd, unknownName ?? '', candidates);
     if (!customer) {
       if (suggested) return this.askWhichCustomer(cmd, unknownName!, suggested);
       if (unknownName) return this.askCreate('GENERATE_REMINDER', unknownName, 'none');
@@ -735,6 +878,30 @@ class Exec {
           return this.out('CONFIRM', 'error', this.m.billEmpty);
         }
       }
+      case 'confirm_split': {
+        this.setPending(null);
+        if (p.draftId !== this.data.draft.id) return this.out('CONFIRM', 'warning', this.m.alreadySaved);
+        const c = p.customerId ? this.customer(p.customerId) : undefined;
+        if (p.fingerprint !== draftFingerprint(this.data.draft)) {
+          // The bill changed after the question: ask again with the new numbers.
+          if (!c || !this.data.draft.items.length || p.paidPaise >= totalsOf(this.data.draft).totalPaise) return this.out('CONFIRM', 'warning', this.m.billChanged);
+          const again = this.askSplitConfirm(c, p.paidPaise, p.paidMethod);
+          return { ...again, result: { ...again.result, message: `${this.m.billChanged} ${again.result.message}` } };
+        }
+        try {
+          const r = commitSplitBill(this.data, { paidPaise: p.paidPaise, paidMethod: p.paidMethod, restMethod: p.restMethod, customerId: p.customerId }, this.now, p.draftId);
+          this.data = r.data;
+          const said = this.applyLearning(p.learn);
+          const due = r.bill.totalPaise - p.paidPaise;
+          return withLearning(this.out('SAVE_SPLIT_BILL', 'success', this.f.splitCreditSaved(spokenAmount(p.paidPaise), this.f.paidLabel(p.paidMethod), spokenAmount(due), c?.name ?? '', spokenAmount(r.balancePaise ?? 0)), {
+            mutated: true,
+            receiptBillId: r.bill.id,
+          }), said);
+        } catch (e) {
+          if (e instanceof LedgerError && e.code === 'DUPLICATE_BILL') return this.out('CONFIRM', 'warning', this.m.alreadySaved);
+          return this.out('CONFIRM', 'error', this.m.invalid);
+        }
+      }
       case 'create_customer': {
         this.setPending(null);
         try {
@@ -742,6 +909,10 @@ class Exec {
           this.data = r.data;
           this.remember(r.customer);
           const created = this.m.customerCreated(r.customer.name);
+          if (p.then === 'credit' && p.split && this.data.draft.items.length) {
+            const next = this.askSplitConfirm(r.customer, p.split.paidPaise, p.split.paidMethod);
+            return { ...next, result: { ...next.result, message: `${created} ${next.result.message}`, mutated: true } };
+          }
           if (p.then === 'credit' && this.data.draft.items.length) {
             const next = this.askCreditConfirm(r.customer);
             return { ...next, result: { ...next.result, message: `${created} ${next.result.message}`, mutated: true } };
@@ -785,7 +956,7 @@ class Exec {
         if (!p.learnable || isLowConfidence(cmd)) return withLearning(next, [this.m.notLearnedUnsure]);
         const req: LearnRequest = { kind: 'customer_nickname', phrase: p.heard, targetId: c.id };
         const pending = this.ctx.pending;
-        if (pending && (pending.kind === 'confirm_payment' || pending.kind === 'confirm_credit')) {
+        if (pending && (pending.kind === 'confirm_payment' || pending.kind === 'confirm_credit' || pending.kind === 'confirm_split')) {
           // Money is not confirmed yet: remember the nickname only when it is.
           this.ctx = { ...this.ctx, pending: { ...pending, learn: [...(pending.learn ?? []), req] } };
           return { ...next, ctx: this.ctx };
@@ -804,7 +975,7 @@ class Exec {
       case 'confirm_reverse': {
         this.setPending(null);
         try {
-          this.data = p.target.type === 'bill' ? reverseBill(this.data, p.target.id, this.now) : reversePayment(this.data, p.target.id, this.now);
+          this.data = p.target.type === 'bill' ? reverseBill(this.data, p.target.id, this.now, p.reason) : reversePayment(this.data, p.target.id, this.now);
           return this.out('UNDO', 'success', this.m.reversed, { mutated: true });
         } catch {
           return this.out('UNDO', 'warning', this.m.nothingToUndo);
@@ -835,6 +1006,7 @@ class Exec {
       if (p.awaiting === 'price') return this.m.askSellPrice(p.draft.name);
       if (p.awaiting === 'unit') return this.m.askUnit(p.draft.name);
     }
+    if (p.kind === 'choose_customer') return this.chooseCustomerQuestion('', p.options);
     if (p.kind === 'price_kind') return this.m.priceKind(spokenAmount(p.parsed.pricePaise!), this.unitName(this.product(p.parsed.match.productId)?.unit ?? 'kg'));
     return this.m.nothingToConfirm;
   }
@@ -844,6 +1016,10 @@ class Exec {
     this.setPending(null);
     if (p?.kind === 'confirm_customer') {
       // Not that customer: offer to add the name as heard, as before.
+      if (p.command.intent === 'SAVE_SPLIT_BILL' && p.command.amountPaise) {
+        this.setPending({ kind: 'create_customer', name: p.heard, phone: null, then: 'credit', split: { paidPaise: p.command.amountPaise, paidMethod: p.command.paidMethod ?? 'cash' } });
+        return this.out('SAVE_SPLIT_BILL', 'question', this.m.customerNotFound(p.heard));
+      }
       return this.askCreate(p.command.intent, p.heard, p.command.intent === 'SAVE_CREDIT_BILL' ? 'credit' : 'none');
     }
     if (p?.kind === 'confirm_uncertain') {
@@ -905,6 +1081,26 @@ class Exec {
         : [this.m.notLearnedUnsure];
       return { ...out, data: this.data, result: { ...out.result, message: `${out.result.message} ${said.join(' ')}`.trim() } };
     }
+    if (p.kind === 'choose_customer') {
+      let index = cmd.intent === 'CHOOSE' ? (cmd.index ?? null) : parseChoiceIndex(cmd.normalized);
+      if (index === null) {
+        // "Ramesh Kumar", "Kumar wala", "next street wala", "last 4 digits 4321": what tells them apart.
+        const said = ` ${cmd.normalized.toLowerCase()} `;
+        const options = p.options.map((id) => this.customer(id)!);
+        const shared = new Set(options.map((c) => c.name.toLowerCase().split(' ')).reduce((a, b) => a.filter((w) => b.includes(w))));
+        const hits = options.filter((c) => {
+          const own = c.name.toLowerCase().split(' ').filter((w) => !shared.has(w) && w.length > 1);
+          const note = (c.note ?? '').toLowerCase().split(' ').filter((w) => w.length > 2);
+          const tail = c.phone ? c.phone.slice(-4) : '';
+          return own.some((w) => said.includes(` ${w} `)) || note.some((w) => said.includes(` ${w} `)) || (tail !== '' && said.replace(/\s/g, '').includes(tail));
+        });
+        if (hits.length === 1) index = p.options.indexOf(hits[0].id);
+      }
+      if (index === null || index < 0 || index >= p.options.length) return null;
+      const c = this.customer(p.options[index])!;
+      this.setPending(null);
+      return this.run({ ...p.command, customer: { name: c.name, customerId: c.id, score: 1 } });
+    }
     if (p.kind === 'create_product' && p.awaiting !== 'confirm') {
       if (cmd.intent === 'CANCEL' || cmd.intent === 'CREATE_PRODUCT') return null;
       const lex = getLexicon(this.lang);
@@ -965,6 +1161,12 @@ class Exec {
         return this.payment(cmd);
       case 'DAILY_SUMMARY':
         return this.summary();
+      case 'REPORT_QUERY':
+        return this.report(cmd);
+      case 'SAVE_SPLIT_BILL':
+        return this.splitBill(cmd);
+      case 'CANCEL_LAST_BILL':
+        return this.cancelLastBill();
       case 'GENERATE_REMINDER':
         return this.reminder(cmd);
       case 'UNDO':

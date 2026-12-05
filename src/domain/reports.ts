@@ -1,6 +1,6 @@
-import type { AppData, PaymentMethod } from '../types';
+import type { AppData, PaymentMethod, ReportPeriod } from '../types';
 import { dayKey, lastDayKeys } from '../utils/time';
-import { totalOutstanding } from './ledger';
+import { billParts, totalOutstanding } from './ledger';
 
 export interface DailySummary {
   day: string;
@@ -11,45 +11,79 @@ export interface DailySummary {
   /** Paid by UPI: in the bank, not the drawer. */
   upiSalesPaise: number;
   creditSalesPaise: number;
+  /** Bills with a UPI part / an udhaar part. */
+  upiBillCount: number;
+  creditBillCount: number;
   /** Collections against old udhaar. Not revenue. */
   repaymentsPaise: number;
+  repaymentCount: number;
   /** Money that actually came into the drawer: cash sales + repayments. */
   cashReceivedPaise: number;
   /** Total udhaar still pending across customers (all-time). */
   outstandingPaise: number;
 }
 
-/** Figures are computed from stored transactions only; voided records are excluded. */
-export function dailySummary(data: AppData, day: string): DailySummary {
+/** The day keys ("YYYY-MM-DD", shop time) a reporting period covers. */
+export function periodDays(period: ReportPeriod, now: number): Set<string> {
+  if (period === 'today') return new Set([dayKey(now)]);
+  if (period === 'yesterday') return new Set([dayKey(now - 86_400_000)]);
+  if (period === 'week') return new Set(lastDayKeys(now, 7));
+  const month = dayKey(now).slice(0, 7);
+  return new Set(lastDayKeys(now, 31).filter((k) => k.startsWith(month)));
+}
+
+/**
+ * Figures for a set of days, computed from stored transactions only; reversed records are excluded.
+ * A repayment reduces udhaar; it is never counted as a sale.
+ */
+export function summaryForDays(data: AppData, days: Set<string>, label: string): DailySummary {
   let salesPaise = 0;
   let billCount = 0;
   let cashSalesPaise = 0;
   let upiSalesPaise = 0;
   let creditSalesPaise = 0;
+  let upiBillCount = 0;
+  let creditBillCount = 0;
   for (const b of data.bills) {
-    if (b.voidedAt || dayKey(b.createdAt) !== day) continue;
+    if (b.voidedAt || !days.has(dayKey(b.createdAt))) continue;
     billCount++;
     salesPaise += b.totalPaise;
-    if (b.method === 'cash') cashSalesPaise += b.totalPaise;
-    else if (b.method === 'upi') upiSalesPaise += b.totalPaise;
-    else creditSalesPaise += b.totalPaise;
+    const parts = billParts(b);
+    cashSalesPaise += parts.cashPaise;
+    upiSalesPaise += parts.upiPaise;
+    creditSalesPaise += parts.creditPaise;
+    if (parts.upiPaise) upiBillCount++;
+    if (parts.creditPaise) creditBillCount++;
   }
   let repaymentsPaise = 0;
+  let repaymentCount = 0;
   for (const p of data.payments) {
-    if (p.voidedAt || dayKey(p.createdAt) !== day) continue;
+    if (p.voidedAt || !days.has(dayKey(p.createdAt))) continue;
     repaymentsPaise += p.amountPaise;
+    repaymentCount++;
   }
   return {
-    day,
+    day: label,
     salesPaise,
     billCount,
     cashSalesPaise,
     upiSalesPaise,
     creditSalesPaise,
+    upiBillCount,
+    creditBillCount,
     repaymentsPaise,
+    repaymentCount,
     cashReceivedPaise: cashSalesPaise + repaymentsPaise,
     outstandingPaise: totalOutstanding(data),
   };
+}
+
+export function dailySummary(data: AppData, day: string): DailySummary {
+  return summaryForDays(data, new Set([day]), day);
+}
+
+export function periodSummary(data: AppData, period: ReportPeriod, now: number): DailySummary {
+  return summaryForDays(data, periodDays(period, now), period);
 }
 
 export function todaySummary(data: AppData, now: number): DailySummary {
@@ -102,7 +136,7 @@ export function activityFeed(data: AppData): Activity[] {
       kind: 'bill',
       at: b.createdAt,
       amountPaise: b.totalPaise,
-      title: b.method === 'credit' ? `Bill #${b.number} · Udhaar · ${nameOf(b.customerId)}` : `Bill #${b.number} · ${b.method === 'upi' ? 'UPI' : 'Cash'}`,
+      title: billTitle(b, nameOf(b.customerId)),
       method: b.method,
       customerId: b.customerId,
       billId: b.id,
@@ -136,4 +170,16 @@ export function activityFeed(data: AppData): Activity[] {
     }
   }
   return out.sort((a, b) => b.at - a.at);
+}
+
+/** "Bill #12 · Cash ₹100 + Udhaar ₹205 · Ramesh" */
+export function billTitle(b: AppData['bills'][number], customerName: string): string {
+  const head = `Bill #${b.number}`;
+  if (b.split) {
+    const p = b.split;
+    const bits = [p.cashPaise ? `Cash ₹${p.cashPaise / 100}` : '', p.upiPaise ? `UPI ₹${p.upiPaise / 100}` : '', p.creditPaise ? `Udhaar ₹${p.creditPaise / 100}` : ''].filter(Boolean);
+    return `${head} · ${bits.join(' + ')}${p.creditPaise ? ` · ${customerName}` : ''}`;
+  }
+  if (b.method === 'credit') return `${head} · Udhaar · ${customerName}`;
+  return `${head} · ${b.method === 'upi' ? 'UPI' : 'Cash'}`;
 }

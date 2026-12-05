@@ -1,4 +1,7 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { PinLock } from './components/PinLock';
+import { isUnlocked } from './state/pin';
+import { Metrics } from './screens/Metrics';
 import { AssistantSheet } from './components/AssistantSheet';
 import { MicButton } from './components/MicButton';
 import { BottomNav, Sidebar } from './components/Nav';
@@ -38,6 +41,8 @@ function Screen({ route }: { route: Route }) {
       return <Transactions />;
     case 'settings':
       return <Settings />;
+    case 'metrics':
+      return <Metrics />;
     case 'dev-voices':
       return (
         <Suspense fallback={null}>
@@ -54,6 +59,9 @@ export function App() {
   const lang = useStore((s) => s.data.settings.lang);
   const storageStatus = useStore((s) => s.storageStatus);
   const route = useRoute();
+  const scope = useStore((s) => s.scope);
+  const pinHash = useStore((s) => s.data.settings.pinHash);
+  const [, setUnlockTick] = useState(0);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en-IN' : lang;
@@ -80,6 +88,10 @@ export function App() {
     // Newer Chrome returns a Promise from scrollTo, so don't use it as the effect's return value.
     window.scrollTo?.(0, 0);
   }, [route.name]);
+
+  if (pinHash && onboarded && !isUnlocked(scope)) {
+    return <PinLock onUnlock={() => setUnlockTick((n) => n + 1)} />;
+  }
 
   if (!onboarded || route.name === 'welcome') {
     return (

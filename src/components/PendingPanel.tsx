@@ -10,6 +10,7 @@ import { getPack } from '../voice/languages';
 import { Row } from './ui';
 
 const act = (fn: () => CommandResult) => void respond(fn());
+const p_balance = (data: { ledger: Parameters<typeof balanceOf>[0] }, id: string | null) => (id ? balanceOf(data.ledger, id) : 0);
 
 /**
  * Renders whatever the conversation is waiting on — a confirmation before
@@ -62,6 +63,51 @@ export function PendingPanel() {
         </>,
       );
     }
+    case 'confirm_split': {
+      const prev = p_balance(data, pending.customerId);
+      const due = pending.totalPaise - pending.paidPaise;
+      return frame(
+        'Confirm split payment',
+        <>
+          <p className="font-serif text-2xl text-ink">{pending.customerId ? nameOfCustomer(pending.customerId) : ''}</p>
+          <p className="num mt-2 rounded-2xl bg-paper p-3 text-center text-lg text-ink" data-testid="split-confirm-equation">
+            {formatINR(pending.totalPaise)} = {formatINR(pending.paidPaise)} {pending.paidMethod === 'upi' ? 'UPI' : 'cash'} + {formatINR(due)} udhaar
+          </p>
+          <div className="mt-2 divide-y divide-line">
+            <Row label="Previous balance" value={formatINR(prev)} />
+            <Row label="Added to udhaar" value={formatINR(due)} testId="split-due" />
+            <Row label="New balance" value={formatINR(prev + due)} strong testId="split-next" />
+          </div>
+          {confirmBar('Save bill', 'amber')}
+        </>,
+      );
+    }
+    case 'choose_customer':
+      return frame(
+        'Which customer?',
+        <>
+          <p className="mb-3 text-sm text-ink-3">More than one customer has this name. Tap one, or say the surname, area or “pehla / doosra”.</p>
+          <div className="grid gap-3">
+            {pending.options.map((id, i) => {
+              const c = data.customers.find((x) => x.id === id);
+              if (!c) return null;
+              return (
+                <button key={id} type="button" className="btn btn-outline justify-between" onClick={() => act(() => chooseOption(i))} data-testid="choose-customer">
+                  <span>
+                    {c.name}
+                    {c.note && <span className="text-ink-3"> · {c.note}</span>}
+                    {c.phone && <span className="num text-ink-3"> · …{c.phone.slice(-4)}</span>}
+                  </span>
+                  <span className="num text-sm text-ink-3">owes {formatINR(Math.max(0, balanceOf(data.ledger, id)))}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className="btn btn-quiet mt-3 w-full" onClick={() => act(cancelPending)}>
+            Cancel
+          </button>
+        </>,
+      );
     case 'confirm_payment': {
       const prev = balanceOf(data.ledger, pending.customerId);
       const over = pending.requestedPaise > pending.amountPaise;

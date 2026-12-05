@@ -8,7 +8,14 @@ export function receiptText(data: Pick<AppData, 'bills' | 'customers' | 'product
   const { settings } = data;
   const when = new Date(b.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   const lines = b.items.map((i) => `${i.name} ${formatQty(i.qtyMilli)} ${UNIT_LABEL[i.unit]} × ${formatINR(i.ratePaise)} = ${formatINR(i.totalPaise)}`);
-  const paid = b.method === 'upi' ? 'Paid by UPI' : b.method === 'cash' ? 'Paid in cash' : `On account (udhaar): ${data.customers.find((c) => c.id === b.customerId)?.name ?? ''}`;
+  const who = data.customers.find((c) => c.id === b.customerId)?.name ?? '';
+  const paid = b.split
+    ? [
+        ...(b.split.cashPaise ? [`Paid in cash ${formatINR(b.split.cashPaise)}`] : []),
+        ...(b.split.upiPaise ? [`Paid by UPI ${formatINR(b.split.upiPaise)}`] : []),
+        ...(b.split.creditPaise ? [`On account (udhaar) ${formatINR(b.split.creditPaise)}: ${who}`] : []),
+      ].join('\n')
+    : b.method === 'upi' ? 'Paid by UPI' : b.method === 'cash' ? 'Paid in cash' : `On account (udhaar): ${who}`;
   return [
     settings.shopName,
     ...(settings.address ? [settings.address] : []),

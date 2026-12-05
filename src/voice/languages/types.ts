@@ -1,7 +1,7 @@
 import type { Lang, Unit } from '../../types';
 
 /** Keyword groups used for intent detection. Phrases may be Latin or native script. */
-export type KeywordGroup =
+export type CoreKeywordGroup =
   | 'confirm'
   | 'cancel'
   | 'undo'
@@ -24,6 +24,25 @@ export type KeywordGroup =
   | 'help'
   | 'remember'
   | 'filler';
+
+/** Groups added for the finale; their words live in languages/finale.ts. */
+export type FinaleKeywordGroup =
+  | 'splitRest'
+  | 'paidNow'
+  | 'cancelBill'
+  | 'question'
+  | 'periodToday'
+  | 'periodYesterday'
+  | 'periodWeek'
+  | 'periodMonth'
+  | 'metricCash'
+  | 'metricCredit'
+  | 'metricRepay'
+  | 'metricOutstanding'
+  | 'metricBills'
+  | 'metricSales';
+
+export type KeywordGroup = CoreKeywordGroup | FinaleKeywordGroup;
 
 export interface Messages {
   itemsAdded(count: number, total: string): string;
@@ -122,7 +141,7 @@ export interface LanguagePack {
   currency: string[];
   /** Words that mark "per unit" pricing (per, prati, har). */
   perWords: string[];
-  keywords: Record<KeywordGroup, string[]>;
+  keywords: Record<CoreKeywordGroup, string[]> & Partial<Record<FinaleKeywordGroup, string[]>>;
   /** Words for units when speaking back. */
   unitNames: Record<Unit, string>;
   /** Count words used in "Chaar items added". Index = count. */

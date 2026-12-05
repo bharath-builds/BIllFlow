@@ -6,7 +6,8 @@ import { mr } from './mr';
 import { SHARED_CURRENCY, SHARED_PER, SHARED_UNITS } from './shared';
 import { ta } from './ta';
 import { te } from './te';
-import type { KeywordGroup, LanguagePack } from './types';
+import { FINALE_KEYWORDS } from './finale';
+import type { FinaleKeywordGroup, KeywordGroup, LanguagePack } from './types';
 
 export type { KeywordGroup, LanguagePack, Messages } from './types';
 
@@ -36,6 +37,14 @@ export interface Lexicon {
   keywordWords: Set<string>;
 }
 
+const FINALE_GROUPS: FinaleKeywordGroup[] = [
+  'splitRest', 'paidNow', 'cancelBill', 'question', 'periodToday', 'periodYesterday', 'periodWeek', 'periodMonth',
+  'metricCash', 'metricCredit', 'metricRepay', 'metricOutstanding', 'metricBills', 'metricSales',
+];
+
+/** Finale words kept out of the stop-word list, so products and names that contain them still match. */
+const NOT_STOP_WORDS: FinaleKeywordGroup[] = ['metricSales'];
+
 const cache = new Map<Lang, Lexicon>();
 
 /** Same canonical form the normaliser produces for spoken input. */
@@ -57,7 +66,7 @@ export function getLexicon(primary: Lang): Lexicon {
     units: new Map(Object.entries(SHARED_UNITS)),
     currency: new Set(SHARED_CURRENCY),
     per: new Set(SHARED_PER),
-    keywords: {} as Record<KeywordGroup, string[]>,
+    keywords: Object.fromEntries(FINALE_GROUPS.map((g) => [g, [] as string[]])) as unknown as Record<KeywordGroup, string[]>,
     keywordWords: new Set(),
   };
   for (const code of order) {
@@ -70,7 +79,8 @@ export function getLexicon(primary: Lang): Lexicon {
     p.ambiguousNumbers.forEach((w) => lex.ambiguous.add(nfc(w)));
     p.currency.forEach((w) => lex.currency.add(nfc(w)));
     p.perWords.forEach((w) => lex.per.add(nfc(w)));
-    for (const [group, phrases] of Object.entries(p.keywords) as [KeywordGroup, string[]][]) {
+    const finale = FINALE_KEYWORDS[code] ?? {};
+    for (const [group, phrases] of [...Object.entries(p.keywords), ...Object.entries(finale)] as [KeywordGroup, string[]][]) {
       const merged = lex.keywords[group] ?? [];
       lex.keywords[group] = merged.concat(phrases.map(nfc));
     }
@@ -81,7 +91,8 @@ export function getLexicon(primary: Lang): Lexicon {
   for (const w of [...lex.ambiguous]) {
     if (Object.keys(own.numbers).some((k) => nfc(k) === w) && !own.ambiguousNumbers.some((a) => nfc(a) === w)) lex.ambiguous.delete(w);
   }
-  for (const phrases of Object.values(lex.keywords)) {
+  for (const [group, phrases] of Object.entries(lex.keywords) as [KeywordGroup, string[]][]) {
+    if ((NOT_STOP_WORDS as KeywordGroup[]).includes(group)) continue;
     for (const phrase of phrases) for (const w of phrase.split(' ')) lex.keywordWords.add(w);
   }
   // Longest phrases first so "kam kar do" is tried before "kam".

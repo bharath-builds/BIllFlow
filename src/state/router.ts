@@ -15,6 +15,7 @@ export type Route =
   | { name: 'customer'; id: string }
   | { name: 'transactions' }
   | { name: 'settings' }
+  | { name: 'metrics' }
   | { name: 'dev-voices' };
 
 export function parseRoute(hash: string): Route {
@@ -35,6 +36,8 @@ export function parseRoute(hash: string): Route {
       return { name: 'transactions' };
     case 'settings':
       return { name: 'settings' };
+    case 'metrics':
+      return { name: 'metrics' };
     case 'dev':
       // Developer tools: only in a dev build, or after localStorage 'billflow:dev' = '1'.
       return id === 'voices' && devToolsOn() ? { name: 'dev-voices' } : { name: 'home' };

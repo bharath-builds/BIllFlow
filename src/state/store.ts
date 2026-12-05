@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { addItem, BillingError, removeItem, setDiscount, updateQty, updateRate } from '../domain/billing';
-import { createCustomer, LedgerError, updateCustomerPhone, balanceOf } from '../domain/ledger';
+import { createCustomer, LedgerError, moveBillToCustomer, updateCustomerNote, updateCustomerPhone, balanceOf } from '../domain/ledger';
 import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { assist } from '../assistant/assist';
@@ -8,7 +8,8 @@ import { getDevice, llmProvider, semanticIndex, setAiHealth } from '../assistant
 import { createSeedData } from '../data/seed';
 import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
-import type { AppData, CommandResult, LearnRequest, Unit, CommandSource, ConversationContext, Intent, Lang, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
+import type { AppData, CommandResult, LearnRequest, Unit, CommandSource, ConversationContext, Intent, Lang, PaidMethod, PaymentMethod, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
+import { recordCommand } from './metrics';
 import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
 import { navigate } from './router';
 import { turns } from '../ai/turns';
@@ -130,6 +131,7 @@ export function setVoice(patch: Partial<UiState['voice']>) {
 
 /** Apply an executor result to the UI: data, conversation, history and navigation. */
 function apply(out: ExecOutput, heard: string, source: CommandSource): CommandResult {
+  recordCommand(state.scope, state.data, out, source);
   const exchange: Exchange = { id: ++seq, heard, source, result: out.result, at: Date.now() };
   const patch: Partial<UiState> = {
     data: out.data,
@@ -211,6 +213,39 @@ export function requestPayment(customerId: string, amountPaise: number) {
   runCommand('RECORD_PAYMENT', { customer: { name: c.name, customerId: c.id, score: 1 }, amountPaise });
 }
 
+/** Split payment from the bill screen: part paid now (cash or UPI), the rest on a customer's udhaar or by the other mode. */
+export function requestSplit(paidPaise: number, paidMethod: PaidMethod, restMethod: PaymentMethod, customerId: string | null) {
+  const c = customerId ? state.data.customers.find((x) => x.id === customerId) : undefined;
+  return runCommand('SAVE_SPLIT_BILL', {
+    amountPaise: paidPaise,
+    paidMethod,
+    restMethod,
+    ...(c ? { customer: { name: c.name, customerId: c.id, score: 1 } } : {}),
+  });
+}
+
+/** The udhaar went on the wrong customer's account: reverse it and post it to the right one. */
+export function moveBill(billId: string, customerId: string): boolean {
+  try {
+    const r = moveBillToCustomer(state.data, billId, customerId, Date.now());
+    set({ data: r.data });
+    const name = state.data.customers.find((c) => c.id === customerId)?.name ?? '';
+    toast(`Moved to ${name} as bill #${r.bill.number}. The old bill is kept as reversed.`, 'success');
+    return true;
+  } catch (e) {
+    if (e instanceof LedgerError) {
+      const msg: Record<string, string> = { SAME_CUSTOMER: 'That is already the customer on this bill.', NOT_CREDIT_BILL: 'Only an udhaar bill can be moved to another customer.', ALREADY_REVERSED: 'This bill was already reversed.' };
+      toast(msg[e.code] ?? 'Could not move this bill.', 'error');
+      return false;
+    }
+    throw e;
+  }
+}
+
+export function saveCustomerNote(customerId: string, note: string) {
+  set({ data: updateCustomerNote(state.data, customerId, note || null) });
+}
+
 export function saveCashBill() {
   return runCommand('SAVE_CASH_BILL');
 }
@@ -226,8 +261,9 @@ export function undoDraft() {
   return runCommand('UNDO');
 }
 
-export function reverseTransaction(type: 'bill' | 'payment', id: string) {
+export function reverseTransaction(type: 'bill' | 'payment', id: string, reason?: string) {
   const out = requestReversal({ data: state.data, ctx: state.ctx }, type, id);
+  if (reason && out.ctx.pending?.kind === 'confirm_reverse') out.ctx = { ...out.ctx, pending: { ...out.ctx.pending, reason } };
   apply(out, '', 'manual');
 }
 
@@ -275,19 +311,19 @@ export const clearDraft = () => runCommand('CLEAR_BILL');
 
 // ---------------------------------------------------------------- customers
 
-export function addCustomer(name: string, phoneInput: string): string | null {
+export function addCustomer(name: string, phoneInput: string, note?: string): string | null {
   const phone = phoneInput.trim() ? normalizePhone(phoneInput) : null;
   if (phoneInput.trim() && !phone) {
     toast('Enter a valid 10-digit Indian mobile number.', 'error');
     return null;
   }
   try {
-    const r = createCustomer(state.data, name, phone, Date.now());
+    const r = createCustomer(state.data, name, phone, Date.now(), note);
     set({ data: r.data });
     toast(`${r.customer.name} added.`, 'success');
     return r.customer.id;
   } catch (e) {
-    if (e instanceof LedgerError) toast(e.code === 'DUPLICATE_CUSTOMER' ? 'A customer with this name already exists.' : 'Enter a name of 2–40 letters.', 'error');
+    if (e instanceof LedgerError) toast(e.code === 'DUPLICATE_CUSTOMER' ? 'A customer with this name already exists. Add a surname or area to tell them apart.' : 'Enter a name of 2–40 letters.', 'error');
     return null;
   }
 }
@@ -428,6 +464,21 @@ export function setLanguage(lang: Lang) {
 
 export function finishOnboarding(patch: Partial<ShopSettings>) {
   updateSettings({ ...patch, onboarded: true });
+}
+
+/** Replace this shop's books with a backup file's (Settings → Restore). The shop name and language here are kept. */
+export function restoreBackup(data: AppData) {
+  const keep = state.data.settings;
+  set({
+    data: { ...data, settings: { ...data.settings, shopName: keep.shopName, lang: keep.lang, onboarded: true, demoMode: keep.demoMode } },
+    ctx: emptyContext(),
+    exchanges: [],
+    highlight: [],
+    reminder: null,
+    lastReceipt: null,
+    receiptOpen: null,
+  });
+  toast(`Backup restored: ${data.bills.length} bills, ${data.customers.length} customers.`, 'success');
 }
 
 /** Wipe everything and return to the seeded demo shop. */

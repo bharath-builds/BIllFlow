@@ -21,6 +21,7 @@ import { keySimilarity, ngrams, phoneticKey, rankCandidates, type FuzzyCandidate
 import { containsPhrase, findPhrase, normalize, stripPhrase, tokenize } from './normalizer';
 import { foldNumbers, type Token } from './numbers';
 import { DEMONSTRATIVES, NEGATION, PRONOUNS, references } from './references';
+import { detectReport, detectSplit } from './finaleParse';
 
 export interface ParseContext {
   lang: Lang;
@@ -46,6 +47,8 @@ export const MATCH_CONFIDENT = 0.8;
 const CUSTOMER_MIN = 0.75;
 /** Below CUSTOMER_MIN but at least this close: ask "Do you mean …?" instead of offering a new customer. */
 export const CUSTOMER_SUGGEST = 0.65;
+/** Customers scoring this close to the best match are equally likely: ask which one. */
+const SAME_NAME_GAP = 0.02;
 const AMBIGUITY_GAP = 0.08;
 
 /** Particles that link a unit to a rate: "kilo ka 90", "kilo ki 90". */
@@ -301,6 +304,7 @@ function withoutOwnWords(items: ParsedItem[], products: Product[]): ParsedItem[]
       return k.length >= 3 && vocab.some((v) => keySimilarity(k, v) >= 0.85);
     };
     const extra = i.match.extra!.filter((w) => !GENERIC.has(w) && !USE_WORD.test(w) && !own(w));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped on purpose
     const { extra: _drop, ...rest } = i.match;
     return { ...i, match: extra.length ? { ...rest, extra } : rest };
   });
@@ -534,6 +538,9 @@ export function resolveCustomer(tokens: Token[], lex: Lexicon, match: Matcher, c
   }
   if (best && best.score >= CUSTOMER_MIN) {
     const c = customers.find((x) => x.id === best!.id)!;
+    // "Ramesh" with Ramesh Kumar and Ramesh Gupta in the book: never pick one silently.
+    const tied = rankCandidates(best.text, candidates).filter((r) => r.score >= best!.score - SAME_NAME_GAP).map((r) => r.value);
+    if (tied.length > 1) return { name: titleCase(best.text), customerId: null, score: best.score, candidates: tied };
     return { name: c.name, customerId: c.id, score: best.score };
   }
   const heard = best && best.score >= CUSTOMER_SUGGEST ? best.text : words.slice(0, 3).join(' ');
@@ -598,6 +605,8 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   if (!words.length) return make(remember ? 'CONFIRM' : 'UNKNOWN');
   if (isWholeReply(words, lex.keywords.confirm, lex)) return make('CONFIRM');
   if (isWholeReply(words, lex.keywords.cancel, lex)) return make('CANCEL');
+  // "pichla bill cancel karo", "cancel the last bill": reverse the last saved bill (asks first).
+  if (has('cancelBill')) return make('CANCEL_LAST_BILL');
   if (has('undo')) return make('UNDO');
   if (has('help')) return make('HELP');
 
@@ -620,6 +629,27 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     });
   }
   const refs = references(words);
+  // "305 ka bill, 100 cash mila, baaki Ramesh ke khate mein": part paid now, the rest elsewhere.
+  const split = detectSplit(normalized, lex, UPI_WORDS);
+  if (split) {
+    return make('SAVE_SPLIT_BILL', {
+      amountPaise: rupeesToPaise(split.paidRupees),
+      paidMethod: split.paidMethod,
+      restMethod: split.restMethod,
+      ...(split.statedTotalRupees !== null ? { statedTotalPaise: rupeesToPaise(split.statedTotalRupees) } : {}),
+      ...(split.restMethod === 'credit' ? { customer: customer(), ...(refs.pronoun ? { byPronoun: true } : {}) } : {}),
+    });
+  }
+  // "aaj UPI mein kitna aaya", "total outstanding", "is hafte ki bikri": a figure from saved records.
+  const report = detectReport(normalized, lex, UPI_WORDS);
+  if (report) {
+    const c = customer();
+    const aboutCustomer = c && (c.customerId || c.suggestedId || c.candidates);
+    if (!aboutCustomer) {
+      if (report.metric === 'sales' && report.period === 'today') return make('DAILY_SUMMARY');
+      return make('REPORT_QUERY', { metric: report.metric, period: report.period });
+    }
+  }
   if (has('reminder')) return make('GENERATE_REMINDER', { customer: customer() });
   // "aaj ka hisaab" is the day's summary; "Ramesh ka hisaab" a customer's balance.
   if (has('summary')) return make('DAILY_SUMMARY');
@@ -752,6 +782,7 @@ function withoutCustomerWords(items: ParsedItem[], customers: Customer[]): Parse
   return items.map((i) => {
     if (!i.match.extra) return i;
     const extra = i.match.extra.filter((w) => !isName(w));
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped on purpose
     const { extra: _drop, ...rest } = i.match;
     return { ...i, match: extra.length ? { ...rest, extra } : rest };
   });

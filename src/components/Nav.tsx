@@ -1,6 +1,7 @@
 import { Home, Package, ReceiptText, Settings, Users, WalletCards } from 'lucide-react';
 import type { Route } from '../state/router';
 import { useStore } from '../state/store';
+import { SyncBadge } from './SyncBadge';
 import { MicButton } from './MicButton';
 import { Wordmark } from './Wordmark';
 
@@ -64,6 +65,7 @@ export function Sidebar({ route }: { route: Route }) {
         <Wordmark />
       </a>
       <p className="mt-1 truncate text-sm text-ink-3">{shop}</p>
+      <SyncBadge className="mt-2" />
       <nav aria-label="Primary" className="mt-10">
         <ul className="space-y-1">
           {ITEMS.map(({ name, href, label, icon: Icon }) => {

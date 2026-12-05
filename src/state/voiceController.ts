@@ -11,6 +11,7 @@ import type { ListenHandlers } from '../voice/recognition';
 import { turns } from '../ai/turns';
 import { watchForBargeIn } from '../voice/bargeIn';
 import { getState, openAssistant, setVoice, submitText, submitTextAssisted } from './store';
+import { markSpeechEnd } from './metrics';
 
 /**
  * Orchestrates one voice turn: listen → parse/execute → speak → idle.
@@ -127,6 +128,7 @@ function handlers(): ListenHandlers {
     onInterim: (text) => setVoice({ interim: text }),
     onFinal: (text, confidence) => {
       session = null;
+      markSpeechEnd();
       setVoice({ status: 'processing', interim: text });
       void submitTextAssisted(text, 'voice', confidence).then(respond);
     },

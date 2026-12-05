@@ -28,10 +28,11 @@ export interface LearnedRow {
   shop_id: string; id: string; kind: LearnedItem['kind']; phrase: string; target_id: string; unit: Unit | null;
   source: LearnedItem['source']; status: LearnedItem['status']; created_at: string; updated_at: string;
 }
-export interface CustomerRow { shop_id: string; id: string; name: string; phone: string | null; created_at: string }
+export interface CustomerRow { shop_id: string; id: string; name: string; phone: string | null; created_at: string; note?: string | null }
 export interface BillRow {
   shop_id: string; id: string; number: number; subtotal_paise: number; discount_paise: number; total_paise: number;
   method: Bill['method']; customer_id: string | null; created_at: string; voided_at: string | null;
+  cash_paise?: number | null; upi_paise?: number | null; credit_paise?: number | null; void_reason?: string | null; correction_of?: string | null;
 }
 export interface BillItemRow {
   shop_id: string; bill_id: string; line_no: number; item_id: string; product_id: string | null; name: string;
@@ -86,10 +87,12 @@ export function toRows(data: AppData, shopId: string): CloudRows {
       code: p.code ?? null, sku: p.sku ?? null, barcode: p.barcode ?? null, category: p.category ?? null, brand: p.brand ?? null, cost_paise: p.costPaise ?? null,
       track_stock: Boolean(p.trackStock), min_stock_milli: p.minStockMilli ?? null, tax_rate_bp: p.taxRateBp ?? null, auto_aliases: p.autoAliases ?? [],
     })),
-    customers: data.customers.map((c) => ({ shop_id: shopId, id: c.id, name: c.name, phone: c.phone, created_at: iso(c.createdAt) })),
+    customers: data.customers.map((c) => ({ shop_id: shopId, id: c.id, name: c.name, phone: c.phone, created_at: iso(c.createdAt), note: c.note ?? null })),
     bills: data.bills.map((b) => ({
       shop_id: shopId, id: b.id, number: b.number, subtotal_paise: b.subtotalPaise, discount_paise: b.discountPaise, total_paise: b.totalPaise,
       method: b.method, customer_id: b.customerId, created_at: iso(b.createdAt), voided_at: b.voidedAt ? iso(b.voidedAt) : null,
+      cash_paise: b.split?.cashPaise ?? null, upi_paise: b.split?.upiPaise ?? null, credit_paise: b.split?.creditPaise ?? null,
+      void_reason: b.voidReason ?? null, correction_of: b.correctionOf ?? null,
     })),
     bill_items: data.bills.flatMap((b) =>
       b.items.map((i, idx) => ({
@@ -138,6 +141,7 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
   })).map((p) => {
     // Generated names follow the current grocery dictionary.
     const autoAliases = generateAliases(p);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped on purpose
     const { autoAliases: _old, ...rest } = p;
     return autoAliases.length ? { ...rest, autoAliases } : rest;
   });
@@ -158,7 +162,7 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
     id: r.id, kind: r.kind, phrase: r.phrase, targetId: r.target_id, ...(r.unit ? { unit: r.unit } : {}),
     source: r.source, status: r.status, createdAt: ms(r.created_at), updatedAt: ms(r.updated_at),
   }));
-  const customers: Customer[] = rows.customers.map((r) => ({ id: r.id, name: r.name, phone: r.phone, createdAt: ms(r.created_at) }));
+  const customers: Customer[] = rows.customers.map((r) => ({ id: r.id, name: r.name, phone: r.phone, createdAt: ms(r.created_at), ...(r.note ? { note: r.note } : {}) }));
   const itemsByBill = new Map<string, BillItemRow[]>();
   for (const it of rows.bill_items) itemsByBill.set(it.bill_id, [...(itemsByBill.get(it.bill_id) ?? []), it]);
   const bills: Bill[] = rows.bills
@@ -178,6 +182,11 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
       customerId: r.customer_id,
       createdAt: ms(r.created_at),
       ...(r.voided_at ? { voidedAt: ms(r.voided_at) } : {}),
+      ...(r.void_reason ? { voidReason: r.void_reason } : {}),
+      ...(r.correction_of ? { correctionOf: r.correction_of } : {}),
+      ...(r.cash_paise != null && r.upi_paise != null && r.credit_paise != null
+        ? { split: { cashPaise: Number(r.cash_paise), upiPaise: Number(r.upi_paise), creditPaise: Number(r.credit_paise) } }
+        : {}),
     }))
     .sort((a, b) => a.number - b.number || a.createdAt - b.createdAt);
   const payments: Payment[] = [...rows.payments].sort((a, b) => ms(a.created_at) - ms(b.created_at)).map((r) => ({

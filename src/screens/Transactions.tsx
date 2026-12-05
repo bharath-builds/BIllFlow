@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, BookOpen, ChevronDown, ReceiptText, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowRightLeft, BookOpen, ChevronDown, ReceiptText, RotateCcw, Undo2 } from 'lucide-react';
 import { SalesChart } from '../components/SalesChart';
 import { Amount, EmptyState, PageHeader } from '../components/ui';
 import { productName } from '../domain/catalog';
 import { activityFeed, salesByDay, todaySummary, type Activity } from '../domain/reports';
-import { openReceipt, reverseTransaction, useStore } from '../state/store';
+import { moveBill, openReceipt, reverseTransaction, useStore } from '../state/store';
+import { billParts } from '../domain/ledger';
 import { formatINR, formatQty, UNIT_LABEL } from '../utils/money';
 import { dayKey, formatDayLabel, formatTime } from '../utils/time';
 
@@ -13,6 +14,8 @@ const ICON = { bill: ReceiptText, payment: ArrowDownLeft, opening: BookOpen, rev
 export function ActivityRow({ activity: a, subtitle, compact = false }: { activity: Activity; subtitle: string; compact?: boolean }) {
   const data = useStore((s) => s.data);
   const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [moving, setMoving] = useState(false);
   const Icon = ICON[a.kind];
   const bill = a.billId ? data.bills.find((b) => b.id === a.billId) : undefined;
   const canReverse = !compact && !a.voided && (a.kind === 'bill' || a.kind === 'payment');
@@ -52,6 +55,13 @@ export function ActivityRow({ activity: a, subtitle, compact = false }: { activi
               );
             })}
           </ul>
+          {bill.split && (
+            <p className="num mt-2 border-t border-line pt-2 text-ink-2" data-testid="tx-split">
+              Paid: {[bill.split.cashPaise ? `Cash ${formatINR(bill.split.cashPaise)}` : '', bill.split.upiPaise ? `UPI ${formatINR(bill.split.upiPaise)}` : '', bill.split.creditPaise ? `Udhaar ${formatINR(bill.split.creditPaise)}` : ''].filter(Boolean).join(' + ')}
+            </p>
+          )}
+          {bill.voidReason && <p className="mt-2 text-ink-3">Reversed: {bill.voidReason}</p>}
+          {bill.correctionOf && <p className="mt-2 text-ink-3">Replaces bill #{data.bills.find((b) => b.id === bill.correctionOf)?.number ?? ''}</p>}
           {bill.discountPaise > 0 && (
             <p className="mt-2 flex justify-between border-t border-line pt-2 text-ink-2">
               <span>Discount</span>
@@ -61,15 +71,41 @@ export function ActivityRow({ activity: a, subtitle, compact = false }: { activi
         </div>
       )}
       {((canReverse && (open || !bill)) || (open && bill)) && (
-        <div className="mt-2 ml-13 flex gap-2">
+        <div className="mt-2 ml-13 flex flex-wrap items-center gap-2">
           {bill && (
             <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => openReceipt(bill.id)} data-testid="tx-receipt">
               <ReceiptText size={15} aria-hidden /> Receipt
             </button>
           )}
-          {canReverse && <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => reverseTransaction(a.kind === 'bill' ? 'bill' : 'payment', a.billId ?? a.paymentId!)}>
-            <RotateCcw size={15} aria-hidden /> Reverse
-          </button>}
+          {canReverse && (
+            <>
+              <select className="field h-10 min-h-0 w-auto py-0 text-sm" aria-label="Reason for reversing" value={reason} onChange={(e) => setReason(e.target.value)}>
+                <option value="">Reason…</option>
+                <option value="entered by mistake">Entered by mistake</option>
+                <option value="customer returned goods">Customer returned goods</option>
+                <option value="wrong amount">Wrong amount</option>
+                <option value="wrong customer">Wrong customer</option>
+              </select>
+              <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => reverseTransaction(a.kind === 'bill' ? 'bill' : 'payment', a.billId ?? a.paymentId!, reason || undefined)}>
+                <RotateCcw size={15} aria-hidden /> Reverse
+              </button>
+            </>
+          )}
+          {canReverse && bill && billParts(bill).creditPaise > 0 && (
+            <button type="button" className="btn btn-quiet min-h-10 px-3 text-sm" onClick={() => setMoving(!moving)} data-testid="tx-move">
+              <ArrowRightLeft size={15} aria-hidden /> Wrong customer
+            </button>
+          )}
+        </div>
+      )}
+      {moving && bill && (
+        <div className="mt-2 ml-13 flex flex-wrap gap-2 rounded-2xl bg-ivory p-3 text-sm">
+          <span className="w-full text-ink-2">Move the udhaar to (the old bill stays, marked reversed):</span>
+          {data.customers.filter((c) => c.id !== bill.customerId).map((c) => (
+            <button key={c.id} type="button" className="btn btn-outline min-h-10 px-3 text-sm" onClick={() => moveBill(bill.id, c.id) && setMoving(false)}>
+              {c.name}{c.note ? ` · ${c.note}` : ''}
+            </button>
+          ))}
         </div>
       )}
     </li>

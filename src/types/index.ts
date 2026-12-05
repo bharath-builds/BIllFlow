@@ -130,6 +130,14 @@ export interface DraftBill {
 /** How a bill was paid: cash in the drawer, UPI (any UPI app), or udhaar on the customer's account. */
 export type PaymentMethod = 'cash' | 'upi' | 'credit';
 
+/** How a bill's total was settled when it was paid in more than one way. Always sums to the bill total. */
+export interface BillSplit {
+  cashPaise: number;
+  upiPaise: number;
+  /** Put on the customer's udhaar account. */
+  creditPaise: number;
+}
+
 export interface Bill {
   id: string;
   number: number;
@@ -142,6 +150,12 @@ export interface Bill {
   createdAt: number;
   /** Set when the bill was reversed through an auditable reversal entry. */
   voidedAt?: number;
+  /** Why it was reversed ("wrong customer", "customer returned goods"). */
+  voidReason?: string;
+  /** Paid in more than one way (cash + udhaar, cash + UPI). Absent: the whole total was paid by `method`. */
+  split?: BillSplit;
+  /** This bill replaces an earlier, reversed bill (for example, moved to the right customer). */
+  correctionOf?: string;
 }
 
 export interface Customer {
@@ -149,6 +163,8 @@ export interface Customer {
   name: string;
   phone: string | null;
   createdAt: number;
+  /** Tells two customers with similar names apart ("next street", "teacher"). */
+  note?: string | null;
 }
 
 export type LedgerKind = 'opening' | 'credit' | 'payment' | 'reversal';
@@ -194,6 +210,8 @@ export interface ShopSettings {
   address?: string | null;
   contactPhone?: string | null;
   contactEmail?: string | null;
+  /** Owner PIN lock on this device: salted SHA-256 of the PIN. Never synced. Absent = no lock. */
+  pinHash?: string | null;
 }
 
 export type ShopCategory = 'grocery' | 'supermarket' | 'vegetables' | 'clothing' | 'stationery' | 'tea_stall' | 'general' | 'other';
@@ -246,7 +264,17 @@ export type Intent =
   | 'BILL_TOTAL'
   /** "cheeni nahi, gud", "not lux, dettol": swap one bill line for another product. */
   | 'REPLACE_ITEM'
+  /** "305 ka bill, 100 cash, baaki udhaar": part paid now, the rest on the customer's account or by another mode. */
+  | 'SAVE_SPLIT_BILL'
+  /** "aaj UPI mein kitna aaya", "total outstanding", "is hafte ki bikri": a figure from saved records. */
+  | 'REPORT_QUERY'
+  /** "pichla bill cancel karo": reverse the last saved bill (asks first). */
+  | 'CANCEL_LAST_BILL'
   | 'UNKNOWN';
+
+export type ReportMetric = 'sales' | 'cash' | 'upi' | 'credit' | 'repayments' | 'outstanding' | 'bills';
+export type ReportPeriod = 'today' | 'yesterday' | 'week' | 'month';
+export type PaidMethod = 'cash' | 'upi';
 
 export type PriceKind = 'total' | 'rate';
 
@@ -281,6 +309,8 @@ export interface CustomerRef {
   score: number;
   /** When no customer matched well enough: the closest one, to ask "Do you mean …?". */
   suggestedId?: string;
+  /** Two or more customers match equally well ("Ramesh" with Ramesh Kumar and Ramesh Gupta): ask which. */
+  candidates?: string[];
 }
 
 /** A product being added by voice, before it is confirmed. */
@@ -326,6 +356,15 @@ export interface VoiceCommand {
   qtyChange?: 'add' | 'sub';
   /** A pronoun ("unke", "her") stood for the customer: the one just talked about may be meant. */
   byPronoun?: boolean;
+  /** SAVE_SPLIT_BILL: how the amount said (amountPaise) was paid now. */
+  paidMethod?: PaidMethod;
+  /** SAVE_SPLIT_BILL: where the rest of the bill goes. */
+  restMethod?: PaymentMethod;
+  /** SAVE_SPLIT_BILL: the bill total the shopkeeper said ("bill 305"), checked against the real total. */
+  statedTotalPaise?: number;
+  /** REPORT_QUERY */
+  metric?: ReportMetric;
+  period?: ReportPeriod;
 }
 
 export type PendingAction =
@@ -333,13 +372,15 @@ export type PendingAction =
   | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[]; learnable?: boolean; /** Asked because words were left over, not because names tie. */ doubt?: boolean }
   | { kind: 'price_kind'; parsed: ParsedItem; queue: ParsedItem[] }
   | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number; fingerprint: string; learn?: LearnRequest[] }
-  | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none' }
+  | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none'; split?: { paidPaise: number; paidMethod: PaidMethod } }
+  | { kind: 'confirm_split'; draftId: string; fingerprint: string; customerId: string | null; paidPaise: number; paidMethod: PaidMethod; restMethod: PaymentMethod; totalPaise: number; learn?: LearnRequest[] }
+  | { kind: 'choose_customer'; options: string[]; command: VoiceCommand }
   | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean; learn?: LearnRequest[] }
   | { kind: 'confirm_uncertain'; itemIds: string[]; learn?: LearnRequest[] }
   | { kind: 'confirm_customer'; heard: string; customerId: string; command: VoiceCommand; learnable: boolean }
   | { kind: 'confirm_learn'; learn: LearnRequest[] }
   | { kind: 'create_product'; draft: ProductDraft; awaiting: 'name' | 'price' | 'unit' | 'confirm' }
-  | { kind: 'confirm_reverse'; target: { type: 'bill' | 'payment'; id: string } };
+  | { kind: 'confirm_reverse'; target: { type: 'bill' | 'payment'; id: string }; reason?: string };
 
 export interface ConversationContext {
   pending: PendingAction | null;

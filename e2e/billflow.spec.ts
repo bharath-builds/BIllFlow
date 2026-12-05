@@ -210,7 +210,7 @@ test.describe('BillFlow', () => {
     await page.getByTestId('reminder').getByRole('button', { name: 'Close' }).click();
 
     await say(page, 'Aaj kitna bika?');
-    await expect(response(page)).toHaveText('Aaj 670 rupaye ki bikri, 1 bill. Cash mila 200 rupaye.');
+    await expect(response(page)).toHaveText('Aaj 670 rupaye ki bikri, 1 bill. Cash 0, UPI 0, naya udhaar 670, udhaar wapasi 200 rupaye.');
     await expect(page.getByTestId('summary-sales')).toHaveText('₹670');
     await expect(page.getByTestId('summary-cash')).toHaveText('₹200');
     await expect(page.getByTestId('summary-repayments')).toHaveText('₹200');
@@ -256,6 +256,29 @@ test.describe('BillFlow', () => {
     await page.getByTestId('record-payment').click();
     await page.getByTestId('confirm-pending').click();
     await expect(page.getByTestId('customer-balance')).toHaveText('₹200');
+  });
+
+  test('split payment by touch: part cash, rest on udhaar, with the equation shown', async ({ page }) => {
+    await enterDemo(page);
+    await page.goto('/#/billing');
+    await page.getByTestId('product-search').fill('doodh');
+    await page.getByRole('option').first().getByRole('button').click();
+    await page.getByTestId('add-qty').fill('2');
+    await page.getByTestId('add-item').click();
+    await expect(page.getByTestId('payable')).toHaveText('₹120');
+    await page.getByTestId('save-split').click();
+    await page.getByTestId('split-paid').fill('50');
+    await page.getByTestId('split-customer').selectOption('cust_sunita');
+    await expect(page.getByTestId('split-equation')).toHaveText('₹120 = ₹50 cash + ₹70 Udhaar');
+    await page.getByTestId('split-save').click();
+    await expect(page.getByTestId('split-confirm-equation')).toHaveText('₹120 = ₹50 cash + ₹70 udhaar');
+    await expect(page.getByTestId('split-next')).toHaveText('₹190');
+    await page.getByTestId('confirm-pending').click();
+    await expect(response(page)).toContainText('50 rupaye cash, 70 rupaye Sunita ke khate mein');
+    await page.keyboard.press('Escape');
+    await page.goto('/#/customers');
+    await page.getByTestId('customer-Sunita').click();
+    await expect(page.getByTestId('customer-balance')).toHaveText('₹190');
   });
 
   test('keeps records after a refresh', async ({ page }) => {

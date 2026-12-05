@@ -114,6 +114,7 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
 
 function withFreshAliases(p: AppData['products'][number]): AppData['products'][number] {
   const autoAliases = generateAliases(p);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- dropped on purpose
   const { autoAliases: _old, ...rest } = p;
   return autoAliases.length ? { ...rest, autoAliases } : rest;
 }
@@ -190,4 +191,34 @@ export function clearData(store: KeyValueStore = defaultStore(), key = STORAGE_K
 /** Shop data as a downloadable JSON document. */
 export function exportJson(data: AppData): string {
   return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'BillFlow', ...data }, null, 2);
+}
+
+/**
+ * Read a file made by Export JSON. Returns the books (migrated to this version) or null when
+ * the file is not a BillFlow backup. Nothing is changed until the caller saves the result.
+ */
+export function parseBackup(text: string): AppData | null {
+  try {
+    const raw = JSON.parse(text) as Record<string, unknown>;
+    if (!raw || typeof raw !== 'object') return null;
+    const rest = { ...raw };
+    delete rest.exportedAt;
+    delete rest.app;
+    const parsed = migrate(rest);
+    if (!isValidData(parsed) || parsed.version > SCHEMA_VERSION) return null;
+    return {
+      ...parsed,
+      bills: dedupe(parsed.bills),
+      ledger: dedupe(parsed.ledger),
+      payments: dedupe(parsed.payments),
+      customers: dedupe(parsed.customers),
+      products: dedupe(parsed.products).map(withFreshAliases),
+      priceHistory: dedupe(isArr(parsed.priceHistory) ? parsed.priceHistory : []),
+      movements: dedupe(isArr(parsed.movements) ? parsed.movements : []),
+      importJobs: dedupe(isArr(parsed.importJobs) ? parsed.importJobs : []),
+      learned: dedupe(isArr(parsed.learned) ? parsed.learned : []),
+    };
+  } catch {
+    return null;
+  }
 }
