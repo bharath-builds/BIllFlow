@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, Mail, Mic, Sparkles, Square, Store, Volume2 } from 'lucide-react';
-import { Wordmark } from '../components/Wordmark';
+import { ArrowLeft, ArrowRight, Check, Mail, Mic, Square, Volume2 } from 'lucide-react';
+import { Landing } from './Landing';
 import { Toggle } from '../components/ui';
 import { createShop, resendConfirmation, signIn, signUp, useCloud } from '../cloud/sync';
 import { normalizePhone } from '../domain/reminders';
@@ -13,7 +13,7 @@ import { toSpeechText } from '../voice/speechText';
 import { hasVoiceFor, speak, stopSpeaking, synthesisSupported, voicesReady } from '../voice/synthesis';
 
 /**
- * First-run journey: Welcome → Account → Language → Shop setup → workspace.
+ * First-run journey: Landing page → Account → Language → Shop setup → workspace.
  * Product catalogue, assistant introduction and the guided first bill are
  * added in later phases. Progress is kept on the phone so a closed app resumes.
  */
@@ -123,19 +123,22 @@ export function Onboarding() {
     navigate('');
   };
 
+  if (step === 'welcome')
+    return (
+      <Landing
+        onboarded={settings.onboarded}
+        hasOwnShop={hasOwnShop}
+        accounts={accounts}
+        signedIn={signedIn}
+        onDemo={tryDemo}
+        onSetup={startSetup}
+        onSignIn={() => go('account')}
+      />
+    );
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pt-10 pb-10">
-      {step === 'welcome' ? (
-        <Welcome
-          onboarded={settings.onboarded}
-          hasOwnShop={hasOwnShop}
-          accounts={accounts}
-          signedIn={signedIn}
-          onDemo={tryDemo}
-          onSetup={startSetup}
-          onSignIn={() => go('account')}
-        />
-      ) : step === 'account' ? (
+      {step === 'account' ? (
         <AccountStep onBack={() => go('welcome')} />
       ) : step === 'language' ? (
         <LanguageStep lang={lang} onChange={(l) => update({ lang: l })} onBack={() => go('welcome')} onNext={() => go('shop')} />
@@ -191,50 +194,6 @@ function StepHeader({ index, title, subtitle, onBack }: { index: number; title: 
       <h1 className="mt-6 font-serif text-[2.1rem] leading-[1.1] text-ink">{title}</h1>
       {subtitle && <p className="mt-2 text-[1.02rem] text-ink-2">{subtitle}</p>}
     </header>
-  );
-}
-
-function Welcome(props: { onboarded: boolean; hasOwnShop: boolean; accounts: boolean; signedIn: boolean; onDemo: () => void; onSetup: () => void; onSignIn: () => void }) {
-  return (
-    <>
-      {props.onboarded && (
-        <div className="mb-6">
-          <a
-            href="#/"
-            data-testid="back-to-shop"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-paper px-4 text-sm font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-          >
-            <ArrowLeft size={16} aria-hidden /> Back to shop
-          </a>
-        </div>
-      )}
-      <Wordmark size="lg" />
-      <p className="mt-6 font-serif text-[2.4rem] leading-[1.08] text-ink">
-        Speak. Bill. <span className="italic text-emerald">Done.</span>
-      </p>
-      <p className="mt-3 max-w-md text-[1.05rem] text-ink-2">
-        Your shop’s own assistant for bills, udhaar and today’s sales — in your language, by voice or by touch.
-      </p>
-
-      {!props.hasOwnShop && (
-        <button type="button" className="btn btn-primary mt-8 min-h-14 w-full text-[1.05rem]" onClick={props.onSetup} data-testid="setup-shop">
-          <Store size={20} aria-hidden /> Set up my shop
-        </button>
-      )}
-      {props.accounts && !props.signedIn && (
-        <button type="button" className="btn btn-quiet mt-2 w-full" onClick={props.onSignIn} data-testid="welcome-sign-in">
-          I already have an account — sign in
-        </button>
-      )}
-
-      <div className="my-8 flex items-center gap-4 text-sm text-ink-3">
-        <span className="h-px flex-1 bg-line" /> or just look around <span className="h-px flex-1 bg-line" />
-      </div>
-      <button type="button" className="btn btn-outline min-h-14 w-full text-[1.05rem]" onClick={props.onDemo} data-testid="try-demo">
-        <Sparkles size={20} aria-hidden /> Try Demo
-      </button>
-      <p className="mt-2 text-center text-sm text-ink-3">A sample shop with a guided walkthrough. Kept separate from your own books.</p>
-    </>
   );
 }
 
