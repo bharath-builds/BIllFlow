@@ -51,6 +51,11 @@
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Nothing may push the page sideways on a phone; wide content scrolls inside its own box. */
+  html,
+  body {
+    overflow-x: clip;
+  }
   body {
     background: var(--color-ivory);
     color: var(--color-ink);

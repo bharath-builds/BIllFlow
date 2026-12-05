@@ -101,7 +101,7 @@ export function Home() {
         )}
       </section>
 
-      <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.4fr_1fr]">
         {/* Today */}
         <section aria-labelledby="today-title" className="card p-5 md:p-7">
           <div className="flex items-baseline justify-between">

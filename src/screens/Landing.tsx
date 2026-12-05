@@ -455,7 +455,7 @@ function HowItWorks() {
           A bill in one breath. <span className="text-ink-3 italic">No typing, no menus.</span>
         </h2>
       </Reveal>
-      <ol className="mt-16 grid gap-6 md:grid-cols-3">
+      <ol className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-3">
         {steps.map((s, i) => (
           <li key={s.n}>
             <Reveal delay={i * 120} className="flex h-full flex-col rounded-[1.75rem] border border-line bg-paper/60 p-7 transition-colors hover:bg-paper">
@@ -564,7 +564,7 @@ function TryIt() {
   return (
     <section id="try" className="scroll-mt-20 bg-sand/60 py-24 md:py-32" aria-labelledby="try-title">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
-        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <Reveal>
             <Eyebrow>Try it right here</Eyebrow>
             <h2 id="try-title" className="mt-4 text-[clamp(2.4rem,5vw,3.9rem)] leading-[1.02] text-ink">
@@ -630,7 +630,7 @@ function TryIt() {
                 </button>
               </div>
 
-              <div className="grid md:grid-cols-[1fr_0.9fr]">
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_0.9fr]">
                 {/* Conversation */}
                 <div className="flex min-h-[20rem] flex-col border-line md:min-h-[25rem] md:border-r">
                   <div ref={log} className="max-h-[22rem] flex-1 space-y-3 overflow-y-auto p-5 md:max-h-[25rem]" aria-live="polite" data-testid="try-log">
@@ -798,7 +798,7 @@ function Features() {
         </h2>
       </Reveal>
 
-      <div className="mt-14 grid gap-5 lg:grid-cols-6">
+      <div className="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-6">
         <Feature
           className="lg:col-span-4"
           icon={<HandCoins size={21} aria-hidden />}
@@ -910,7 +910,7 @@ function Languages() {
           <p className="mt-5 max-w-xl text-[1.05rem] text-paper/70">Code-mixed speech is normal here, so it is normal for BillFlow. Replies come back in the language you choose — spoken, or on screen. These answers are live from the sample shop.</p>
         </Reveal>
 
-        <div className="mt-16 grid gap-px overflow-hidden rounded-[2rem] bg-paper/10 md:grid-cols-3">
+        <div className="mt-16 grid grid-cols-1 gap-px overflow-hidden rounded-[2rem] bg-paper/10 md:grid-cols-3">
           {langs.map((l, i) => (
             <Reveal key={l.code} delay={i * 120} className="flex flex-col bg-emerald-deep p-8 md:p-10">
               <span className="lp-display text-[clamp(3.6rem,7vw,5.5rem)] leading-none" lang={l.code}>
@@ -947,7 +947,7 @@ function Principles() {
   ];
   return (
     <section className="mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-32" aria-labelledby="principles-title">
-      <div className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-14 lg:grid-cols-[0.8fr_1.2fr]">
         <Reveal className="lg:sticky lg:top-28 lg:self-start">
           <Eyebrow>Trust, by design</Eyebrow>
           <h2 id="principles-title" className="mt-4 text-[clamp(2.4rem,5vw,4rem)] leading-[1.02] text-ink">

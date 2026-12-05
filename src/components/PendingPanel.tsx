@@ -87,7 +87,7 @@ export function PendingPanel() {
         'Which customer?',
         <>
           <p className="mb-3 text-sm text-ink-3">More than one customer has this name. Tap one, or say the surname, area or “pehla / doosra”.</p>
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {pending.options.map((id, i) => {
               const c = data.customers.find((x) => x.id === id);
               if (!c) return null;
