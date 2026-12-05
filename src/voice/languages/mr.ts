@@ -30,7 +30,7 @@ export const mr: LanguagePack = {
     balance: ['kiti baaki', 'kiti baki', 'baaki kiti', 'किती बाकी', 'बाकी किती'],
     payment: ['dile', 'dila', 'bharle', 'दिले', 'दिला', 'भरले', 'भरला'],
     credit: ['khatyat', 'khatyaat', 'udhari', 'खात्यात', 'उधारी', 'उधार'],
-    cash: ['rokh', 'रोख'],
+    cash: ['rokh', 'bill save', 'save kara', 'save kar', 'रोख', 'बिल सेव', 'सेव करा'],
     createCustomer: ['navin grahak', 'नवीन ग्राहक'],
     removeDiscount: ['soot kadha', 'सूट काढा'],
     discount: ['kami kara', 'soot', 'कमी करा', 'सूट', 'कमी'],

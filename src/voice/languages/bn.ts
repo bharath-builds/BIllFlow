@@ -36,7 +36,7 @@ export const bn: LanguagePack = {
     balance: ['koto baki', 'koto baaki', 'baki koto', 'baki bolun', 'baki dekhan', 'কত বাকি', 'বাকি কত', 'বাকি বলুন', 'বাকি দেখান', 'হিসাব বলুন', 'হিসাব দেখান'],
     payment: ['diyeche', 'diyechen', 'dilo', 'দিয়েছে', 'দিয়েছেন', 'দিয়েছে', 'দিল', 'দিলেন', 'জমা'],
     credit: ['khatay', 'dhar', 'বাকিতে', 'ধারে', 'ধার', 'খাতায়', 'খাতায়'],
-    cash: ['nogod', 'নগদ', 'ক্যাশ'],
+    cash: ['nogod', 'bill save', 'save koro', 'save korun', 'নগদ', 'ক্যাশ', 'বিল সেভ', 'সেভ করো', 'সেভ করুন'],
     createCustomer: ['notun grahok', 'নতুন গ্রাহক', 'নতুন খদ্দের'],
     removeDiscount: ['chhar baad dao', 'ছাড় বাদ দাও', 'ছাড় বাদ দাও'],
     discount: ['kom koro', 'chhar', 'কম করো', 'কমাও', 'ছাড়', 'ছাড়'],

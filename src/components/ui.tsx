@@ -76,6 +76,11 @@ export function Sheet({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Latest onClose without re-running the effect: callers pass a new function every render,
+  // and re-running it moved focus out of the input on every keystroke (one word, then the
+  // phone keyboard closed). Focus is set only when the sheet opens.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -84,7 +89,7 @@ export function Sheet({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        closeRef.current();
       }
       if (e.key === 'Tab' && panel.current) {
         const nodes = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null);
@@ -105,9 +110,9 @@ export function Sheet({
       document.removeEventListener('keydown', onKey);
       previous?.focus?.();
     };
-    // initialFocus is a ref object and stable
+    // initialFocus is a ref object and stable; onClose is read through closeRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">

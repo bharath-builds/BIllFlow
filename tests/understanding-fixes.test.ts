@@ -59,3 +59,19 @@ describe('understanding fixes (2026-12-05)', () => {
     expect(lines(run('en', ['1 colgate', '1 toothbrush'], 'take off the brush'))).toEqual([['p_colgate', 1000]]);
   });
 });
+
+describe('saving the bill, said the usual ways', () => {
+  for (const [lang, text] of [
+    ['en', 'save the bill'], ['en', 'finish the bill'], ['hi', 'bill save kro'], ['hi', 'save kar do'],
+    ['te', 'bill save cheyyi'], ['te', 'బిల్లు సేవ్ చేయండి'], ['ta', 'bill save pannunga'], ['mr', 'bill save kara'], ['bn', 'bill save koro'],
+  ] as const) {
+    it(`${lang}: "${text}"`, () => {
+      const shop = benchShop(lang as 'hi');
+      const added = runText({ data: shop, ctx: emptyContext() }, '1 surf excel');
+      const o = runText({ data: added.data, ctx: added.ctx }, text);
+      expect(o.result.intent).toBe('SAVE_CASH_BILL');
+      expect(o.data.bills).toHaveLength(1);
+      expect(o.data.draft.items).toEqual([]);
+    });
+  }
+});

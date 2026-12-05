@@ -35,7 +35,7 @@ export const ta: LanguagePack = {
     balance: ['evvalavu baaki', 'evlo baaki', 'baaki evvalavu', 'எவ்வளவு பாக்கி', 'பாக்கி எவ்வளவு', 'எவ்வளவு கடன்'],
     payment: ['koduthaar', 'koduthan', 'kuduthaar', 'கொடுத்தார்', 'கொடுத்தான்', 'கொடுத்தாங்க', 'குடுத்தார்', 'செலுத்தினார்'],
     credit: ['kanakkil', 'kanakkula', 'kadan', 'கணக்கில்', 'கணக்குல', 'கடன்'],
-    cash: ['rokkam', 'ரொக்கம்', 'கேஷ்'],
+    cash: ['rokkam', 'bill save', 'save pannunga', 'save pannu', 'ரொக்கம்', 'கேஷ்', 'பில் சேவ்', 'சேவ் பண்ணுங்க', 'சேவ் பண்ணு'],
     createCustomer: ['puthiya customer', 'புதிய வாடிக்கையாளர்'],
     removeDiscount: ['thallupadi neekku', 'தள்ளுபடி நீக்கு'],
     discount: ['kurai', 'kuraikka', 'thallupadi', 'குறை', 'குறைக்கவும்', 'தள்ளுபடி'],
