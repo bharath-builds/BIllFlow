@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NATURAL_VOICES, naturalAvailable, resetNaturalHealth, speakNatural, speechPieces, stopNatural, warmNatural } from '../src/voice/naturalVoice';
+import { NATURAL_VOICES, naturalAvailable, resetNaturalHealth, speakNatural, speechPieces, stopNatural, warmAllNatural, warmNatural } from '../src/voice/naturalVoice';
 
 /** A fake voice service: answers each /synth after `delay` ms, or fails on the listed pieces. */
 function service(opts: { delay?: number; failOn?: string[]; status?: number } = {}) {
@@ -141,5 +141,19 @@ describe('warmNatural', () => {
     expect([a, b, calls]).toEqual([true, true, 1]);
     await warmNatural('http://x', 'mr', impl);
     expect(calls).toBe(2);
+  });
+});
+
+describe('warmAllNatural', () => {
+  it("warms the shop's language first, then the other five, and reports which are ready", async () => {
+    const order: string[] = [];
+    const impl = (async (_url: string, init?: RequestInit) => {
+      const { lang } = JSON.parse(String(init?.body)) as { lang: string };
+      order.push(lang);
+      return new Response('{}', { status: lang === 'ta' ? 503 : 200 });
+    }) as typeof fetch;
+    const ready = await warmAllNatural('http://x', 'te', impl);
+    expect(order).toEqual(['te', 'hi', 'en', 'ta', 'mr', 'bn']);
+    expect(ready).toEqual(['te', 'hi', 'en', 'mr', 'bn']);
   });
 });

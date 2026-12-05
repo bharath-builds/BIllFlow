@@ -1,3 +1,4 @@
+import { generateAliases } from '../domain/aliases';
 import { emptyDraft, makeItem } from '../domain/billing';
 import type { AppData, Bill, Customer, LedgerEntry, Product, ShopSettings } from '../types';
 import { PRODUCT_SEEDS } from './products';
@@ -12,15 +13,19 @@ const DAY = 86_400_000;
  * today, so today's figures reflect only what the evaluator does.
  */
 export function createSeedData(now: number): AppData {
-  const products: Product[] = PRODUCT_SEEDS.map((p) => ({
-    id: p.id,
-    name: p.name,
-    names: p.names,
-    aliases: p.aliases,
-    unit: p.unit,
-    ratePaise: p.rate * 100,
-    updatedAt: now - 7 * DAY,
-  }));
+  const products: Product[] = PRODUCT_SEEDS.map((p) => {
+    const autoAliases = generateAliases(p);
+    return {
+      id: p.id,
+      name: p.name,
+      names: p.names,
+      aliases: p.aliases,
+      unit: p.unit,
+      ratePaise: p.rate * 100,
+      updatedAt: now - 7 * DAY,
+      ...(autoAliases.length ? { autoAliases } : {}),
+    };
+  });
 
   const customers: Customer[] = [
     { id: 'cust_ramesh', name: 'Ramesh', phone: '9876543210', createdAt: now - 30 * DAY },

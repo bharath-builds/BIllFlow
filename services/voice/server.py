@@ -25,7 +25,9 @@ never a commercial release. Credit: OmniVoice by k2-fsa.
     BILLFLOW_DEMO_VOICES=1 .venv-internal/bin/python -m uvicorn server:app --host 127.0.0.1 --port 8765
 
 Memory: models load on first use and unload after IDLE_UNLOAD_S without a
-request, so a 16 GB laptop is not holding a voice model all day.
+request, so a 16 GB laptop is not holding a voice model all day. Set
+BILLFLOW_IDLE_UNLOAD_S=0 to keep them loaded (a live demo, where a pause must
+not turn the next reply into a cold start).
 """
 
 from __future__ import annotations
@@ -47,7 +49,7 @@ from pydantic import BaseModel, Field
 
 HERE = Path(__file__).resolve().parent
 SAMPLES = HERE / "samples" / "out"
-IDLE_UNLOAD_S = 600
+IDLE_UNLOAD_S = int(os.environ.get("BILLFLOW_IDLE_UNLOAD_S", "600"))  # 0: never unload
 
 # Telemetry off: nothing to report, and FastAPI 0.165's hook crashes with the installed opentelemetry.
 app = FastAPI(title="BillFlow voice", docs_url=None, redoc_url=None, telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False})
@@ -234,7 +236,7 @@ def _reaper() -> None:
     while True:
         time.sleep(60)
         for e in ENGINES.values():
-            if e.loaded and time.time() - e.last_used > IDLE_UNLOAD_S:
+            if IDLE_UNLOAD_S > 0 and e.loaded and time.time() - e.last_used > IDLE_UNLOAD_S:
                 e.unload()
                 gc.collect()
 

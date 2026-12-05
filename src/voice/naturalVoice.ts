@@ -241,6 +241,21 @@ export async function checkNatural(url: string, lang: Lang, fetchImpl: typeof fe
 
 const warming = new Map<string, Promise<boolean>>();
 
+const ALL_LANGS: Lang[] = ['hi', 'en', 'te', 'ta', 'mr', 'bn'];
+
+/**
+ * Warm the shop's language first, then every other language one after
+ * another, so a customer who switches language mid-conversation does not hit
+ * a cold start. Resolves with the languages that are ready.
+ */
+export async function warmAllNatural(url: string, first: Lang, fetchImpl: typeof fetch = fetch): Promise<Lang[]> {
+  const ready: Lang[] = [];
+  for (const lang of [first, ...ALL_LANGS.filter((l) => l !== first)]) {
+    if (await warmNatural(url, lang, fetchImpl)) ready.push(lang);
+  }
+  return ready;
+}
+
 /**
  * Load the model now, so the first reply is not a cold start (the demo voice
  * compiles once: about 25 s). The app and the settings screen may both ask at

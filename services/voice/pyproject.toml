@@ -14,4 +14,5 @@ dependencies = [
   "transformers>=4.46",
   "kokoro>=0.9",
   "huggingface_hub>=0.26",
+  "onnxruntime>=1.20",
 ]

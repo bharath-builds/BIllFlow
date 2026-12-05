@@ -4,7 +4,7 @@ import { createCustomer, LedgerError, updateCustomerPhone, balanceOf } from '../
 import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { assist } from '../assistant/assist';
-import { getDevice, llmProvider, setAiHealth } from '../assistant/device';
+import { getDevice, llmProvider, semanticIndex, setAiHealth } from '../assistant/device';
 import { createSeedData } from '../data/seed';
 import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
@@ -174,7 +174,7 @@ export async function submitTextAssisted(text: string, source: CommandSource, co
   if (!llm) return submitText(clean, source, confidence);
   const before = { data: state.data, ctx: state.ctx };
   const history = state.exchanges.slice(-6).map((e) => ({ heard: e.heard, reply: e.result.message }));
-  const out = await assist(before, clean, { llm, source, confidence, history, signal: turn.signal });
+  const out = await assist(before, clean, { llm, source, confidence, history, signal: turn.signal, semantic: semanticIndex() });
   // A newer turn started while the model was thinking. Nothing was applied
   // (assist only proposes; apply() commits), so dropping this is safe.
   // `undefined` tells the caller to say nothing: the newer turn owns the voice.

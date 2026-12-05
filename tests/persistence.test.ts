@@ -23,6 +23,15 @@ describe('persistence', () => {
     expect(back.status).toBe('loaded');
     expect(back.data).toEqual(s.data);
   });
+  it('rebuilds generated names from the current dictionary on load', () => {
+    const store = memStore();
+    const d = createSeedData(NOW);
+    const stale = { ...d, products: d.products.map((p) => (p.id === 'p_chaipatti' ? { ...p, autoAliases: ['old name'] } : p)) };
+    saveData(stale, store);
+    const tea = loadData(store, NOW).data.products.find((p) => p.id === 'p_chaipatti')!;
+    expect(tea.autoAliases).toContain('tea');
+    expect(tea.autoAliases).not.toContain('old name');
+  });
   it('recovers from corrupted JSON and keeps a backup', () => {
     const store = memStore();
     store.setItem(STORAGE_KEY, '{not json');

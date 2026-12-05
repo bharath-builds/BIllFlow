@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { OllamaEmbedder, SemanticIndex } from './embeddings';
 import { HEALTH_TIMEOUT_MS, OllamaProvider, type LlmProvider } from './llm';
 
 /**
@@ -88,6 +89,23 @@ export function updateDevice(patch: {
 export function llmProvider(): LlmProvider | null {
   const { ai } = state.settings;
   return ai.enabled ? new OllamaProvider(ai.url, ai.model) : null;
+}
+
+/** Embedding model for semantic product search. Optional: without it, matching is exact and fuzzy only. */
+export const EMBEDDING_MODEL = 'bge-m3';
+let semantic: { url: string; index: SemanticIndex } | null = null;
+
+/**
+ * Semantic product search, when local AI is on. One index per Ollama address,
+ * so product vectors are embedded once and reused across turns. If the
+ * embedding model is not pulled, each search fails fast and the lexical
+ * result is used alone.
+ */
+export function semanticIndex(): SemanticIndex | null {
+  const { ai } = state.settings;
+  if (!ai.enabled) return null;
+  if (semantic?.url !== ai.url) semantic = { url: ai.url, index: new SemanticIndex(new OllamaEmbedder(ai.url, EMBEDDING_MODEL)) };
+  return semantic.index;
 }
 
 export async function checkAi(): Promise<Health> {

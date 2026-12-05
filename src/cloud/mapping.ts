@@ -1,3 +1,4 @@
+import { generateAliases } from '../domain/aliases';
 import { emptyDraft } from '../domain/billing';
 import { SCHEMA_VERSION } from '../data/seed';
 import type { AppData, Bill, Customer, ImportJob, LearnedItem, LedgerEntry, Payment, PriceChange, Product, ShopSettings, StockMovement, Unit } from '../types';
@@ -134,7 +135,12 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
     ...(r.min_stock_milli != null ? { minStockMilli: Number(r.min_stock_milli) } : {}),
     ...(r.tax_rate_bp != null ? { taxRateBp: Number(r.tax_rate_bp) } : {}),
     ...(r.auto_aliases?.length ? { autoAliases: r.auto_aliases } : {}),
-  }));
+  })).map((p) => {
+    // Generated names follow the current grocery dictionary.
+    const autoAliases = generateAliases(p);
+    const { autoAliases: _old, ...rest } = p;
+    return autoAliases.length ? { ...rest, autoAliases } : rest;
+  });
   const byTime = <T extends { created_at: string }>(rs: T[] | undefined) => [...(rs ?? [])].sort((a, b) => ms(a.created_at) - ms(b.created_at));
   const priceHistory: PriceChange[] = byTime(rows.product_price_history).map((r) => ({
     id: r.id, productId: r.product_id, kind: r.kind, oldPaise: r.old_paise === null ? null : Number(r.old_paise), newPaise: r.new_paise === null ? null : Number(r.new_paise), source: r.source, createdAt: ms(r.created_at),

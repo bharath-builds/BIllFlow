@@ -17,7 +17,7 @@ import { Transactions } from './screens/Transactions';
 import { useRoute, type Route } from './state/router';
 import { toast, useStore } from './state/store';
 import { useDevice } from './assistant/device';
-import { warmNatural } from './voice/naturalVoice';
+import { warmAllNatural } from './voice/naturalVoice';
 
 // Developer-only; a separate chunk, so the shop's app never downloads it.
 const DevVoices = lazy(() => import('./screens/DevVoices').then((m) => ({ default: m.DevVoices })));
@@ -61,8 +61,8 @@ export function App() {
 
   const natural = useDevice().settings.tts;
   useEffect(() => {
-    // Load the natural voice when the app opens, so the first reply is not a cold start.
-    if (natural.natural) void warmNatural(natural.url, lang);
+    // Load the natural voices when the app opens (the shop's language first), so no reply is a cold start.
+    if (natural.natural) void warmAllNatural(natural.url, lang);
   }, [natural.natural, natural.url, lang]);
 
   useEffect(() => {

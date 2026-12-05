@@ -1,5 +1,105 @@
 [
  {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
+  "lang": "hi",
+  "intent_ok": "10/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 52,
+  "median_rtf": 0.038,
+  "load_ms": 1459,
+  "peak_rss_mb": 2902
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
+  "lang": "te",
+  "intent_ok": "19/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 57,
+  "median_rtf": 0.035,
+  "load_ms": 1459,
+  "peak_rss_mb": 2902
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
+  "lang": "ta",
+  "intent_ok": "16/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 56,
+  "median_rtf": 0.039,
+  "load_ms": 1459,
+  "peak_rss_mb": 2902
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
+  "lang": "mr",
+  "intent_ok": "15/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 53,
+  "median_rtf": 0.036,
+  "load_ms": 1459,
+  "peak_rss_mb": 2902
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
+  "lang": "bn",
+  "intent_ok": "14/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 52,
+  "median_rtf": 0.037,
+  "load_ms": 1459,
+  "peak_rss_mb": 2902
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
+  "lang": "hi",
+  "intent_ok": "10/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 62,
+  "median_rtf": 0.043,
+  "load_ms": 1405,
+  "peak_rss_mb": 2880
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
+  "lang": "te",
+  "intent_ok": "19/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 66,
+  "median_rtf": 0.04,
+  "load_ms": 1405,
+  "peak_rss_mb": 2880
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
+  "lang": "ta",
+  "intent_ok": "16/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 63,
+  "median_rtf": 0.042,
+  "load_ms": 1405,
+  "peak_rss_mb": 2880
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
+  "lang": "mr",
+  "intent_ok": "15/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 63,
+  "median_rtf": 0.045,
+  "load_ms": 1405,
+  "peak_rss_mb": 2880
+ },
+ {
+  "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
+  "lang": "bn",
+  "intent_ok": "14/20",
+  "parser_ceiling": "20/20",
+  "median_ms": 61,
+  "median_rtf": 0.046,
+  "load_ms": 1405,
+  "peak_rss_mb": 2880
+ },
+ {
   "model": "mlx-community/whisper-large-v3-turbo",
   "lang": "hi",
   "intent_ok": "10/20",

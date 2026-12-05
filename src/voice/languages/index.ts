@@ -75,6 +75,12 @@ export function getLexicon(primary: Lang): Lexicon {
       lex.keywords[group] = merged.concat(phrases.map(nfc));
     }
   }
+  // A word only "maybe a number" in another language ("ek" in Bengali) is a plain number
+  // where the shop's own language says so ("ek balm" in Hindi is one balm).
+  const own = LANGUAGES[primary];
+  for (const w of [...lex.ambiguous]) {
+    if (Object.keys(own.numbers).some((k) => nfc(k) === w) && !own.ambiguousNumbers.some((a) => nfc(a) === w)) lex.ambiguous.delete(w);
+  }
   for (const phrases of Object.values(lex.keywords)) {
     for (const phrase of phrases) for (const w of phrase.split(' ')) lex.keywordWords.add(w);
   }

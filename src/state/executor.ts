@@ -53,6 +53,7 @@ import { convertQty, formatINR, formatQty, rateFromTotal, spokenAmount } from '.
 import { getLexicon, getPack, type Messages } from '../voice/languages';
 import { findPhrase, normalize, tokenize } from '../voice/normalizer';
 import { MATCH_CONFIDENT, matchProduct, parseChoiceIndex, parseCommand } from '../voice/parser';
+import { splitAtJoiner, splitRequests } from '../voice/references';
 
 export const MAX_DRAFT_HISTORY = 30;
 export const LOW_CONFIDENCE = 0.6;
@@ -179,7 +180,32 @@ class Exec {
     return { ...r, replaced: false };
   }
 
+  /** The bill's last line: what "wahi", "same" and "last wala" point to. */
+  lastLine(): BillItem | undefined {
+    const items = this.data.draft.items;
+    return items[items.length - 1];
+  }
+
+  /** "ek aur" / "one more": the quantity said (one if none) on top of the line already on the bill. */
+  withAddedQty(it: ParsedItem, line: BillItem): ParsedItem {
+    let add = it.qtyMilli ?? 1000;
+    if (it.unit && it.unit !== line.unit) add = convertQty(add, it.unit, line.unit) ?? add;
+    return { ...it, qtyMilli: line.qtyMilli + add, unit: line.unit };
+  }
+
   addItems(cmd: VoiceCommand, items: ParsedItem[], offerUnitLearning = false): ExecOutput {
+    if (cmd.ref === 'last') {
+      const line = this.lastLine();
+      if (!line) return this.out(cmd.intent, 'warning', this.m.billEmpty);
+      const said = items[0] ?? { raw: cmd.raw, name: '', match: { productId: null, score: 0, alternatives: [] }, qtyMilli: null, unit: null, pricePaise: null, priceKind: null };
+      const it: ParsedItem = { ...said, name: line.name, match: { productId: line.productId, score: 1, alternatives: [] } };
+      items = [this.withAddedQty(it, line)];
+    } else if (cmd.qtyChange === 'add') {
+      items = items.map((it) => {
+        const line = this.findLine(it);
+        return line ? this.withAddedQty(it, line) : it;
+      });
+    }
     let draft = this.data.draft;
     const added: BillItem[] = [];
     /** Names matched with low certainty (not from unclear speech): learnable if the shopkeeper confirms with "yaad rakho". */
@@ -196,6 +222,12 @@ class Exec {
           const options = [it.match.productId, ...it.match.alternatives].slice(0, MAX_CHOICES);
           this.setPending({ kind: 'choose_product', options, parsed: it, queue, learnable: !lowConfidence });
           question = this.chooseQuestion(options);
+          break;
+        }
+        // Part of what was said is not in the product's name ("tomato ketchup"): ask, never add a guess.
+        if (it.match.productId && it.match.extra?.length) {
+          this.setPending({ kind: 'choose_product', options: [it.match.productId], parsed: it, queue, learnable: !lowConfidence, doubt: true });
+          question = this.chooseQuestion([it.match.productId]);
           break;
         }
         const uncertain = lowConfidence || (it.match.productId !== null && it.match.score < MATCH_CONFIDENT);
@@ -281,7 +313,8 @@ class Exec {
   }
 
   removeItem(cmd: VoiceCommand): ExecOutput {
-    const line = this.findLine(cmd.target) ?? this.lineNamedIn(cmd.normalized);
+    const line = cmd.ref === 'last' ? this.lastLine() : (this.findLine(cmd.target) ?? this.lineNamedIn(cmd.normalized));
+    if (!line && cmd.ref === 'last') return this.out('REMOVE_ITEM', 'warning', this.m.billEmpty);
     if (!line) return this.out('REMOVE_ITEM', 'warning', this.m.itemNotInBill(cmd.target ? this.itemName({ productId: cmd.target.match.productId, name: cmd.target.name }) : '—'));
     this.data = withDraft(this.data, removeItem(this.data.draft, line.id));
     return this.out('REMOVE_ITEM', 'success', this.m.itemRemoved(this.itemName(line), this.total()), { mutated: true, navigate: 'billing' });
@@ -289,7 +322,8 @@ class Exec {
 
   updateQuantity(cmd: VoiceCommand): ExecOutput {
     const target = cmd.target!;
-    const line = this.findLine(target);
+    const line = cmd.ref === 'last' ? this.lastLine() : this.findLine(target);
+    if (!line && (cmd.ref === 'last' || cmd.qtyChange === 'sub')) return this.out('UPDATE_QUANTITY', 'warning', this.m.billEmpty);
     if (!line) return this.addItems(cmd, [target]);
     let qty = target.qtyMilli!;
     let unit = line.unit;
@@ -297,6 +331,12 @@ class Exec {
       const c = convertQty(qty, target.unit, line.unit);
       if (c === null) unit = target.unit;
       else qty = c;
+    }
+    if (cmd.qtyChange === 'sub') {
+      // "ek kilo kam kar do": take it off; taking off all of it removes the line.
+      if (unit !== line.unit) return this.out('UPDATE_QUANTITY', 'error', this.m.invalid);
+      qty = line.qtyMilli - qty;
+      if (qty <= 0) return this.removeItem({ ...cmd, intent: 'REMOVE_ITEM', ref: undefined, target: { ...target, match: { productId: line.productId, score: 1, alternatives: [] }, name: line.name } });
     }
     try {
       this.data = withDraft(this.data, updateQty(this.data.draft, line.id, qty, unit));
@@ -308,6 +348,37 @@ class Exec {
       mutated: true,
       navigate: 'billing',
     });
+  }
+
+  /**
+   * "cheeni nahi, gud chahiye", "not lux, dettol", "nahi, basmati", "lux nahi chahiye".
+   * The new product takes the old line's quantity unless one is said. If the new product
+   * needs a question first, nothing is removed until it is answered.
+   */
+  replaceItem(cmd: VoiceCommand): ExecOutput {
+    const items = cmd.items ?? [];
+    const onBill = items.filter((i) => this.findLine(i));
+    let old: BillItem | undefined;
+    let neu: ParsedItem | undefined;
+    if (items.length === 2) {
+      // The parser puts the item taken back first ("saridon nahi, moov"). If it is not on the
+      // bill, the wanted one is simply added; the other is never added.
+      old = this.findLine(items[0]);
+      neu = items[1];
+    } else if (items.length === 1) {
+      if (onBill.length) return this.removeItem({ ...cmd, intent: 'REMOVE_ITEM', target: items[0] }); // "lux nahi chahiye"
+      old = this.lastLine();
+      neu = items[0];
+    }
+    if (!neu) return this.out('REPLACE_ITEM', 'error', this.m.unknown);
+    if (!old || old.productId === neu.match.productId) return this.addItems({ ...cmd, intent: 'ADD_ITEM' }, [neu]);
+    const qty = neu.qtyMilli ?? old.qtyMilli;
+    const unit = neu.qtyMilli !== null ? neu.unit : old.unit;
+    const added = this.addItems({ ...cmd, intent: 'ADD_ITEM' }, [{ ...neu, qtyMilli: qty, unit }]);
+    if (this.ctx.pending || !added.result.mutated) return added;
+    this.data = withDraft(this.data, removeItem(this.data.draft, old.id));
+    const msg = `${this.m.itemRemoved(this.itemName(old), this.total())} ${added.result.message}`;
+    return this.out('REPLACE_ITEM', 'success', msg, { touchedItemIds: added.result.touchedItemIds, mutated: true, navigate: 'billing' });
   }
 
   updatePrice(cmd: VoiceCommand): ExecOutput {
@@ -483,11 +554,30 @@ class Exec {
   }
 
   saveCredit(cmd: VoiceCommand): ExecOutput {
+    // "do surf aur ek vim, sab Ramesh ke khate mein": put the items on the bill first.
+    let said = '';
+    if (cmd.items?.length) {
+      const added = this.addItems({ ...cmd, intent: 'ADD_ITEM' }, cmd.items);
+      if (this.ctx.pending || added.result.tone === 'error') return added;
+      said = added.result.message;
+    }
+    const credit = this.creditFor(cmd);
+    return said ? { ...credit, result: { ...credit.result, message: `${said} ${credit.result.message}`, mutated: true } } : credit;
+  }
+
+  creditFor(cmd: VoiceCommand): ExecOutput {
     if (!this.data.draft.items.length) return this.out('SAVE_CREDIT_BILL', 'warning', this.m.billEmpty);
     const gate = this.uncertainGate('SAVE_CREDIT_BILL');
     if (gate) return gate;
-    // Credit always needs an explicitly named customer; never assume the last one.
+    // Credit needs a named customer. A pronoun ("unke khate mein") may mean the customer just
+    // talked about; the confirmation question says their name before anything is saved.
     const ref = cmd.customer;
+    // With a pronoun, words that are no customer's name ("రాయండి", "likh lo") are not a new customer.
+    const noName = !ref || (!ref.customerId && !ref.suggestedId);
+    if (noName && cmd.byPronoun && this.ctx.lastCustomerId) {
+      const last = this.customer(this.ctx.lastCustomerId);
+      if (last) return this.askCreditConfirm(last);
+    }
     if (!ref) return this.out('SAVE_CREDIT_BILL', 'question', this.m.whichCustomer);
     const customer = ref.customerId ? this.customer(ref.customerId) : undefined;
     const suggested = !customer && ref.suggestedId ? this.customer(ref.suggestedId) : undefined;
@@ -733,6 +823,7 @@ class Exec {
       const name = this.itemName({ productId: id, name: p?.name ?? '' });
       return p?.ratePaise != null ? `${name} ₹${spokenAmount(p.ratePaise)}` : name;
     });
+    if (labels.length === 1) return this.m.checkProduct(labels[0]);
     return this.m.chooseProduct(labels.slice(0, -1).join(', '), labels[labels.length - 1]);
   }
 
@@ -788,7 +879,11 @@ class Exec {
       return null;
     }
     if (p.kind === 'choose_product') {
+      // "ek vicks" while asked "Combiflam ya Crocin?": a different product is a new request, not option "ek".
+      if (cmd.items?.some((i) => i.match.productId && i.match.score >= MATCH_CONFIDENT && !p.options.includes(i.match.productId))) return null;
       let index = cmd.intent === 'CHOOSE' ? (cmd.index ?? null) : parseChoiceIndex(cmd.normalized);
+      // "Did you mean Tomato?" "haan": the one option offered.
+      if (index === null && p.options.length === 1 && cmd.intent === 'CONFIRM') index = 0;
       if (index === null && cmd.amountPaise !== undefined && !cmd.items?.some((i) => i.qtyMilli !== null)) {
         // "120 wala": the option with that price.
         const byPrice = p.options.filter((id) => this.product(id)?.ratePaise === cmd.amountPaise);
@@ -846,6 +941,8 @@ class Exec {
         return this.removeItem(cmd);
       case 'UPDATE_QUANTITY':
         return this.updateQuantity(cmd);
+      case 'REPLACE_ITEM':
+        return this.replaceItem(cmd);
       case 'UPDATE_PRICE':
         return this.updatePrice(cmd);
       case 'APPLY_DISCOUNT':
@@ -897,7 +994,7 @@ export function runText(
   opts: { source?: CommandSource; confidence?: number; now?: number } = {},
 ): ExecOutput & { command: VoiceCommand } {
   const { data } = state;
-  const command = parseCommand(text, {
+  const ctx = {
     lang: data.settings.lang,
     products: activeProducts(data.products),
     customers: data.customers,
@@ -905,7 +1002,38 @@ export function runText(
     confidence: opts.confidence,
     learned: data.learned,
     sales: salesCounts(data.bills),
-  });
+  };
+  const command = parseCommand(text, ctx);
+  // "Sunita ka hisaab dikhao phir unke liye ek parle g jodo": two requests, run in order.
+  // Only when no question is open and every part is understood; a part that asks stops the rest.
+  let parts = state.ctx?.pending ? [] : splitRequests(normalize(text));
+  // "Ayesha ka hisaab batao aur ek dettol unke liye jodo": a balance question, then "and" another request.
+  if (parts.length <= 1 && !state.ctx?.pending && command.intent === 'CHECK_BALANCE') {
+    const two = splitAtJoiner(normalize(text));
+    if (two && parseCommand(two[0], ctx).intent === 'CHECK_BALANCE' && !['UNKNOWN', 'CHECK_BALANCE'].includes(parseCommand(two[1], ctx).intent)) parts = two;
+  }
+  if (parts.length > 1) {
+    let cur: ExecState = { data, ctx: state.ctx ?? emptyContext() };
+    const cmds: VoiceCommand[] = [];
+    for (const p of parts) {
+      const c = parseCommand(p, { ...ctx, products: activeProducts(cur.data.products), customers: cur.data.customers });
+      if (c.intent === 'UNKNOWN') break;
+      cmds.push(c);
+    }
+    if (cmds.length === parts.length) {
+      let out: ExecOutput | null = null;
+      const said: string[] = [];
+      let mutated = false;
+      for (const c of cmds) {
+        out = executeCommand(cur, c, opts.now);
+        cur = { data: out.data, ctx: out.ctx };
+        said.push(out.result.message);
+        mutated ||= out.result.mutated;
+        if (out.ctx.pending || out.result.tone === 'question' || out.result.tone === 'error' || out.result.tone === 'warning') break;
+      }
+      return { ...out!, result: { ...out!.result, message: said.join(' '), mutated: mutated || out!.result.mutated }, command: cmds[cmds.length - 1] };
+    }
+  }
   return { ...executeCommand(state, command, opts.now), command };
 }
 

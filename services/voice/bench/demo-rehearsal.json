@@ -1,0 +1,323 @@
+[
+ {
+  "lang": "hi",
+  "text": "bukhar ki goli do patta",
+  "via": "llm",
+  "rejected": null,
+  "ms": 2192,
+  "tone": "question",
+  "said": "Saridon Tablet ₹45, Dolo 650 Tablet ₹30, Combiflam Tablet ₹40 ya Crocin Advance Tablet ₹25? Kaun sa?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "hi",
+  "text": "bukhar ki goli",
+  "via": "llm",
+  "rejected": null,
+  "ms": 1884,
+  "tone": "question",
+  "said": "Saridon Tablet ₹45, Dolo 650 Tablet ₹30, Combiflam Tablet ₹40 ya Crocin Advance Tablet ₹25? Kaun sa?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "hi",
+  "text": "sar dard ki dawai",
+  "via": "llm",
+  "rejected": null,
+  "ms": 1895,
+  "tone": "question",
+  "said": "Saridon Tablet ₹45, Combiflam Tablet ₹40 ya Dolo 650 Tablet ₹30? Kaun sa?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "hi",
+  "text": "chot pe lagane wali patti",
+  "via": "parser",
+  "rejected": null,
+  "ms": 1,
+  "tone": "success",
+  "said": "Band-Aid Strips 1 packet, 30 rupaye.",
+  "pending": null,
+  "bill": [
+   [
+    "Band-Aid Strips",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "hi",
+  "text": "khansi ki dawai",
+  "via": "llm",
+  "rejected": null,
+  "ms": 2480,
+  "tone": "question",
+  "said": "Vicks Action 500 1 packet, 50 rupaye. Vicks Action 500 theek suna? Kripya confirm karein.",
+  "pending": "confirm_uncertain",
+  "bill": [
+   [
+    "Vicks Action 500",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "hi",
+  "text": "pet kharab hai kuch do",
+  "via": "parser",
+  "rejected": "nothing",
+  "ms": 924,
+  "tone": "error",
+  "said": "Samajh nahi aaya. Aise boliye: \"Daal 2 kilo 180\" ya \"Ramesh ka kitna baaki hai?\"",
+  "pending": null,
+  "bill": []
+ },
+ {
+  "lang": "hi",
+  "text": "kamar dard ke liye spray",
+  "via": "llm",
+  "rejected": null,
+  "ms": 2914,
+  "tone": "question",
+  "said": "Volini Spray 1 piece, 210 rupaye. Volini Spray theek suna? Kripya confirm karein.",
+  "pending": "confirm_uncertain",
+  "bill": [
+   [
+    "Volini Spray",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "hi",
+  "text": "bachche ke liye powder",
+  "via": "parser",
+  "rejected": null,
+  "ms": 2,
+  "tone": "question",
+  "said": "Johnson's Baby Powder ₹140 ya Electral ORS Powder ₹22? Kaun sa?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "en",
+  "text": "something for fever",
+  "via": "llm",
+  "rejected": null,
+  "ms": 1727,
+  "tone": "question",
+  "said": "Combiflam Tablet ₹40, Saridon Tablet ₹45 or Dolo 650 Tablet ₹30? Which one?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "en",
+  "text": "tablets for a headache",
+  "via": "parser",
+  "rejected": "nothing",
+  "ms": 884,
+  "tone": "error",
+  "said": "Sorry, I did not understand. Try \"Dal 2 kilo 180\" or \"How much does Ramesh owe?\"",
+  "pending": null,
+  "bill": []
+ },
+ {
+  "lang": "en",
+  "text": "a cough syrup",
+  "via": "parser",
+  "rejected": null,
+  "ms": 1,
+  "tone": "success",
+  "said": "Benadryl Cough Syrup 1 piece, 120 rupees.",
+  "pending": null,
+  "bill": [
+   [
+    "Benadryl Cough Syrup",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "en",
+  "text": "something for an upset stomach",
+  "via": "llm",
+  "rejected": null,
+  "ms": 7251,
+  "tone": "question",
+  "said": "Digene Antacid Tablet ₹30, Pudin Hara Pearls ₹35 or Eno Fruit Salt ₹10? Which one?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "en",
+  "text": "spray for back pain",
+  "via": "llm",
+  "rejected": null,
+  "ms": 2279,
+  "tone": "question",
+  "said": "Volini Spray 1 piece, 210 rupees. Did I hear Volini Spray correctly? Please confirm.",
+  "pending": "confirm_uncertain",
+  "bill": [
+   [
+    "Volini Spray",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "en",
+  "text": "a plaster for a small cut",
+  "via": "llm",
+  "rejected": null,
+  "ms": 1689,
+  "tone": "question",
+  "said": "Crepe Bandage ₹110 or Cotton Roll 100g ₹60? Which one?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "en",
+  "text": "powder for the baby",
+  "via": "parser",
+  "rejected": null,
+  "ms": 1,
+  "tone": "success",
+  "said": "Johnson's Baby Powder 1 piece, 140 rupees.",
+  "pending": null,
+  "bill": [
+   [
+    "Johnson's Baby Powder",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "te",
+  "text": "జ్వరం మాత్రలు",
+  "via": "basic",
+  "rejected": "unavailable",
+  "ms": 8298,
+  "tone": "error",
+  "said": "అర్థం కాలేదు. ఉదాహరణ: \"పప్పు 2 కిలో 180\" లేదా \"రమేష్ ఎంత బాకీ?\"",
+  "pending": null,
+  "bill": []
+ },
+ {
+  "lang": "te",
+  "text": "తలనొప్పికి మాత్ర",
+  "via": "parser",
+  "rejected": "nothing",
+  "ms": 890,
+  "tone": "error",
+  "said": "అర్థం కాలేదు. ఉదాహరణ: \"పప్పు 2 కిలో 180\" లేదా \"రమేష్ ఎంత బాకీ?\"",
+  "pending": null,
+  "bill": []
+ },
+ {
+  "lang": "te",
+  "text": "దగ్గు మందు",
+  "via": "llm",
+  "rejected": null,
+  "ms": 1816,
+  "tone": "question",
+  "said": "Benadryl Cough Syrup ₹120 లేదా Strepsils Lozenges ₹40? ఏది?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "te",
+  "text": "కడుపు నొప్పికి ఏదైనా",
+  "via": "llm",
+  "rejected": null,
+  "ms": 2133,
+  "tone": "question",
+  "said": "Eno Fruit Salt ₹10 లేదా Pudin Hara Pearls ₹35? ఏది?",
+  "pending": "choose_product",
+  "bill": []
+ },
+ {
+  "lang": "te",
+  "text": "నడుము నొప్పికి స్ప్రే",
+  "via": "llm",
+  "rejected": null,
+  "ms": 2709,
+  "tone": "question",
+  "said": "Volini Spray 1 ముక్క, 210 రూపాయలు. Volini Spray సరిగ్గా విన్నానా? దయచేసి నిర్ధారించండి.",
+  "pending": "confirm_uncertain",
+  "bill": [
+   [
+    "Volini Spray",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "te",
+  "text": "చిన్న గాయానికి పట్టీ",
+  "via": "parser",
+  "rejected": null,
+  "ms": 3,
+  "tone": "success",
+  "said": "Band-Aid Strips 1 ప్యాకెట్, 30 రూపాయలు.",
+  "pending": null,
+  "bill": [
+   [
+    "Band-Aid Strips",
+    1
+   ]
+  ]
+ },
+ {
+  "lang": "hi",
+  "scene": 4,
+  "text": "bukhar ki goli",
+  "via": "llm",
+  "rejected": null,
+  "ms": 2228,
+  "said": "Saridon Tablet ₹45, Dolo 650 Tablet ₹30, Combiflam Tablet ₹40 ya Crocin Advance Tablet ₹25? Kaun sa?",
+  "pending": "choose_product",
+  "bill": [],
+  "learned": []
+ },
+ {
+  "lang": "hi",
+  "scene": 4,
+  "text": "doosra, hamesha",
+  "via": "parser",
+  "rejected": null,
+  "ms": 3,
+  "said": "Dolo 650 Tablet 1 packet, 30 rupaye. Theek hai, \"bukhar goli\" matlab Dolo 650 Tablet. Aapki dukaan ke liye yaad rakhunga.",
+  "pending": null,
+  "bill": [
+   [
+    "Dolo 650 Tablet",
+    1
+   ]
+  ],
+  "learned": [
+   "bukhar goli"
+  ]
+ },
+ {
+  "lang": "hi",
+  "scene": 4,
+  "text": "bukhar ki goli",
+  "via": "parser",
+  "rejected": null,
+  "ms": 3,
+  "said": "Dolo 650 Tablet 1 packet kar diya. Total 30 rupaye.",
+  "pending": null,
+  "bill": [
+   [
+    "Dolo 650 Tablet",
+    1
+   ]
+  ],
+  "learned": [
+   "bukhar goli"
+  ]
+ }
+]

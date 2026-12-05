@@ -112,6 +112,12 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   return d;
 }
 
+function withFreshAliases(p: AppData['products'][number]): AppData['products'][number] {
+  const autoAliases = generateAliases(p);
+  const { autoAliases: _old, ...rest } = p;
+  return autoAliases.length ? { ...rest, autoAliases } : rest;
+}
+
 /** Remove duplicate records by id, keeping the first occurrence. */
 function dedupe<T extends { id: string }>(list: T[]): T[] {
   const seen = new Set<string>();
@@ -145,7 +151,8 @@ export function loadData(
       ledger: dedupe(parsed.ledger),
       payments: dedupe(parsed.payments),
       customers: dedupe(parsed.customers),
-      products: dedupe(parsed.products),
+      // Generated names follow the current grocery dictionary, not the one the books were saved with.
+      products: dedupe(parsed.products).map(withFreshAliases),
       priceHistory: dedupe(isArr(parsed.priceHistory) ? parsed.priceHistory : []),
       movements: dedupe(isArr(parsed.movements) ? parsed.movements : []),
       importJobs: dedupe(isArr(parsed.importJobs) ? parsed.importJobs : []),

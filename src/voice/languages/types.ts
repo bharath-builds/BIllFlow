@@ -31,6 +31,8 @@ export interface Messages {
   totalIs(total: string): string;
   needRate(name: string): string;
   chooseProduct(a: string, b: string): string;
+  /** One likely product, asked because part of what was said did not match it. */
+  checkProduct(name: string): string;
   priceKind(price: string, unit: string): string;
   uncertain(names: string): string;
   itemRemoved(name: string, total: string): string;

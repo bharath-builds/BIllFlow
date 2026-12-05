@@ -244,6 +244,8 @@ export type Intent =
   | 'HELP'
   /** "total", "total kitna hua": say the current bill's total. */
   | 'BILL_TOTAL'
+  /** "cheeni nahi, gud", "not lux, dettol": swap one bill line for another product. */
+  | 'REPLACE_ITEM'
   | 'UNKNOWN';
 
 export type PriceKind = 'total' | 'rate';
@@ -254,6 +256,12 @@ export interface ProductMatch {
   score: number;
   /** Close runner-up product ids when the match is ambiguous. */
   alternatives: string[];
+  /**
+   * Content words that were said but are not part of the matched name
+   * ("ketchup" in "tomato ketchup", "cake" in "white flour for cake"). The
+   * match may be the wrong product, so it is asked about, never just added.
+   */
+  extra?: string[];
 }
 
 export interface ParsedItem {
@@ -312,11 +320,17 @@ export interface VoiceCommand {
   newProduct?: ProductDraft;
   /** The shopkeeper said to remember this ("hamesha", "yaad rakho", "always"). */
   remember?: boolean;
+  /** "wahi", "same", "last wala": the target is the bill's last line, not a named product. */
+  ref?: 'last';
+  /** "ek aur" adds to the line's quantity; "ek kilo kam" takes away from it. */
+  qtyChange?: 'add' | 'sub';
+  /** A pronoun ("unke", "her") stood for the customer: the one just talked about may be meant. */
+  byPronoun?: boolean;
 }
 
 export type PendingAction =
   | { kind: 'need_rate'; item: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'>; queue: ParsedItem[] }
-  | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[]; learnable?: boolean }
+  | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[]; learnable?: boolean; /** Asked because words were left over, not because names tie. */ doubt?: boolean }
   | { kind: 'price_kind'; parsed: ParsedItem; queue: ParsedItem[] }
   | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number; fingerprint: string; learn?: LearnRequest[] }
   | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none' }

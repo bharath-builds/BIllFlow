@@ -43,6 +43,7 @@ export function normalize(raw: string): string {
   s = s.replace(/[,;।॥|\n]+/g, ' , ');
   // Dots that are not decimal points.
   s = s.replace(/(?<!\d)\.|\.(?!\d)/g, ' ');
+  s = s.replace(/(\p{L})['’]s(?!\p{L})/gu, '$1'); // Ravi's → ravi, today's → today
   s = s.replace(/['‘’](?=\p{L})/gu, ''); // today's → todays
   s = s.replace(/[?!"'“”‘’()[\]{}:*_~`<>=+@#^&\\-]/g, ' ');
   return s.replace(/\s+/g, ' ').trim();

@@ -9,6 +9,7 @@ synthesis time, audio length and real-time factor (on this machine).
 
     .venv/bin/python make_samples.py                 # Kokoro + device voices
     .venv-internal/bin/python make_samples.py omnivoice   # internal-only comparison
+    .venv-indic/bin/python make_samples.py parler    # Indic Parler-TTS (te, ta, mr, bn)
 
 Nothing here picks the final voice: the owner listens and decides.
 """
@@ -123,9 +124,48 @@ def omnivoice() -> None:
             run({"id": f"omnivoice:{gender}", "engine": "OmniVoice", "lang": lang, "gender": gender, "licence": "CC-BY-NC-4.0 (internal comparison only)", "production": False}, synth)
 
 
+def parler() -> None:
+    """AI4Bharat Indic Parler-TTS (Apache-2.0): a production candidate for te, ta, mr and bn.
+
+    Voices are the speakers its model card recommends per language, steered by a
+    plain-language description. Fixed seed, so the samples can be regenerated.
+    """
+    import torch
+    from parler_tts import ParlerTTSForConditionalGeneration
+    from transformers import AutoTokenizer
+
+    repo = "ai4bharat/indic-parler-tts"
+    dev = os.environ.get("PARLER_DEVICE") or ("mps" if torch.backends.mps.is_available() else "cpu")
+    model = ParlerTTSForConditionalGeneration.from_pretrained(repo).to(dev)
+    tok = AutoTokenizer.from_pretrained(repo)
+    desc_tok = AutoTokenizer.from_pretrained(model.config.text_encoder._name_or_path)
+    rate = model.config.sampling_rate
+    voices = [
+        ("te", "Lalitha", "female"), ("te", "Prakash", "male"),
+        ("ta", "Jaya", "female"),
+        ("mr", "Sunita", "female"), ("mr", "Sanjay", "male"),
+        ("bn", "Aditi", "female"), ("bn", "Arjun", "male"),
+    ]
+    langs = os.environ.get("PARLER_LANGS", "te,ta,mr,bn").split(",")
+    for lang, name, gender in voices:
+        if lang not in langs:
+            continue
+        description = f"{name} speaks in a warm, friendly tone at a moderate pace. The recording is very clear and close-sounding, with no background noise."
+        d = desc_tok(description, return_tensors="pt").to(dev)
+
+        def synth(text: str, d=d):
+            torch.manual_seed(7)
+            p = tok(text, return_tensors="pt").to(dev)
+            with torch.inference_mode():
+                out = model.generate(input_ids=d.input_ids, attention_mask=d.attention_mask, prompt_input_ids=p.input_ids, prompt_attention_mask=p.attention_mask)
+            return out.float().cpu().numpy().reshape(-1), rate
+
+        run({"id": f"parler:{name}", "engine": "Indic Parler-TTS", "lang": lang, "gender": gender, "licence": "Apache-2.0", "production": True, "note": f"device {dev}"}, synth)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     which = sys.argv[1:] or ["kokoro", "device"]
     for w in which:
-        {"kokoro": kokoro, "device": device, "omnivoice": omnivoice}[w]()
+        {"kokoro": kokoro, "device": device, "omnivoice": omnivoice, "parler": parler}[w]()
     print("peak RSS MB", round(__import__("psutil").Process(os.getpid()).memory_info().rss / 2**20))

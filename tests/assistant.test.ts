@@ -260,7 +260,7 @@ describe('multi-step plans', () => {
       ],
     }));
     const start = runText(seed(), 'daal 2 kilo 180', { now: 4_000 });
-    const text = 'ramesh wala hisaab dikhao phir yeh bhi unka';
+    const text = 'ramesh wala record kholo phir yeh bhi unka';
     expect(runText({ data: start.data, ctx: start.ctx }, text, { now: 5_000 }).result.intent).toBe('UNKNOWN');
     const o = await assist({ data: start.data, ctx: start.ctx }, text, { llm, now: 5_000 });
     expect(o.via).toBe('llm');

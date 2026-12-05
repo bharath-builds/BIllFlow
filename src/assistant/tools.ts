@@ -1,8 +1,10 @@
+import { productKinds } from '../domain/aliases';
 import { activeProducts, productName } from '../domain/catalog';
 import { stockOf } from '../domain/inventory';
 import { activeLearned } from '../domain/learning';
 import { balanceOf } from '../domain/ledger';
-import type { AppData, Unit } from '../types';
+import type { AppData, Product, Unit } from '../types';
+import type { SemanticIndex } from './embeddings';
 import { phoneticKey, rankCandidates, type FuzzyCandidate } from '../voice/matcher';
 import { matchProduct, productIndex } from '../voice/parser';
 
@@ -21,6 +23,8 @@ export interface ProductCandidate {
   unit: Unit;
   /** Stock on hand in milli-units, when the shop counts stock for it. */
   stockMilli: number | null;
+  /** What it is, in plain English, from the grocery dictionary ("detergent washing powder…"). */
+  kind?: string;
 }
 
 export interface CustomerCandidate {
@@ -38,6 +42,11 @@ export function getProductDetails(data: AppData, id: string): ProductCandidate |
     pricePaise: p.ratePaise,
     unit: p.unit,
     stockMilli: p.trackStock ? stockOf(data.movements, p.id) : null,
+    ...(() => {
+      // What it is: the dictionary's kind and the shop's own category ("Fever and pain").
+      const k = [...productKinds(p), ...(p.category ? [p.category] : [])].filter((x) => x.toLowerCase() !== p.name.toLowerCase()).join('; ');
+      return k ? { kind: k } : {};
+    })(),
   };
 }
 
@@ -81,4 +90,49 @@ export function findCustomer(data: AppData, words: string[], limit = 3): Custome
 
 export function getOutstandingBalance(data: AppData, customerId: string): number | null {
   return data.customers.some((c) => c.id === customerId) ? balanceOf(data.ledger, customerId) : null;
+}
+
+/** The text that describes a product for semantic search: every name it is known by. */
+export function productDoc(p: Product, kinds: string[] = []): string {
+  const parts = [p.name, p.category ?? '', ...Object.values(p.names), ...p.aliases, ...(p.autoAliases ?? []).slice(0, 12), ...kinds];
+  return [...new Set(parts.map((s) => (s ?? '').trim()).filter(Boolean))].join(' | ');
+}
+
+export interface HybridOptions {
+  semantic?: SemanticIndex | null;
+  /** Describes a product kind in words ("detergent washing powder for clothes"), for the semantic text. */
+  kindsOf?: (p: Product) => string[];
+  signal?: AbortSignal;
+  limit?: number;
+}
+
+/** Reciprocal-rank fusion constant: the usual 60 keeps one list from dominating. */
+const RRF_K = 60;
+
+/**
+ * Hybrid retrieval: the existing exact, fuzzy and learned-name matching
+ * (searchProducts, unchanged) fused with semantic search by reciprocal rank.
+ * Products already on the bill come first, so "wahi", "same again" and "that
+ * one" have something to refer to. If semantic search is off or fails, this is
+ * the lexical result plus the bill lines.
+ */
+export async function hybridSearchProducts(data: AppData, text: string, words: string[], opts: HybridOptions = {}): Promise<ProductCandidate[]> {
+  const limit = opts.limit ?? 8;
+  const lexical = searchProducts(data, words, limit).map((c) => c.id);
+  let semantic: string[] = [];
+  if (opts.semantic) {
+    const live = activeProducts(data.products);
+    const docs = live.map((p) => ({ id: p.id, text: productDoc(p, (opts.kindsOf ?? productKinds)(p)) }));
+    try {
+      semantic = (await opts.semantic.search(text, docs, 5, opts.signal)).map((r) => r.id);
+    } catch {
+      semantic = [];
+    }
+  }
+  const fused = new Map<string, number>();
+  for (const list of [lexical, semantic]) list.forEach((id, i) => fused.set(id, (fused.get(id) ?? 0) + 1 / (RRF_K + i + 1)));
+  const ranked = [...fused.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const onBill = [...new Set(data.draft.items.map((i) => i.productId).filter((x): x is string => Boolean(x)))];
+  const ids = [...new Set([...onBill, ...ranked])].slice(0, limit + onBill.length);
+  return ids.map((id) => getProductDetails(data, id)).filter((c): c is ProductCandidate => c !== null);
 }
