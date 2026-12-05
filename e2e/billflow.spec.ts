@@ -1,9 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** "Try Demo" walks the three setup screens, all prefilled, then opens the demo shop. */
+async function tryDemo(page: Page) {
+  await page.getByTestId('try-demo').click();
+  await expect(page.getByTestId('demo-setup-note')).toBeVisible();
+  await page.getByTestId('language-next').click();
+  await expect(page.getByLabel('Shop name')).toHaveValue('Sharma Kirana Store');
+  await page.getByTestId('shop-submit').click();
+  await expect(page.getByTestId('demo-products')).toBeVisible();
+  await page.getByTestId('demo-setup-finish').click();
+}
+
 /** Enter the app through the visible "Try Demo" button. */
 async function enterDemo(page: Page) {
   await page.goto('/');
-  await page.getByTestId('try-demo').click();
+  await tryDemo(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
@@ -25,7 +36,7 @@ test.describe('BillFlow', () => {
     await page.goto('/');
     await expect(page.getByText('Speak. Bill.')).toBeVisible();
     await expect(page.getByTestId('try-demo')).toBeVisible();
-    await page.getByTestId('try-demo').click();
+    await tryDemo(page);
     await expect(page.getByTestId('mic-hero')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Voice billing' }).getByText('Tap and speak')).toBeVisible();
     await expect(page.getByTestId('demo-guide')).toBeVisible();
@@ -48,7 +59,7 @@ test.describe('BillFlow', () => {
     await expect(page.getByTestId('try-demo')).toBeVisible();
 
     // Re-enter demo, then return via Settings.
-    await page.getByTestId('try-demo').click();
+    await tryDemo(page);
     await expect(page.getByTestId('mic-hero')).toBeVisible();
     await page.goto('/#/settings');
     await page.getByTestId('settings-welcome').click();
@@ -115,7 +126,7 @@ test.describe('BillFlow', () => {
 
     // The demo is a separate shop with its own sample data.
     await page.goto('/#/welcome');
-    await page.getByTestId('try-demo').click();
+    await tryDemo(page);
     await page.goto('/#/customers');
     await expect(page.getByText('Ramesh').first()).toBeVisible();
   });
@@ -320,6 +331,28 @@ test.describe('BillFlow', () => {
     await expect(page.getByText('Demo command · text simulation')).toBeVisible();
     await page.getByTestId('demo-next').click();
     await expect(page.getByTestId('payable')).toHaveText('₹620');
+  });
+
+  test('opens on the landing page, Try Demo is prefilled every time, reset empties the demo', async ({ page }) => {
+    await enterDemo(page);
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    // The plain link opens the landing page even for a shop that is set up.
+    await page.goto('/');
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+    await expect(page.getByTestId('back-to-shop')).toBeVisible();
+    // Try Demo again: the same prefilled screens, ending in the shop.
+    await tryDemo(page);
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh').first()).toBeVisible();
+    // Reset empties the demo shop: no customers, no products.
+    await page.goto('/#/settings');
+    await page.getByTestId('reset-demo').click();
+    await page.getByTestId('confirm-reset').click();
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh')).toHaveCount(0);
+    await page.goto('/#/products');
+    await expect(page.getByTestId('product-Chawal')).toHaveCount(0);
   });
 
   test('reset demo data asks for confirmation', async ({ page }) => {

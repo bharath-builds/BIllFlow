@@ -298,7 +298,7 @@ export function Settings() {
           </div>
         }
       >
-        <p className="text-ink-2">All bills, payments, customers and remembered rates on this device will be replaced with the sample shop. This cannot be undone — export first if you need a copy.</p>
+        <p className="text-ink-2">The demo shop will be emptied: all bills, payments, customers, products and remembered rates on this device are removed. Try Demo on the welcome page sets it up again. This cannot be undone — export first if you need a copy.</p>
       </Sheet>
     </div>
   );

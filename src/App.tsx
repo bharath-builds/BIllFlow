@@ -78,10 +78,8 @@ export function App() {
   }, [storageStatus]);
 
   useEffect(() => {
-    // Ensure initial onboarding has a real `#/welcome` history entry so browser Back returns here after entering the demo.
-    if (!onboarded && (!window.location.hash || window.location.hash === '#' || window.location.hash === '#/')) {
-      window.history.replaceState(null, '', '#/welcome');
-    }
+    // The plain link is sent to #/welcome in main.tsx. A new visitor at #/ lands there too, so browser Back returns to it after the demo.
+    if (!onboarded && window.location.hash === '#/') window.history.replaceState(null, '', '#/welcome');
   }, [onboarded]);
 
   useEffect(() => {
@@ -89,10 +87,7 @@ export function App() {
     window.scrollTo?.(0, 0);
   }, [route.name]);
 
-  if (pinHash && onboarded && !isUnlocked(scope)) {
-    return <PinLock onUnlock={() => setUnlockTick((n) => n + 1)} />;
-  }
-
+  // The landing page is public, so it shows before the PIN lock; "Back to shop" then asks for the PIN.
   if (!onboarded || route.name === 'welcome') {
     return (
       <>
@@ -100,6 +95,10 @@ export function App() {
         <Toast />
       </>
     );
+  }
+
+  if (pinHash && !isUnlocked(scope)) {
+    return <PinLock onUnlock={() => setUnlockTick((n) => n + 1)} />;
   }
 
   if (route.name === 'setup') {

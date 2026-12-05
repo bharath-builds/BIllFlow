@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, Mail, Mic, Square, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Mail, Mic, Sparkles, Square, Volume2 } from 'lucide-react';
 import { Landing } from './Landing';
 import { Toggle } from '../components/ui';
 import { createShop, resendConfirmation, signIn, signUp, useCloud } from '../cloud/sync';
 import { normalizePhone } from '../domain/reminders';
-import { finishOnboarding, switchScope, useStore } from '../state/store';
+import { startDemoShop, useStore } from '../state/store';
 import { navigate } from '../state/router';
 import type { Lang, ShopCategory } from '../types';
 import { LANGUAGE_ORDER, LANGUAGES, getPack } from '../voice/languages';
@@ -44,17 +44,29 @@ interface Progress {
   step: Step;
   lang: Lang;
   form: Form;
+  /** Try Demo: the same setup screens, prefilled, ending in the demo shop. Never saved, so a reload starts at the welcome page. */
+  demo?: boolean;
 }
 
 const PROGRESS_KEY = 'billflow:onboarding';
 const emptyForm: Form = { shopName: '', category: null, ownerName: '', address: '', contactPhone: '', contactEmail: '' };
+
+/** The demo shop's details, filled in for the walkthrough. */
+export const DEMO_FORM: Form = {
+  shopName: 'Sharma Kirana Store',
+  category: 'grocery',
+  ownerName: 'Rajesh Sharma',
+  address: '12, Main Bazaar Road, Ameerpet, Hyderabad',
+  contactPhone: '9876543210',
+  contactEmail: 'sharma.kirana@example.com',
+};
 
 function loadProgress(lang: Lang): Progress {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (raw) {
       const p = JSON.parse(raw) as Progress;
-      if (p && p.form && LANGUAGE_ORDER.includes(p.lang)) return { ...p, form: { ...emptyForm, ...p.form } };
+      if (p && p.form && LANGUAGE_ORDER.includes(p.lang) && !p.demo) return { ...p, form: { ...emptyForm, ...p.form } };
     }
   } catch {
     /* start fresh */
@@ -63,6 +75,7 @@ function loadProgress(lang: Lang): Progress {
 }
 
 function saveProgress(p: Progress | null) {
+  if (p?.demo) return;
   try {
     if (p) localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
     else localStorage.removeItem(PROGRESS_KEY);
@@ -110,18 +123,27 @@ export function Onboarding() {
     }
   }, [step, cloud.status, cloud.shopId, cloud.fullName, cloud.email, scope]);
 
+  // Each setup screen starts at the top (the landing page may have been scrolled).
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, [step]);
+
   const hasOwnShop = scope !== 'demo' || Boolean(cloud.shopId);
 
   const startSetup = () => {
+    // Coming from a demo walkthrough: start the real setup with a clean form.
+    const base = progress.demo ? emptyForm : form;
+    if (progress.demo) update({ demo: false, form: base });
     if (accounts && !signedIn) return go('account');
-    update({ step: 'language', form: { ...form, ownerName: form.ownerName || cloud.fullName || '', contactEmail: form.contactEmail || cloud.email || '' } });
+    update({ step: 'language', demo: false, form: { ...base, ownerName: base.ownerName || cloud.fullName || '', contactEmail: base.contactEmail || cloud.email || '' } });
   };
 
+  // Try Demo walks the same setup screens, all filled in. Nothing changes until the shop step is confirmed.
   const tryDemo = () => {
-    if (scope !== 'demo') switchScope('demo');
-    finishOnboarding({ demoMode: true });
-    navigate('');
+    setSpeakReplies(true);
+    setProgress({ step: 'language', lang: 'hi', form: DEMO_FORM, demo: true });
   };
+  const demo = Boolean(progress.demo);
 
   if (step === 'welcome')
     return (
@@ -141,9 +163,10 @@ export function Onboarding() {
       {step === 'account' ? (
         <AccountStep onBack={() => go('welcome')} />
       ) : step === 'language' ? (
-        <LanguageStep lang={lang} onChange={(l) => update({ lang: l })} onBack={() => go('welcome')} onNext={() => go('shop')} />
+        <LanguageStep demo={demo} lang={lang} onChange={(l) => update({ lang: l })} onBack={() => go('welcome')} onNext={() => go('shop')} />
       ) : (
         <ShopStep
+          demo={demo}
           lang={lang}
           form={form}
           setForm={setForm}
@@ -151,6 +174,24 @@ export function Onboarding() {
           setSpeak={setSpeakReplies}
           onBack={() => go('language')}
           onDone={async () => {
+            if (demo) {
+              startDemoShop({
+                shopName: form.shopName.trim(),
+                lang,
+                speak: speakReplies,
+                onboarded: true,
+                demoMode: true,
+                category: form.category ?? 'grocery',
+                ownerName: form.ownerName.trim(),
+                currency: 'INR',
+                address: form.address.trim() || null,
+                contactPhone: normalizePhone(form.contactPhone),
+                contactEmail: form.contactEmail.trim() || null,
+              });
+              setProgress({ step: 'welcome', lang, form: emptyForm });
+              navigate('setup');
+              return null;
+            }
             const err = await createShop({
               shopName: form.shopName.trim(),
               category: form.category ?? 'general',
@@ -175,9 +216,10 @@ export function Onboarding() {
 
 // ------------------------------------------------------------------ pieces
 
-function StepHeader({ index, title, subtitle, onBack }: { index: number; title: string; subtitle?: string; onBack: () => void }) {
+function StepHeader({ index, title, subtitle, onBack, demo = false }: { index: number; title: string; subtitle?: string; onBack: () => void; demo?: boolean }) {
   return (
     <header>
+      {demo && <DemoNote />}
       <div className="flex items-center justify-between">
         <button type="button" className="icon-btn -ml-2" onClick={onBack} aria-label="Back">
           <ArrowLeft size={20} aria-hidden />
@@ -318,7 +360,7 @@ function AccountStep({ onBack }: { onBack: () => void }) {
   );
 }
 
-function LanguageStep({ lang, onChange, onBack, onNext }: { lang: Lang; onChange: (l: Lang) => void; onBack: () => void; onNext: () => void }) {
+function LanguageStep({ demo = false, lang, onChange, onBack, onNext }: { demo?: boolean; lang: Lang; onChange: (l: Lang) => void; onBack: () => void; onNext: () => void }) {
   const [voices, setVoices] = useState<Record<string, boolean> | null>(null);
   const [playing, setPlaying] = useState<Lang | null>(null);
 
@@ -346,7 +388,13 @@ function LanguageStep({ lang, onChange, onBack, onNext }: { lang: Lang; onChange
 
   return (
     <>
-      <StepHeader index={2} title="Which language will you speak?" subtitle="Tap a language, and tap the speaker to hear the assistant’s voice on this phone." onBack={onBack} />
+      <StepHeader
+        demo={demo}
+        index={demo ? 1 : 2}
+        title="Which language will you speak?"
+        subtitle="Tap a language, and tap the speaker to hear the assistant’s voice on this phone."
+        onBack={onBack}
+      />
       <div className="mt-6 grid grid-cols-2 gap-3" role="radiogroup" aria-label="Language">
         {LANGUAGE_ORDER.map((code) => {
           const selected = lang === code;
@@ -386,6 +434,7 @@ function LanguageStep({ lang, onChange, onBack, onNext }: { lang: Lang; onChange
 }
 
 function ShopStep(props: {
+  demo?: boolean;
   lang: Lang;
   form: Form;
   setForm: (f: Partial<Form>) => void;
@@ -423,7 +472,13 @@ function ShopStep(props: {
 
   return (
     <>
-      <StepHeader index={3} title="Tell us about your shop" subtitle="Type, or tap the mic and say it. Only the first three are needed." onBack={props.onBack} />
+      <StepHeader
+        demo={props.demo}
+        index={props.demo ? 2 : 3}
+        title="Tell us about your shop"
+        subtitle={props.demo ? 'A sample retail shop, filled in for you. Change anything, or just continue.' : 'Type, or tap the mic and say it. Only the first three are needed.'}
+        onBack={props.onBack}
+      />
       <form className="mt-6 space-y-5" onSubmit={(e) => (e.preventDefault(), void submit())} noValidate>
         <Field id="shop-name" label="Shop name" error={errors.shopName}>
           <VoiceInput id="shop-name" lang={lang} value={form.shopName} onChange={(v) => setForm({ shopName: v })} maxLength={60} />
@@ -488,7 +543,7 @@ function ShopStep(props: {
           </p>
         )}
         <button type="submit" className="btn btn-primary w-full" disabled={busy} data-testid="shop-submit">
-          {busy ? 'Setting up your shop…' : 'Open my shop'} <ArrowRight size={18} aria-hidden />
+          {busy ? 'Setting up your shop…' : props.demo ? 'Continue to products' : 'Open my shop'} <ArrowRight size={18} aria-hidden />
         </button>
       </form>
     </>
@@ -566,5 +621,15 @@ function VoiceInput(props: { id: string; lang: Lang; value: string; onChange: (v
       </div>
       {note && <p className="mt-1 text-xs text-ink-3">{note}</p>}
     </>
+  );
+}
+
+/** Shown on every Try Demo setup screen. */
+export function DemoNote() {
+  return (
+    <p className="mb-5 flex items-center gap-2 rounded-full border border-amber/20 bg-amber-tint px-4 py-2 text-sm text-ink" data-testid="demo-setup-note">
+      <Sparkles size={16} className="shrink-0 text-amber" aria-hidden />
+      Demo shop — everything is filled in. Just tap continue.
+    </p>
   );
 }

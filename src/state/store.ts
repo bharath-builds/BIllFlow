@@ -5,7 +5,7 @@ import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { assist } from '../assistant/assist';
 import { getDevice, llmProvider, semanticIndex, setAiHealth } from '../assistant/device';
-import { createSeedData } from '../data/seed';
+import { createEmptyData, createSeedData } from '../data/seed';
 import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
 import type { AppData, CommandResult, LearnRequest, Unit, CommandSource, ConversationContext, Intent, Lang, PaidMethod, PaymentMethod, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
@@ -481,22 +481,48 @@ export function restoreBackup(data: AppData) {
   toast(`Backup restored: ${data.bills.length} bills, ${data.customers.length} customers.`, 'success');
 }
 
-/** Wipe everything and return to the seeded demo shop. */
+/** Empty the demo shop: no bills, payments, customers or products. Try Demo on the landing page sets it up again. */
 export function resetDemoData() {
   // Only the demo shop can be reset; a real shop's books are never wiped from here.
   if (state.scope !== 'demo') return;
   const keep = state.data.settings;
   clearData();
-  const fresh = createSeedData(Date.now());
+  const empty = createEmptyData(Date.now(), keep);
   set({
-    data: { ...fresh, settings: { ...fresh.settings, lang: keep.lang, speak: keep.speak, onboarded: true, demoMode: keep.demoMode, shopName: keep.shopName } },
+    data: { ...empty, settings: { ...keep, onboarded: true, demoMode: true } },
+    ctx: emptyContext(),
+    exchanges: [],
+    highlight: [],
+    reminder: null,
+    demoProgress: [],
+    lastReceipt: null,
+    receiptOpen: null,
+  });
+  toast('Demo shop emptied. Try Demo on the welcome page sets it up again.', 'success');
+}
+
+/**
+ * Try Demo, shop step: open the demo shop with the (prefilled) profile and empty books.
+ * Products and regular customers are added on the next step, like a real shop's catalogue.
+ */
+export function startDemoShop(settings: ShopSettings) {
+  clearData(); // the demo key
+  const empty = createEmptyData(Date.now(), settings);
+  switchScope('demo', { ...empty, settings: { ...settings, onboarded: true, demoMode: true } });
+}
+
+/** Try Demo, last step: the sample catalogue and regular customers (with their old udhaar). No bills yet. */
+export function fillDemoShop() {
+  if (state.scope !== 'demo') return;
+  const seed = createSeedData(Date.now());
+  set({
+    data: { ...state.data, products: seed.products, customers: seed.customers, ledger: seed.ledger },
     ctx: emptyContext(),
     exchanges: [],
     highlight: [],
     reminder: null,
     demoProgress: [],
   });
-  toast('Demo data restored.', 'success');
 }
 
 // ----------------------------------------------------------------- assistant
