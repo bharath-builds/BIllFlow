@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"bpm","type":"number","label":"Tempo (bpm) — every cut sits on this grid","default":110,"min":96,"max":140,"step":1,"group":"Rhythm"},
+  {"id":"daySales","type":"number","label":"Today’s sales (₹)","default":2155,"group":"Numbers"},
+  {"id":"mint","type":"color","label":"Accent on dark","default":"#6fe0ae","group":"Colour"},
+  {"id":"emerald","type":"color","label":"Brand green","default":"#1e6a51","group":"Colour"},
+  {"id":"amber","type":"color","label":"Udhaar amber","default":"#eba83a","group":"Colour"},
+  {"id":"ivory","type":"color","label":"Paper","default":"#f4efe4","group":"Colour"},
+  {"id":"ground","type":"color","label":"Ground","default":"#0b1310","group":"Colour"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>BillFlow — reel</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<script src="assets/voice-env.js"></script>
+<style id="om-fonts">
+@font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Instrument Serif"; src: url("assets/fonts/instrument-serif-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "DM Sans"; src: url("assets/fonts/dm-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 100 1000; font-style: normal; }
+@font-face { font-family: "Noto Deva"; src: url("assets/fonts/noto-sans-devanagari-devanagari-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Noto Telu"; src: url("assets/fonts/noto-sans-telugu-telugu-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Noto Taml"; src: url("assets/fonts/noto-sans-tamil-tamil-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Noto Beng"; src: url("assets/fonts/noto-sans-bengali-bengali-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+</style>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1310; }
+  #film { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); color: var(--ivory);
+    font-family: "DM Sans", "Noto Deva", "Noto Telu", "Noto Taml", "Noto Beng", sans-serif; }
+  #cam { position: absolute; inset: 0; }
+  .scene { position: absolute; inset: 0; overflow: hidden; opacity: 0; background: var(--ground); }
+  .center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .serif { font-family: "Instrument Serif", "Noto Deva", serif; font-weight: 400; }
+  .mono { font-family: Menlo, "SF Mono", ui-monospace, monospace; letter-spacing: 3px; text-transform: uppercase; }
+  .mask { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .04em .12em; }
+  .mask > span { display: inline-block; }
+  .bars { display: flex; align-items: center; }
+  .bars b { display: block; border-radius: 99px; background: var(--mint); }
+  .slam { font-weight: 900; font-size: 360px; line-height: 1; letter-spacing: -16px; white-space: nowrap; }
+  .slam span { display: inline-block; }
+  .tag { position: absolute; left: 0; right: 0; top: 790px; text-align: center; font-size: 22px; letter-spacing: 8px; }
+  .strip { position: absolute; }
+  /* odometer */
+  .col { display: inline-block; height: 1.1em; overflow: hidden; vertical-align: top; }
+  .col > span { display: block; }
+  .col > span > i { display: block; height: 1.1em; line-height: 1.1em; font-style: normal; }
+  .fix { display: inline-block; height: 1.1em; line-height: 1.1em; vertical-align: top; }
+
+
+  /* 1 · hook */
+  #m1 b { width: 46px; }
+  #cap1 { position: absolute; left: 0; right: 0; top: 820px; text-align: center; font-size: 20px; letter-spacing: 8px; color: var(--mint); }
+  .panel { position: absolute; inset: 0; opacity: 0; }
+  #pS .strip { top: 0; width: 481px; height: 1080px; background: var(--mint); }
+  #pB .strip { left: 0; width: 1920px; height: 271px; background: var(--ivory); }
+  #pD .iris { position: absolute; left: 860px; top: 440px; width: 200px; height: 200px; border-radius: 50%; background: #13201b; }
+  #wS { color: var(--ground); }
+  #wB { color: var(--emerald); }
+  #wD { color: transparent; -webkit-text-stroke: 5px var(--ivory); position: relative; }
+  #wDfill { position: absolute; left: 0; top: 0; color: var(--mint); -webkit-text-stroke: 0; clip-path: inset(0 100% 0 0); }
+
+  /* 2 · voice */
+  #s2 .lbl { position: absolute; left: 0; right: 0; top: 170px; text-align: center; font-size: 20px; color: var(--mint); letter-spacing: 8px; }
+  #tr { position: absolute; left: 0; right: 0; top: 215px; text-align: center; font-size: 150px; line-height: 1.05; font-style: italic; }
+  #wave { position: absolute; left: 192px; top: 470px; width: 1536px; height: 420px; overflow: visible; }
+
+  /* receipt layer (scenes 2–3) */
+  #rcpt { position: absolute; inset: 0; perspective: 1800px; opacity: 0; }
+  #card { position: absolute; left: 460px; top: 150px; width: 1000px; height: 770px; transform-style: preserve-3d; }
+  #paper { position: absolute; inset: 0; border-radius: 28px; background: var(--ivory); transform-origin: 50% 176px;
+    box-shadow: 0 50px 100px -30px rgba(0,0,0,.6), 0 10px 30px -10px rgba(0,0,0,.4); }
+  #row1bg { position: absolute; left: 0; right: 0; top: 120px; height: 112px; border-radius: 28px; background: var(--ivory); }
+  #card .rh { position: absolute; left: 60px; right: 60px; top: 48px; display: flex; justify-content: space-between; font-size: 20px; color: #6d675c; }
+  #card .row { position: absolute; left: 60px; right: 60px; height: 112px; display: flex; align-items: center; justify-content: space-between;
+    color: #1d1b18; font-size: 54px; font-weight: 600; border-top: 2px dashed #d9d0be; }
+  #card .row:first-of-type { border-top-color: transparent; }
+  #card .row small { font-size: 28px; font-weight: 500; color: #7a7366; margin-left: 22px; }
+  #card .row .p { font-variant-numeric: tabular-nums; }
+  #card .tot { position: absolute; left: 60px; right: 60px; top: 600px; height: 140px; display: flex; align-items: center; justify-content: space-between; border-top: 4px solid #1d1b18; }
+  #card .tot .mono { font-size: 24px; color: #1d1b18; }
+  #odo3 { font-size: 112px; font-weight: 800; color: var(--emerald); letter-spacing: -3px; font-variant-numeric: tabular-nums; }
+  #stamp { position: absolute; left: 330px; top: 240px; width: 300px; height: 300px; border-radius: 50%; border: 12px solid var(--emerald);
+    display: flex; align-items: center; justify-content: center; color: var(--emerald); font-weight: 900; font-size: 64px; letter-spacing: 2px; opacity: 0;
+    box-shadow: inset 0 0 0 8px var(--ivory), inset 0 0 0 14px var(--emerald); }
+
+  /* 3 · receipt ground */
+  #s3 { background: #10342a; }
+  #s3 .bgnum { position: absolute; left: 0; top: 60px; font-size: 900px; font-weight: 900; line-height: 1; letter-spacing: -40px; color: transparent;
+    -webkit-text-stroke: 3px rgba(111,224,174,.16); white-space: nowrap; }
+
+  /* 4 · khata */
+  #s4 { background: var(--amber); perspective: 1800px; }
+  #s4 .bgnum, #s5 .bgnum { position: absolute; left: 0; top: 40px; font-size: 900px; font-weight: 900; line-height: 1; letter-spacing: -30px; color: transparent; white-space: nowrap; -webkit-text-stroke: 3px rgba(80,50,0,.18); }
+  #s5 .bgnum { -webkit-text-stroke-color: rgba(244,239,228,.13); }
+  #u5 { position: absolute; inset: 0; transform-style: preserve-3d; }
+  #page { position: absolute; left: 410px; top: 110px; width: 1100px; height: 860px; border-radius: 14px; background-color: #fbf6ea;
+    background-image: linear-gradient(90deg, transparent 148px, #d04a3a 148px, #d04a3a 151px, transparent 151px),
+      repeating-linear-gradient(180deg, transparent 0 89px, #c9d8e6 89px 91px);
+    box-shadow: 0 50px 90px -30px rgba(60,35,0,.55); }
+  #page .mono { position: absolute; left: 190px; top: 64px; font-size: 22px; color: #8a5a0b; }
+  #page .name { position: absolute; left: 186px; top: 96px; font-size: 160px; line-height: 1; color: #1d1b18; }
+  #page .ln { position: absolute; left: 190px; right: 80px; display: flex; justify-content: space-between; align-items: baseline; font-size: 46px; color: #3d3a33; }
+  #page .ln b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #bal { position: absolute; left: 190px; right: 80px; top: 560px; display: flex; justify-content: space-between; align-items: center; }
+  #bal .mono { position: static; font-size: 26px; color: #1d1b18; }
+  #odo4 { font-size: 150px; font-weight: 800; color: #8a5a0b; letter-spacing: -4px; font-variant-numeric: tabular-nums; }
+  #ul4 { position: absolute; left: 560px; top: 740px; width: 470px; height: 60px; overflow: visible; }
+
+  /* 5 · UPI */
+  #s5 { background: var(--emerald); perspective: 1600px; }
+  #s5 .cap { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-size: 22px; color: #cfe8dc; letter-spacing: 8px; }
+  #amt5 { position: absolute; left: 0; right: 0; top: 200px; text-align: center; font-size: 280px; font-weight: 800; letter-spacing: -10px; color: var(--ivory); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  #seg { position: absolute; left: 480px; top: 610px; width: 960px; height: 130px; border-radius: 99px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); }
+  #sel { position: absolute; left: 10px; top: 10px; width: 307px; height: 110px; border-radius: 99px; background: var(--ivory); box-shadow: 0 16px 30px -12px rgba(0,0,0,.45); }
+  #seg .o { position: absolute; top: 0; width: 320px; height: 130px; display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 600; color: rgba(244,239,228,.75); }
+  #paid { position: absolute; left: 0; right: 0; top: 800px; display: flex; justify-content: center; align-items: center; gap: 22px; font-size: 32px; color: var(--ivory); }
+  #paid svg { width: 78px; height: 78px; overflow: visible; }
+
+  /* 6 · languages */
+  #s6 .lbl { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-size: 20px; color: var(--mint); letter-spacing: 8px; }
+  .tile { position: absolute; width: 540px; height: 300px; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 92px; font-weight: 600; }
+  .tile > span:first-child { white-space: nowrap; }
+  .tile .mono { position: absolute; left: 30px; bottom: 24px; font-size: 18px; font-weight: 400; opacity: .7; }
+  #dot6 { position: absolute; left: 930px; top: 510px; width: 60px; height: 60px; border-radius: 50%; background: var(--mint); }
+
+  /* 7 · the day */
+  .ring { position: absolute; left: 810px; top: 390px; width: 300px; height: 300px; border-radius: 50%; border: 6px solid var(--mint); box-sizing: border-box; }
+  #s7 .lbl { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-size: 22px; color: var(--mint); letter-spacing: 8px; }
+  #odo7 { position: absolute; left: 0; right: 0; top: 330px; text-align: center; font-size: 330px; font-weight: 800; letter-spacing: -12px; color: var(--ivory); line-height: 1; font-variant-numeric: tabular-nums; }
+  #s7 .chips { position: absolute; left: 0; right: 0; top: 780px; display: flex; justify-content: center; gap: 24px; }
+  #s7 .chip { padding: 20px 38px; border-radius: 99px; font-size: 38px; font-weight: 600; }
+  #flash { position: absolute; inset: 0; background: var(--ivory); opacity: 0; }
+
+  /* 8 · every screen */
+  #s8 { perspective: 1100px; }
+  #fly { position: absolute; left: 960px; top: 540px; transform-style: preserve-3d; }
+  #fly .w { position: absolute; width: 640px; height: 400px; margin: -200px 0 0 -320px; border-radius: 18px; overflow: hidden; background: var(--ivory);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.7); }
+  #fly .w img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top; }
+  #s8 .lbl { position: absolute; left: 0; right: 0; top: 950px; text-align: center; font-size: 20px; color: var(--mint); letter-spacing: 8px; }
+  #icon { position: absolute; left: 830px; top: 410px; width: 260px; height: 260px; border-radius: 70px; background: var(--emerald);
+    display: flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 40px 80px -24px rgba(0,0,0,.7); }
+  #icon b { width: 18px; border-radius: 20px; background: var(--ivory); display: block; }
+
+  /* 9 · end */
+  #wm9b { position: absolute; left: 532px; top: 300px; height: 200px; gap: 18px; }
+  #wm9b b { width: 26px; }
+  #wm9t { position: absolute; left: 728px; top: 262px; font-size: 250px; line-height: 1; letter-spacing: -6px; white-space: nowrap; }
+  #wm9t i { color: var(--mint); }
+  #tag9 .mask { padding: 0 .12em .18em .04em; }
+  #tag9 { position: absolute; left: 0; right: 0; top: 600px; text-align: center; font-size: 120px; font-style: italic; line-height: 1.1; }
+  #spec9 { position: absolute; left: 0; right: 0; top: 880px; text-align: center; font-size: 20px; color: var(--mint); letter-spacing: 8px; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-fps="60" data-om-signature="off">
+  <audio id="om-sound" src="assets/sound.wav" data-start="0" data-duration="23.527" data-track-index="8" data-volume="1"></audio>
+  <div id="cam">
+
+  <!-- 1 · hook: the mark listens, then three words slam on the beat -->
+  <section class="scene" id="s1" data-om-id="hook" style="opacity:1">
+    <div class="center" id="c1"><span class="bars" id="m1" style="gap:30px"></span></div>
+    <div id="cap1" class="mono">● listening</div>
+    <div class="panel" id="pS" data-om-id="speak">
+      <div class="strip" style="left:0"></div><div class="strip" style="left:480px"></div><div class="strip" style="left:960px"></div><div class="strip" style="left:1440px"></div>
+      <div class="center"><div class="slam" id="wS">SPEAK.</div></div>
+      <div class="tag mono" id="tS" style="color:#0b1310">01 — say it</div>
+    </div>
+    <div class="panel" id="pB" data-om-id="bill">
+      <div class="strip" style="top:0"></div><div class="strip" style="top:270px"></div><div class="strip" style="top:540px"></div><div class="strip" style="top:810px"></div>
+      <div class="center"><div class="slam" id="wB">BILL.</div></div>
+      <div class="tag mono" id="tB" style="color:#1e6a51">02 — it’s billed</div>
+    </div>
+    <div class="panel" id="pD" data-om-id="done">
+      <div class="iris"></div>
+      <div class="center"><div class="slam" id="wD">DONE.<span class="slam" id="wDfill">DONE.</span></div></div>
+      <div class="tag mono" id="tD" style="color:var(--mint)">03 — it’s saved</div>
+    </div>
+  </section>
+
+  <!-- 2 · the voice, drawn from the real voice-over -->
+  <section class="scene" id="s2" data-om-id="voice">
+    <div class="lbl mono" id="lbl2">heard</div>
+    <div id="tr" class="serif" data-om-id="transcript"><span class="mask"><span id="w1">Daal,</span></span> <span class="mask"><span id="w2">2</span></span> <span class="mask"><span id="w3">kilo.</span></span></div>
+    <svg id="wave" viewBox="0 0 1536 420" data-om-id="waveform"></svg>
+  </section>
+
+  <!-- 3 · the bill builds itself -->
+  <section class="scene" id="s3" data-om-id="receipt">
+    <div class="bgnum" id="bg3">₹665 ₹665</div>
+  </section>
+
+  <!-- receipt card shared by scenes 2–3 -->
+  <div id="rcpt">
+    <div id="card" data-om-id="bill-card">
+      <div id="paper"></div>
+      <div id="row1bg"></div>
+      <div class="rh mono" id="rh"><span>Sharma Kirana Store</span><span>4 Dec 2026</span></div>
+      <div class="row" id="r1" style="top:120px"><span>Daal<small>2 kg × ₹90</small></span><span class="p" id="p1">₹180</span></div>
+      <div class="row" id="r2" style="top:232px"><span>Chawal<small>5 kg × ₹60</small></span><span class="p" id="p2">₹300</span></div>
+      <div class="row" id="r3" style="top:344px"><span>Cheeni<small>1 kg × ₹45</small></span><span class="p" id="p3">₹45</span></div>
+      <div class="row" id="r4" style="top:456px"><span>Tel<small>1 L × ₹140</small></span><span class="p" id="p4">₹140</span></div>
+      <div class="tot" id="tot"><span class="mono">Payable</span><span id="odo3"></span></div>
+      <div id="stamp" data-om-id="stamp">BILLED</div>
+    </div>
+  </div>
+
+  <!-- 4 · the khata, updated -->
+  <section class="scene" id="s4" data-om-id="khata">
+    <div class="bgnum" id="bg4">UDHAAR UDHAAR</div>
+    <div id="page" data-om-id="khata-page">
+      <div class="mono">Udhaar · khata</div>
+      <div class="name serif">Ramesh</div>
+      <div class="ln" id="ln1" style="top:370px"><span>Previous balance</span><b>₹250</b></div>
+      <div class="ln" id="ln2" style="top:460px"><span>Today’s bill</span><b>+ ₹250</b></div>
+      <div id="bal"><span class="mono">Balance</span><span id="odo4"></span></div>
+      <svg id="ul4" viewBox="0 0 470 60"><path id="ulp" d="M6 34 C 90 18, 200 44, 300 28 S 430 20, 464 30" fill="none" stroke="#8a5a0b" stroke-width="7" stroke-linecap="round"/></svg>
+    </div>
+  </section>
+
+  <!-- 5 · UPI -->
+  <section class="scene" id="s5" data-om-id="upi">
+    <div class="bgnum" id="bg5">UPI · UPI · UPI</div>
+    <div class="ring" id="rip5" style="left:810px;top:690px"></div>
+    <div id="u5">
+    <div class="cap mono" id="cap5">Bill · atta · doodh · biscuit</div>
+    <div id="amt5" data-om-id="upi-amount">₹0</div>
+    <div id="seg" data-om-id="pay-mode">
+      <div id="sel"></div>
+      <div class="o" id="o1" style="left:0">Cash</div>
+      <div class="o" id="o2" style="left:320px">UPI</div>
+      <div class="o" id="o3" style="left:640px">Udhaar</div>
+    </div>
+    <div id="paid"><svg viewBox="0 0 78 78"><circle id="pc" cx="39" cy="39" r="35" fill="none" stroke="#f4efe4" stroke-width="5"/><path id="pk" d="M22 40 L34 52 L57 27" fill="none" stroke="#f4efe4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="mono" id="paidT">Paid · UPI</span></div>
+    </div>
+  </section>
+
+  <!-- 6 · six languages, one voice -->
+  <section class="scene" id="s6" data-om-id="languages">
+    <div class="lbl mono" id="lbl6">six languages · one voice</div>
+    <div id="tiles"></div>
+    <div id="dot6"></div>
+  </section>
+
+  <!-- 7 · the day, counted -->
+  <section class="scene" id="s7" data-om-id="day">
+    <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+    <div class="lbl mono" id="lbl7">Today · 6 bills · Sharma Kirana Store</div>
+    <div id="odo7" data-om-id="day-sales"></div>
+    <div class="chips">
+      <span class="chip" id="ch1" style="background:#1e6a51;color:#f4efe4">₹1,105 cash</span>
+      <span class="chip" id="ch2" style="background:#f4efe4;color:#1e6a51">₹810 UPI</span>
+      <span class="chip" id="ch3" style="background:#eba83a;color:#1d1b18">₹610 udhaar</span>
+    </div>
+    <div id="flash"></div>
+  </section>
+
+  <!-- 8 · every screen, flown through -->
+  <section class="scene" id="s8" data-om-id="screens">
+    <div id="fly"></div>
+    <div class="lbl mono" id="lbl8">bills · khata · products · stock · reports</div>
+    <div id="icon" data-om-id="app-icon"><b style="height:34px"></b><b style="height:80px"></b><b style="height:114px"></b><b style="height:57px"></b></div>
+  </section>
+
+  <!-- 9 · end -->
+  <section class="scene" id="s9" data-om-id="end">
+    <span class="bars" id="wm9b"></span>
+    <div id="wm9t" class="serif" data-om-id="wordmark"><span class="mask" style="padding:0 .06em .1em 0"><span id="wmt">Bill<i>Flow</i></span></span></div>
+    <div id="tag9" class="serif" data-om-id="tagline"><span class="mask"><span id="g1">Just</span></span> <span class="mask"><span id="g2">say</span></span> <span class="mask"><span id="g3">it.</span></span></div>
+    <div id="spec9" class="mono">Voice billing · udhaar · UPI · stock · 6 languages</div>
+  </section>
+
+  </div>
+
+</div>
+
+<script type="text/vnd.abc" id="om-score">
+X:1
+T:BillFlow reel · bhairav garage
+M:4/4
+L:1/8
+Q:1/4=110
+K:C
+V:PL inst=synpluck role=melody gain=0.6
+!mark:hook! z4 !mf! c2 z2 | G2 z2 _A2 B2 | !mark:voice! c2 B _A G2 E2 | !mark:receipt! F2 _A c _d2 c2 | !mark:khata! c2 B _A G2 E2 | !mark:upi! F2 _A c B2 G2 |
+!mark:langs! c c' b _a g f e z | !mark:drop! !f! c'2 b _a g2 e2 | !mark:screens! f2 _a c' b2 g2 | !mark:end! !mf! c'8 | z8 |
+V:RH inst=rhodes gain=0.5
+z8 | z8 | z [CEGB] z2 [CEGB]/ z/ z z2 | z [F,_A,CE] z2 [F,_A,CE]/ z/ z z2 | z [_DF_Ac] z2 [_DF_Ac]/ z/ z z2 | z [G,B,DF] z2 [G,B,DF]/ z/ z z2 |
+z [CEGB] z2 [F,_A,CE]/ z/ z z2 | z [CEGB] z2 [CEGB]/ z/ z z2 | z [_DF_Ac] z2 [G,B,DF]/ z/ z z2 | [CEGB]8 | z8 |
+V:PD inst=warmpad gain=0.35
+[C,G,C]8 | [_D,_A,_D]8 | z8 | z8 | z8 | z8 | z8 | [C,G,CE]8 | [_D,_A,F]8 | [C,G,CEG]8 | [C,G,CEG]8 |
+V:SB inst=sinebass gain=0.85
+z4 C,,4 | C,,4 C,,4 | C,3 z C,/ z/ C,2 z | F,,3 z F,,/ z/ F,,2 z | _D,3 z _D,/ z/ _D,2 z | G,,3 z G,,/ z/ G,,2 z |
+C,3 z F,,/ z/ F,,2 z | C,3 z C,/ z/ C,2 z | _D,3 z _D,/ z/ G,,2 z | C,,8 | z8 |
+V:KK inst=drums kit=808 gain=0.9
+z4 C,,4 | C,,4 C,,4 | C,,/ z/ z z z z C,,/ z/ z z | C,,/ z/ z z z z C,,/ z/ z z | C,,/ z/ z z z z C,,/ z/ z z | C,,/ z/ z z z z C,,/ z/ z z |
+C,,/ z/ z z z z C,,/ z/ z z | C,,/ z/ z C,,/ z/ z z C,,/ z/ z z | C,,/ z/ z z z C,,/ z/ C,,/ z/ z z | C,,8 | z8 |
+V:SN inst=drums kit=pop gain=0.75
+z4 ^D,,4 | ^D,,4 ^D,,2 D,,/D,,/D,,/D,,/ | ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ | ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ | ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ | ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ D,,/D,,/ |
+^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ D,,/D,,/ z | [^C,^F,,]/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ | ^F,,/^F,,/ ^F,,/^F,,/ D,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ ^F,,/^F,,/ D,,/D,,/ D,,/D,,/ | ^C,8 | z8 |
+V:BL inst=bell gain=0.35
+z8 | z8 | z8 | z8 | z8 | z8 | z8 | z8 | z8 | g2 c'2 e'4 | z8 |
+</script>
+
+<script>
+  const V = OM.vars();
+  OM.music({ bpm: V.bpm });
+  const B = (n) => OM.beat(n);
+  const END = B(38) + 2.8;            // the last line, then a reading hold
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+  const ft = (target, from, to, at) => tl.fromTo(target, from, { ...to, immediateRender: false }, at);
+  const show = (id, at, end) => { tl.set(id, { opacity: 1 }, at); if (end !== undefined) tl.set(id, { opacity: 0 }, end); };
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const ENV = window.VOICE_ENV || [];
+  const env = (t) => ENV[Math.max(0, Math.round(t * 60))] || 0;
+  const fmt = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+  // The voice-wave mark from the app (src/components/Wordmark.tsx): bars 6/14/20/10 of 24.
+  const MARK = [6, 14, 20, 10];
+  const bars = (el, h, w) => { el.innerHTML = MARK.map((v) => `<b style="width:${w}px;height:${(v / 20) * h}px"></b>`).join(''); return [...el.children]; };
+  const m1 = bars($('#m1'), 360, 46);
+  const wm9 = bars($('#wm9b'), 200, 26);
+
+  // Split slam words into letters.
+  ['#wS', '#wB'].forEach((s) => { const el = $(s); el.innerHTML = [...el.textContent].map((c) => c === '.' ? `<span style="margin-left:26px">${c}</span>` : `<span>${c}</span>`).join(''); });
+
+  // Odometer: one rolling column per digit. Returns the strips and how far each must travel.
+  const odo = (el, text, from = '', loops = 1) => {
+    const f = from.padStart(text.length, ' ');
+    el.innerHTML = '';
+    const cols = [];
+    [...text].forEach((c, i) => {
+      if (!/\d/.test(c)) { const s = document.createElement('span'); s.className = 'fix'; s.textContent = c; el.appendChild(s); return; }
+      const start = /\d/.test(f[i]) ? +f[i] : 0;
+      const steps = ((+c - start + 10) % 10) + 10 * loops + (text.length - i > 2 ? 0 : 0);
+      const col = document.createElement('span'); col.className = 'col';
+      const strip = document.createElement('span');
+      strip.innerHTML = Array.from({ length: steps + 1 }, (_, k) => `<i>${(start + k) % 10}</i>`).join('');
+      col.appendChild(strip); el.appendChild(col);
+      cols.push({ strip, steps });
+    });
+    return cols;
+  };
+  const roll = (cols, at, dur, stagger = .06, ease = 'expo.out') => cols.forEach(({ strip, steps }, i) =>
+    ft(strip, { yPercent: 0 }, { yPercent: -(steps / (steps + 1)) * 100, duration: dur - (cols.length - 1 - i) * stagger * 0, ease }, at + i * stagger));
+
+  const wave = $('#wave');
+  const N = 64;
+  wave.innerHTML = Array.from({ length: N }, (_, i) => `<rect x="${i * 24 + 5}" width="14" rx="7" fill="#6fe0ae"/>`).join('');
+  const rects = [...wave.children];
+  const fly = $('#fly');
+  const SHOTS = ['11-home', '01b-billing-items', '13-customers', '15-products', '12-transactions', '14-ramesh',
+    '04-receipt', '10-today-summary', '17-settings-knows', '03-billing-saved-banner', '08-new-product', '07-payment-confirm'];
+  fly.innerHTML = SHOTS.map((s) => `<div class="w"><img src="assets/img/${s}.png" alt=""></div>`).join('');
+  const wcards = [...fly.children].map((el, i) => ({ el, x: (i % 2 ? 1 : -1) * (430 + (i % 3) * 110), y: ((i % 4) - 1.5) * 150, z: -500 - i * 640, ry: i % 2 ? -24 : 24 }));
+  const T8a = B(32) - .1, T8b = B(35.2);
+
+  // Everything that depends on the clock alone, drawn from one pure function of t.
+  const render = (t) => {
+    // the waveform: the real voice's loudness, rippling out from the centre
+    if (t > B(7.1) && t < B(13.2)) {
+      rects.forEach((r, i) => {
+        const d = Math.abs(i - (N - 1) / 2);
+        const a = env(t - d * 0.012);
+        const shape = 0.55 + 0.45 * Math.sin(i * 1.7 + t * 9) * Math.cos(i * .37 - t * 4);
+        const h = Math.min(410, 10 + a * 560 * shape * (1 - d / (N * .62)));
+        r.setAttribute('height', h.toFixed(1)); r.setAttribute('y', (210 - h / 2).toFixed(1));
+      });
+    }
+    // the fly-through: a camera moving down a corridor of real screens
+    if (t > T8a - .05 && t < B(37)) {
+      const p = Math.min(1, Math.max(0, (t - T8a) / (T8b - T8a)));
+      const cz = (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2) * 7400;
+      wcards.forEach((c) => {
+        const z = c.z + cz;
+        const o = Math.max(0, Math.min(1, (700 - z) / 380, (z + 6500) / 1200, 1 - (t - B(35)) / .35));
+        c.el.style.opacity = o.toFixed(3);
+        c.el.style.transform = `translate3d(${c.x}px, ${c.y}px, ${z}px) rotateY(${c.ry}deg)`;
+      });
+    }
+  };
+  const clock = { t: 0 };
+  tl.fromTo(clock, { t: 0 }, { t: END, duration: END, ease: 'none', immediateRender: false, onUpdate: () => render(clock.t) }, 0);
+  render(0);
+
+  // ---------------------------------------------------------------- start states (any frame looks the same however it was reached)
+  gsap.set(['#wS span', '#wB span'], { opacity: 0 });
+  gsap.set(['#wD', '#tS', '#tB', '#tD'], { opacity: 0 });
+  gsap.set('#pS .strip', { scaleY: 0, transformOrigin: (i) => (i % 2 ? '50% 0%' : '50% 100%') });
+  gsap.set('#pB .strip', { scaleX: 0, transformOrigin: (i) => (i % 2 ? '100% 50%' : '0% 50%') });
+  gsap.set('#pD .iris', { scale: 0 });
+  gsap.set(['#w1', '#w2', '#w3'], { yPercent: 120, opacity: 0 });
+  gsap.set(['#paper', '#rh', '#r2', '#r3', '#r4', '#tot'], { opacity: 0 });
+  gsap.set('#card', { y: 330 });
+  gsap.set('#row1bg', { scaleX: .2 });
+  gsap.set('#r1', { opacity: 0 });
+  gsap.set('#page', { rotationY: -90, transformOrigin: '0% 50%' });
+  gsap.set(['#ln1', '#ln2', '#bal'], { opacity: 0 });
+  gsap.set('#ulp', { strokeDasharray: 520, strokeDashoffset: 520 });
+  gsap.set(['#seg', '#cap5'], { opacity: 0 });
+  gsap.set('#pc', { strokeDasharray: 230, strokeDashoffset: 230, rotation: -90, transformOrigin: '50% 50%' });
+  gsap.set('#pk', { strokeDasharray: 60, strokeDashoffset: 60 });
+  gsap.set('#paidT', { opacity: 0 });
+  gsap.set('#dot6', { scale: 0 });
+  gsap.set('.ring', { scale: 0, opacity: 0 });
+  gsap.set('#rip5', { borderColor: '#f4efe4' });
+  gsap.set(['#lbl7', '#ch1', '#ch2', '#ch3'], { opacity: 0 });
+  gsap.set('#icon', { scale: 0 });
+  gsap.set(wm9, { opacity: 0 });
+  gsap.set(['#wmt', '#g1', '#g2', '#g3'], { yPercent: 130, opacity: 0 });
+  gsap.set('#spec9', { opacity: 0 });
+
+  // ---------------------------------------------------------------- 1 · hook (B0–B8)
+  tl.addLabel('scene:hook', 0);
+  show('#s1', 0, B(8));
+  // the mark breathes on the beat, and the camera leans in
+  ft('#c1', { scale: 1 }, { scale: 1.12, duration: B(2), ease: 'none' }, 0);
+  [0, 1].forEach((k) => ft(m1, { scaleY: 1 }, { scaleY: 1.18, duration: .12, yoyo: true, repeat: 1, stagger: .04, ease: 'power2.out' }, B(k)));
+  ft('#cap1', { opacity: 1 }, { opacity: .25, duration: .2, yoyo: true, repeat: 3, ease: 'none' }, .1);
+  // B1.5: the bars shoot up and become the wipe
+  ft(m1, { scaleY: 1.18 }, { scaleY: 4.2, duration: .3, stagger: .03, ease: 'power3.in' }, B(2) - .34);
+  ft('#cap1', { opacity: 1 }, { opacity: 0, duration: .15 }, B(2) - .42);
+  OM.sfx('whip', B(2) - .16, { gain: .7 });
+  OM.sfx('reverse', B(2), { dur: 1.1, gain: .55 });   // the room inhales before the first word
+
+  // SPEAK.  vertical strips
+  show('#pS', B(2) - .24);
+  ft('#pS .strip', { scaleY: 0 }, { scaleY: 1, duration: .24, stagger: .03, ease: 'power3.in' }, B(2) - .24);
+  ft('#wS span', { opacity: 0, scale: 1.7, skewX: -14, y: -40 }, { opacity: 1, scale: 1, skewX: 0, y: 0, duration: .6, stagger: .05, ease: 'expo.out' }, B(2));
+  ft('#wS', { scale: 1, letterSpacing: '-16px' }, { scale: 1.06, letterSpacing: '-4px', duration: B(2) - .1, ease: 'none' }, B(2));
+  ft('#tS', { opacity: 0 }, { opacity: 1, duration: .4 }, B(2) + .2);
+  tl.set('#tS', { opacity: 0 }, B(4) - .1);
+  OM.sfx('hit', B(2));
+
+  // BILL.  horizontal strips, letters drop
+  show('#pB', B(4) - .24);
+  ft('#pB .strip', { scaleX: 0 }, { scaleX: 1, duration: .24, stagger: .03, ease: 'power3.in' }, B(4) - .24);
+  ft('#wB span', { opacity: 0, yPercent: -90 }, { opacity: 1, yPercent: 0, duration: .65, stagger: .05, ease: 'back.out(1.8)' }, B(4));
+  ft('#wB', { scale: 1.08, rotation: -2 }, { scale: 1, rotation: 0, duration: B(2), ease: 'power2.out' }, B(4));
+  ft('#tB', { opacity: 0 }, { opacity: 1, duration: .4 }, B(4) + .2);
+  tl.set('#tB', { opacity: 0 }, B(6) - .1);
+  OM.sfx('whip', B(4) - .16, { gain: .6, pan: -.3 });
+  OM.sfx('hit', B(4));
+
+  // DONE.  an iris, an outline that fills
+  show('#pD', B(6) - .24);
+  ft('#pD .iris', { scale: 0 }, { scale: 13, duration: .3, ease: 'power3.in' }, B(6) - .26);
+  ft('#wD', { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .55, ease: 'expo.out' }, B(6));
+  ft('#wDfill', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .75, ease: 'power2.inOut' }, B(6) + .2);
+  ft('#tD', { opacity: 0 }, { opacity: 1, duration: .4 }, B(6) + .2);
+  OM.sfx('whip', B(6) - .16, { gain: .6, pan: .3 });
+  OM.sfx('hit', B(6));
+  OM.sfx('draw', B(6) + .2, { dur: .45, gain: .6 });
+  // B7.6: DONE. squashes into a line — the line the voice will draw on
+  ft('#wD', { scaleY: 1, scaleX: 1 }, { scaleY: .02, scaleX: 1.5, duration: .32, ease: 'power4.in' }, B(8) - .34);
+  ft('#tD', { opacity: 1 }, { opacity: 0, duration: .1 }, B(8) - .34);
+
+  // ---------------------------------------------------------------- 2 · voice (B8–B12)
+  tl.addLabel('scene:voice', B(8));
+  show('#s2', B(8) - .03, B(12) + .3);
+  ft('#wave', { scaleX: 1.5, opacity: .6 }, { scaleX: 1, opacity: 1, duration: .5, ease: 'expo.out' }, B(8));
+  ft('#lbl2', { opacity: 0 }, { opacity: 1, duration: .2 }, B(8));
+  // the words land as she says them (v04 placed at B8.25: Daal +0 · two +0.68 · kilo +0.88 s)
+  const V04 = B(8.25) - .02;
+  [['#w1', V04], ['#w2', V04 + .68], ['#w3', V04 + .88]].forEach(([w, at]) => {
+    ft(w, { yPercent: 120, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .6, ease: 'expo.out' }, at - .06);
+    OM.sfx('tick', at + .02, { gain: .5 });
+  });
+  ft('#tr', { scale: 1 }, { scale: 1.05, duration: B(3), ease: 'none' }, B(8));
+  ft('#wave', { rotation: -3, y: 20 }, { rotation: 2, y: -10, duration: B(3), ease: 'sine.inOut' }, B(8));
+  // B10.6: the waveform drops into a line; the line becomes a row on a bill
+  ft('#wave', { scaleY: 1, opacity: 1 }, { scaleY: .05, opacity: 0, duration: .3, ease: 'power3.in' }, B(11) - .3);
+  ft('#tr', { opacity: 1, y: 0 }, { opacity: 0, y: -60, duration: .3, ease: 'power3.in' }, B(11) - .25);
+  ft('#lbl2', { opacity: 1 }, { opacity: 0, duration: .2 }, B(11) - .25);
+  show('#rcpt', B(11) - .05, B(16) + .1);
+  ft('#row1bg', { scaleX: .2, opacity: 1 }, { scaleX: 1, opacity: 1, duration: .4, ease: 'expo.out' }, B(11) - .05);
+  ft('#r1', { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: .5, ease: 'expo.out' }, B(11) + .05);
+  OM.sfx('thud', B(11));
+  ft('#card', { scale: .9, rotationX: 30 }, { scale: 1, rotationX: 0, duration: B(1) + .1, ease: 'power2.out' }, B(11) - .05);
+
+  // ---------------------------------------------------------------- 3 · receipt (B12–B16)
+  tl.addLabel('scene:receipt', B(12));
+  show('#s3', B(12) - .02, B(16));
+  ft('#s3', { clipPath: 'circle(0% at 50% 52%)' }, { clipPath: 'circle(75% at 50% 52%)', duration: .45, ease: 'power3.inOut' }, B(12) - .1);
+  ft('#bg3', { x: 0 }, { x: -600, duration: B(4), ease: 'none' }, B(12));
+  ft('#card', { y: 330 }, { y: 0, duration: .5, ease: 'expo.inOut' }, B(12) - .1);
+  ft('#paper', { opacity: 1, scaleY: .145 }, { opacity: 1, scaleY: 1, duration: .5, ease: 'expo.inOut' }, B(12) - .1);
+  ft('#row1bg', { opacity: 1 }, { opacity: 0, duration: .1 }, B(12) + .3);
+  ft('#rh', { opacity: 0 }, { opacity: 1, duration: .45 }, B(12) + .2);
+  ['#r2', '#r3', '#r4'].forEach((r, i) => {
+    const at = B(12.5 + i * .5);
+    ft(r, { opacity: 0, x: 120 }, { opacity: 1, x: 0, duration: .45, ease: 'expo.out' }, at);
+    OM.sfx('tick', at + .02, { note: i + 2, gain: .7 });
+  });
+  ft('#tot', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .45, ease: 'expo.out' }, B(13.8));
+  const o3 = odo($('#odo3'), '₹665', '', 1);
+  roll(o3, B(13.8), .85, .08);
+  OM.sfx('count', B(13.8), { dur: .55, gain: .6 });
+  // the card turns in 3D while it builds
+  ft('#card', { rotationY: -14, rotationX: 8, scale: .94 }, { rotationY: 10, rotationX: -4, scale: 1.02, duration: B(4) - .3, ease: 'sine.inOut' }, B(12));
+  // B14.5: the stamp
+  ft('#stamp', { opacity: 0, scale: 2.4, rotation: -30 }, { opacity: 1, scale: 1, rotation: -14, duration: .22, ease: 'power4.in' }, B(14.5) - .2);
+  ft('#card', { x: 0 }, { x: 10, duration: .05, yoyo: true, repeat: 3, ease: 'none' }, B(14.5) + .02);
+  OM.sfx('stamp', B(14.5));
+
+  // ---------------------------------------------------------------- 4 · khata (B16–B20)
+  tl.addLabel('scene:khata', B(16));
+  ft('#card', { rotationY: 10 }, { rotationY: 90, duration: .28, ease: 'power3.in', overwrite: false }, B(16) - .3);
+  OM.sfx('whip', B(16) - .2, { gain: .7 });
+  show('#s4', B(16) - .04, B(20) + .3);
+  ft('#page', { rotationY: -90 }, { rotationY: 0, duration: .45, ease: 'expo.out' }, B(16) - .04);
+  OM.sfx('paper', B(16) + .05);
+  ft('#bg4', { x: -200 }, { x: -900, duration: B(4.5), ease: 'none' }, B(16) - .2);
+  ft('#ln1', { opacity: 1, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0% 0 0)', duration: .55, ease: 'power2.inOut' }, B(16.5));
+  ft('#ln2', { opacity: 1, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0% 0 0)', duration: .55, ease: 'power2.inOut' }, B(17));
+  OM.sfx('draw', B(16.5), { dur: .3, gain: .4 });
+  OM.sfx('draw', B(17), { dur: .3, gain: .4 });
+  ft('#bal', { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .5, ease: 'back.out(1.6)', transformOrigin: '100% 50%' }, B(17.5));
+  const o4 = odo($('#odo4'), '₹500', '₹250', 0);
+  roll(o4, B(18.5) - .15, .75, .07);
+  ft('#ulp', { strokeDashoffset: 520 }, { strokeDashoffset: 0, duration: .5, ease: 'power2.inOut' }, B(18.5) + .1);
+  OM.sfx('draw', B(18.5) + .1, { dur: .35, gain: .7 });
+  OM.sfx('ding', B(18.5) + .2, { note: 5, gain: .6 });
+  ft('#page', { scale: 1, rotation: -2, y: 0 }, { scale: 1.07, rotation: 1, y: -30, duration: B(4), ease: 'sine.inOut', transformOrigin: '60% 75%' }, B(16));
+
+  // ---------------------------------------------------------------- 5 · UPI (B20–B24)
+  tl.addLabel('scene:upi', B(20));
+  ft('#page', { yPercent: 0 }, { yPercent: -150, duration: .3, ease: 'power3.in' }, B(20) - .3);
+  OM.sfx('whoosh', B(20) - .1, { gain: .6 });
+  show('#s5', B(20) - .1, B(24));
+  ft('#s5', { yPercent: 100 }, { yPercent: 0, duration: .3, ease: 'power3.out' }, B(20) - .12);
+  ft('#cap5', { opacity: 0 }, { opacity: 1, duration: .45 }, B(20.2));
+  ft('#seg', { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .6, ease: 'back.out(1.6)' }, B(20));
+  const amt = { v: 0 };
+  tl.fromTo(amt, { v: 0 }, { v: 570, duration: 1.2, ease: 'expo.out', immediateRender: false, onUpdate: () => { $('#amt5').textContent = fmt(amt.v); } }, B(20.2));
+  OM.sfx('count', B(20.2), { dur: .8, gain: .5 });
+  // the selector springs from Cash to UPI
+  tl.set('#o1', { color: '#1e6a51' }, 0);
+  tl.set('#o1', { color: 'rgba(244,239,228,.75)' }, B(21.2));
+  tl.set('#o2', { color: '#1e6a51' }, B(21.2));
+  ft('#sel', { x: 0, scaleX: 1 }, { x: 320, duration: .5, ease: 'back.out(1.6)' }, B(21));
+  ft('#sel', { scaleX: 1 }, { scaleX: 1.15, duration: .12, yoyo: true, repeat: 1, ease: 'power2.out' }, B(21));
+  OM.sfx('click', B(21) + .02);
+  // B22 "Paid."
+  ft('#pc', { strokeDashoffset: 230 }, { strokeDashoffset: 0, duration: .5, ease: 'power2.inOut' }, B(22) - .1);
+  ft('#pk', { strokeDashoffset: 60 }, { strokeDashoffset: 0, duration: .22, ease: 'power2.out' }, B(22) + .2);
+  ft('#paidT', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: .5, ease: 'expo.out' }, B(22));
+  ft('#amt5', { scale: 1 }, { scale: 1.08, duration: .14, yoyo: true, repeat: 1, ease: 'power2.out' }, B(22));
+  OM.sfx('ding', B(22) + .05, { note: 8, gain: .7 });
+  ft('#u5', { rotationX: 22, rotationY: -14, scale: .9 }, { rotationX: -8, rotationY: 10, scale: 1.08, duration: B(4) + .1, ease: 'sine.inOut' }, B(20) - .1);
+  ft('#bg5', { x: 0 }, { x: -1100, duration: B(4.2), ease: 'none' }, B(20) - .1);
+  ft('#rip5', { scale: .2, opacity: .9 }, { scale: 5, opacity: 0, duration: .8, ease: 'expo.out' }, B(22) + .1);
+
+  // ---------------------------------------------------------------- 6 · languages (B24–B28)
+  tl.addLabel('scene:langs', B(24));
+  ft('#s5', { scale: 1, opacity: 1 }, { scale: .85, opacity: 0, duration: .25, ease: 'power3.in' }, B(24) - .25);
+  show('#s6', B(24) - .05, B(28));
+  ft('#lbl6', { opacity: 0 }, { opacity: 1, duration: .45 }, B(24));
+  const LANGS = [
+    ['दाल 2 किलो', 'Noto Deva', 'hindi', '#6fe0ae', '#0b1310'],
+    ['పప్పు 2 కిలో', 'Noto Telu', 'telugu', '#f4efe4', '#1e6a51'],
+    ['பருப்பு 2 கிலோ', 'Noto Taml', 'tamil', '#1e6a51', '#f4efe4'],
+    ['डाळ 2 किलो', 'Noto Deva', 'marathi', '#eba83a', '#1d1b18'],
+    ['ডাল 2 কেজি', 'Noto Beng', 'bengali', '#f4efe4', '#1d1b18'],
+    ['Daal 2 kilo', 'DM Sans', 'english', '#16231e', '#6fe0ae'],
+  ];
+  $('#tiles').innerHTML = LANGS.map(([w, f, n, bg, fg], i) =>
+    `<div class="tile" style="left:${120 + (i % 3) * 570}px;top:${250 + Math.floor(i / 3) * 330}px;background:${bg};color:${fg};font-family:'${f}'${i === 2 ? ';font-size:64px' : ''}"><span>${w}</span><span class="mono">${n}</span></div>`).join('');
+  const tiles = $$('#tiles .tile');
+  gsap.set(tiles, { rotationX: -100, opacity: 0, transformPerspective: 1400, transformOrigin: '50% 0%' });
+  tiles.forEach((el, i) => {
+    const at = B(24 + i * .5);
+    ft(el, { rotationX: -100, opacity: 0 }, { rotationX: 0, opacity: 1, duration: .6, ease: 'back.out(1.3)' }, at);
+    OM.sfx('tick', at + .03, { note: i + 1, gain: .8, pan: -.5 + (i % 3) * .5 });
+    // gather: every language folds into one point
+    const cx = 120 + (i % 3) * 570 + 270, cy = 250 + Math.floor(i / 3) * 330 + 150;
+    ft(el, { x: 0, y: 0, scale: 1, rotation: 0 }, { x: 960 - cx, y: 540 - cy, scale: .12, rotation: (i % 2 ? 1 : -1) * 25, duration: .42, ease: 'expo.in' }, B(27) - .2);
+    tl.set(el, { opacity: 0 }, B(27) + .22);
+  });
+  ft('#lbl6', { opacity: 1 }, { opacity: 0, duration: .2 }, B(27) - .2);
+  OM.sfx('whoosh', B(27) + .1, { gain: .6 });
+  ft('#dot6', { scale: 0 }, { scale: 1.4, duration: .1, ease: 'power2.out' }, B(27) + .2);
+  ft('#dot6', { scale: 1.4 }, { scale: 0, duration: .12, ease: 'power3.in' }, B(27.5) - .02);
+  // B27.5–B28: the stop. An empty frame and half a beat of silence.
+
+  // ---------------------------------------------------------------- 7 · the day (B28–B32)
+  tl.addLabel('scene:drop', B(28));
+  show('#s7', B(28), B(32));
+  ft('#flash', { opacity: .55 }, { opacity: 0, duration: .35, ease: 'power2.out' }, B(28));
+  ft('#s7 .ring', { scale: 0, opacity: 1 }, { scale: 7, opacity: 0, duration: .9, stagger: .09, ease: 'expo.out' }, B(28));
+  OM.sfx('impact', B(28));
+  OM.sfx('subdrop', B(28), { dur: 1 });
+  const o7 = odo($('#odo7'), fmt(V.daySales), '', 2);
+  roll(o7, B(28), B(2.5) - .25, .05, 'power3.out');
+  OM.sfx('count', B(28) + .05, { dur: B(2.5) - .2, gain: .55 });
+  ft('#odo7', { scale: 1.3, rotation: -3 }, { scale: 1, rotation: 0, duration: B(2.5), ease: 'power2.out' }, B(28));
+  ft('#odo7', { scale: 1 }, { scale: 1.07, duration: B(1.5) - .3, ease: 'none' }, B(30.5));
+  ft('.chips', { y: 0 }, { y: -20, duration: B(1.5), ease: 'none' }, B(30.5));
+  ft('#lbl7', { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: .45 }, B(28.5));
+  // B30.5 "Counted." the last digit lands, the frame kicks
+  ft('#cam', { y: 0 }, { y: 14, duration: .05, yoyo: true, repeat: 3, ease: 'none' }, B(30.5));
+  OM.sfx('hit', B(30.5));
+  ['#ch1', '#ch2', '#ch3'].forEach((c, i) => {
+    ft(c, { opacity: 0, y: 50, scale: .85 }, { opacity: 1, y: 0, scale: 1, duration: .5, ease: 'back.out(1.7)' }, B(30.75 + i * .33));
+    OM.sfx('pop', B(30.75 + i * .33) + .05, { note: 4 + i, gain: .6, pan: -.4 + i * .4 });
+  });
+  // out: we fly into the number
+  ft('#s7', { scale: 1, opacity: 1 }, { scale: 3.2, opacity: 0, duration: .32, ease: 'power3.in' }, B(32) - .3);
+  OM.sfx('whoosh', B(32) - .15, { gain: .7 });
+
+  // ---------------------------------------------------------------- 8 · every screen (B32–B36)
+  tl.addLabel('scene:screens', B(32));
+  show('#s8', B(32) - .12, B(36) + .4);
+  ft('#lbl8', { opacity: 0 }, { opacity: 1, duration: .45 }, B(32.5));
+  ft('#lbl8', { opacity: 1 }, { opacity: 0, duration: .2 }, B(35) - .1);
+  ft('#fly', { rotationZ: -6 }, { rotationZ: 4, duration: B(3.4), ease: 'sine.inOut' }, B(32) - .1);
+  // B35: the app icon pops at the end of the corridor
+  ft('#icon', { scale: 0, rotation: -20 }, { scale: 1, rotation: 0, duration: .45, ease: 'back.out(2.2)' }, B(35) - .05);
+  OM.sfx('thud', B(35) + .1);
+  ft('#icon b', { scaleY: 1 }, { scaleY: 1.25, duration: .1, yoyo: true, repeat: 1, stagger: .04 }, B(35) + .3);
+  // B36: the icon's bars become the wordmark's bars. Icon bar centre → wordmark bar centre:
+  // icon centre (960,540) → bars group centre (532 + 77, 400); scale 26/18.
+  ft('#icon', { x: 0, y: 0, scale: 1 }, { x: 609 - 960, y: 400 - 540, scale: 26 / 18, duration: .5, ease: 'expo.inOut' }, B(36) - .25);
+  ft('#icon', { backgroundColor: 'rgba(30,106,81,1)', boxShadow: '0 40px 80px -24px rgba(0,0,0,.7)' }, { backgroundColor: 'rgba(30,106,81,0)', boxShadow: '0 0 0 0 rgba(0,0,0,0)', duration: .32, ease: 'power1.in' }, B(36) - .3);
+  ft('#icon b', { backgroundColor: '#f4efe4' }, { backgroundColor: '#6fe0ae', duration: .4 }, B(36) - .2);
+
+  // ---------------------------------------------------------------- 9 · end (B36 → 20 s)
+  tl.addLabel('scene:end', B(36));
+  show('#s9', B(36) + .25);
+  tl.set(wm9, { opacity: 1 }, B(36) + .26);
+  tl.set('#icon', { opacity: 0 }, B(36) + .26);
+  ft('#wmt', { yPercent: 130, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .9, ease: 'expo.out' }, B(36) + .2);
+  OM.sfx('chime', B(36) + .15, { gain: .6 });
+  // the bars speak along with the voice
+  const bob = { p: 0 };
+  tl.fromTo(bob, { p: 0 }, { p: 1, duration: END - B(36) - .3, ease: 'none', immediateRender: false, onUpdate: () => {
+    const t = B(36) + .3 + bob.p * (END - B(36) - .3);
+    wm9.forEach((b, i) => { b.style.transform = `scaleY(${1 + 0.35 * env(t - i * .03) * Math.sin(t * 20 + i * 1.4) + 0.04 * Math.sin(t * 3 + i)})`; });
+  } }, B(36) + .3);
+  const V15 = B(38) - .02;   // "just say it": just +0.01 · say +0.41 · it +0.66 s
+  [['#g1', V15 + .01], ['#g2', V15 + .41], ['#g3', V15 + .66]].forEach(([g, at]) => ft(g, { yPercent: 130, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .7, ease: 'expo.out' }, at - .08));
+  ft('#spec9', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .8, ease: 'power2.out' }, V15 + 1.1);
+  ft(['#wm9b', '#wm9t'], { scale: 1 }, { scale: 1.04, duration: END - B(36), ease: 'none', transformOrigin: '50% 50%' }, B(36));
+  tl.to({}, { duration: .01 }, END - .01);
+
+  window.__timelines['film'] = tl;
+</script>
+</body>
+</html>
