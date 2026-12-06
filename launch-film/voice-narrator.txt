@@ -1,0 +1,23 @@
+VOICE 2 — NARRATOR (one recording, ~35 s with pauses)
+Warm, friendly Indian English, early 30s, female. Conversational and smiling, never an announcer. ~145 words per minute. Say "khata" naturally, as in Hindi.
+Leave ~1.5 s of silence between lines. Last line slower: a small full stop after each of "Speak." "Bill." "Done."
+
+Six sixty-five.
+[pause 1.5 s]
+Most shops still run on a notebook.
+[pause 1.5 s]
+BillFlow just listens.
+[pause 1.5 s]
+Say it — it's billed.
+[pause 1.5 s]
+Say it — it's in the khata.
+[pause 1.5 s]
+Say it — it's paid.
+[pause 1.5 s]
+Even a new product.
+[pause 1.5 s]
+In Hindi, Telugu, Tamil, Marathi, Bengali — or English.
+[pause 1.5 s]
+And at closing time, your whole day — already added up.
+[pause 1.5 s]
+BillFlow. Speak. Bill. Done.
