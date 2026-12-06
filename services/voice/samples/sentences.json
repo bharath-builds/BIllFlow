@@ -1,0 +1,284 @@
+{
+ "hi": [
+  {
+   "id": "item",
+   "written": "Daal 2 kilo, 180 rupaye.",
+   "spoken": "दाल दो किलो, एक सौ अस्सी रुपये."
+  },
+  {
+   "id": "half",
+   "written": "Atta 1.5 kilo, 60 rupaye.",
+   "spoken": "आटा डेढ़ किलो, साठ रुपये."
+  },
+  {
+   "id": "total",
+   "written": "Total 2450 rupaye.",
+   "spoken": "टोटल दो हज़ार चार सौ पचास रुपये."
+  },
+  {
+   "id": "credit",
+   "written": "Ramesh ke khate mein 665 rupaye daalein? Pichla baaki 250, naya baaki 915 rupaye.",
+   "spoken": "रमेश के खाते में छह सौ पैंसठ रुपये डालें? पिछला बाकी दो सौ पचास नया बाकी नौ सौ पंद्रह रुपये."
+  },
+  {
+   "id": "upi",
+   "written": "UPI bill save ho gaya. 99.50 rupaye.",
+   "spoken": "UPI बिल सेव हो गया. निन्यानवे रुपये और पचास पैसे."
+  },
+  {
+   "id": "fifteen",
+   "written": "Sunita ka 15 rupaye baaki hai.",
+   "spoken": "सुनीता का पंद्रह रुपये बाकी है."
+  },
+  {
+   "id": "fifty",
+   "written": "Imran ka 50 rupaye baaki hai.",
+   "spoken": "इमरान का पचास रुपये बाकी है."
+  },
+  {
+   "id": "lakh",
+   "written": "Total 125000 rupaye.",
+   "spoken": "टोटल एक लाख पच्चीस हज़ार रुपये."
+  },
+  {
+   "id": "payment",
+   "written": "500 rupaye received. Ramesh ka 1250 rupaye baaki hai.",
+   "spoken": "पाँच सौ रुपये मिल गए. रमेश का एक हज़ार दो सौ पचास रुपये बाकी है."
+  }
+ ],
+ "te": [
+  {
+   "id": "item",
+   "written": "పప్పు 2 కిలో, 180 రూపాయలు.",
+   "spoken": "పప్పు రెండు కిలోలు, నూట ఎనభై రూపాయలు."
+  },
+  {
+   "id": "half",
+   "written": "గోధుమ పిండి 1.5 కిలో, 60 రూపాయలు.",
+   "spoken": "గోధుమ పిండి ఒకటిన్నర కిలోలు, అరవై రూపాయలు."
+  },
+  {
+   "id": "total",
+   "written": "మొత్తం 2450 రూపాయలు.",
+   "spoken": "మొత్తం రెండు వేల నాలుగు వందల యాభై రూపాయలు."
+  },
+  {
+   "id": "credit",
+   "written": "Ramesh ఖాతాలో 665 రూపాయలు రాయాలా? పాత బాకీ 250, కొత్త బాకీ 915 రూపాయలు.",
+   "spoken": "Ramesh ఖాతాలో ఆరు వందల అరవై ఐదు రూపాయలు రాయాలా? పాత బాకీ రెండు వందల యాభై కొత్త బాకీ తొమ్మిది వందల పదిహేను రూపాయలు."
+  },
+  {
+   "id": "upi",
+   "written": "UPI బిల్లు సేవ్ అయింది. 99.50 రూపాయలు.",
+   "spoken": "UPI బిల్లు సేవ్ అయింది. తొంభై తొమ్మిది రూపాయలు యాభై పైసలు."
+  },
+  {
+   "id": "fifteen",
+   "written": "Sunita బాకీ 15 రూపాయలు.",
+   "spoken": "Sunita బాకీ పదిహేను రూపాయలు."
+  },
+  {
+   "id": "fifty",
+   "written": "Imran బాకీ 50 రూపాయలు.",
+   "spoken": "Imran బాకీ యాభై రూపాయలు."
+  },
+  {
+   "id": "lakh",
+   "written": "మొత్తం 125000 రూపాయలు.",
+   "spoken": "మొత్తం లక్ష ఇరవై ఐదు వేల రూపాయలు."
+  },
+  {
+   "id": "payment",
+   "written": "500 రూపాయలు అందాయి. Ramesh బాకీ 1250 రూపాయలు.",
+   "spoken": "ఐదు వందల రూపాయలు అందాయి. Ramesh బాకీ వెయ్యి రెండు వందల యాభై రూపాయలు."
+  }
+ ],
+ "ta": [
+  {
+   "id": "item",
+   "written": "பருப்பு 2 கிலோ, 180 ரூபாய்.",
+   "spoken": "பருப்பு இரண்டு கிலோ, நூற்று எண்பது ரூபாய்."
+  },
+  {
+   "id": "half",
+   "written": "கோதுமை மாவு 1.5 கிலோ, 60 ரூபாய்.",
+   "spoken": "கோதுமை மாவு ஒன்றரை கிலோ, அறுபது ரூபாய்."
+  },
+  {
+   "id": "total",
+   "written": "மொத்தம் 2450 ரூபாய்.",
+   "spoken": "மொத்தம் இரண்டாயிரத்து நானூற்று ஐம்பது ரூபாய்."
+  },
+  {
+   "id": "credit",
+   "written": "Ramesh கணக்கில் 665 ரூபாய் எழுதவா? முந்தைய பாக்கி 250, புதிய பாக்கி 915 ரூபாய்.",
+   "spoken": "Ramesh கணக்கில் அறுநூற்று அறுபத்து ஐந்து ரூபாய் எழுதவா? முந்தைய பாக்கி இருநூற்று ஐம்பது புதிய பாக்கி தொள்ளாயிரத்து பதினைந்து ரூபாய்."
+  },
+  {
+   "id": "upi",
+   "written": "UPI பில் சேமிக்கப்பட்டது. 99.50 ரூபாய்.",
+   "spoken": "UPI பில் சேமிக்கப்பட்டது. தொண்ணூற்று ஒன்பது ரூபாய் ஐம்பது பைசா."
+  },
+  {
+   "id": "fifteen",
+   "written": "Sunita பாக்கி 15 ரூபாய்.",
+   "spoken": "Sunita பாக்கி பதினைந்து ரூபாய்."
+  },
+  {
+   "id": "fifty",
+   "written": "Imran பாக்கி 50 ரூபாய்.",
+   "spoken": "Imran பாக்கி ஐம்பது ரூபாய்."
+  },
+  {
+   "id": "lakh",
+   "written": "மொத்தம் 125000 ரூபாய்.",
+   "spoken": "மொத்தம் ஒரு லட்சத்து இருபத்து ஐந்து ஆயிரம் ரூபாய்."
+  },
+  {
+   "id": "payment",
+   "written": "500 ரூபாய் பெறப்பட்டது. Ramesh பாக்கி 1250 ரூபாய்.",
+   "spoken": "ஐநூறு ரூபாய் பெறப்பட்டது. Ramesh பாக்கி ஆயிரத்து இருநூற்று ஐம்பது ரூபாய்."
+  }
+ ],
+ "mr": [
+  {
+   "id": "item",
+   "written": "डाळ 2 किलो, 180 रुपये.",
+   "spoken": "डाळ दोन किलो, एकशे ऐंशी रुपये."
+  },
+  {
+   "id": "half",
+   "written": "कणीक 1.5 किलो, 60 रुपये.",
+   "spoken": "कणीक दीड किलो, साठ रुपये."
+  },
+  {
+   "id": "total",
+   "written": "एकूण 2450 रुपये.",
+   "spoken": "एकूण दोन हजार चारशे पन्नास रुपये."
+  },
+  {
+   "id": "credit",
+   "written": "Ramesh च्या खात्यात 665 रुपये टाकायचे? मागील बाकी 250, नवीन बाकी 915 रुपये.",
+   "spoken": "Ramesh च्या खात्यात सहाशे पासष्ट रुपये टाकायचे? मागील बाकी दोनशे पन्नास नवीन बाकी नऊशे पंधरा रुपये."
+  },
+  {
+   "id": "upi",
+   "written": "UPI बिल जतन केले. 99.50 रुपये.",
+   "spoken": "UPI बिल जतन केले. नव्व्याण्णव रुपये आणि पन्नास पैसे."
+  },
+  {
+   "id": "fifteen",
+   "written": "Sunita चे 15 रुपये बाकी आहेत.",
+   "spoken": "Sunita चे पंधरा रुपये बाकी आहेत."
+  },
+  {
+   "id": "fifty",
+   "written": "Imran चे 50 रुपये बाकी आहेत.",
+   "spoken": "Imran चे पन्नास रुपये बाकी आहेत."
+  },
+  {
+   "id": "lakh",
+   "written": "एकूण 125000 रुपये.",
+   "spoken": "एकूण एक लाख पंचवीस हजार रुपये."
+  },
+  {
+   "id": "payment",
+   "written": "500 रुपये मिळाले. Ramesh चे 1250 रुपये बाकी आहेत.",
+   "spoken": "पाचशे रुपये मिळाले. Ramesh चे एक हजार दोनशे पन्नास रुपये बाकी आहेत."
+  }
+ ],
+ "bn": [
+  {
+   "id": "item",
+   "written": "ডাল 2 কেজি, 180 টাকা।",
+   "spoken": "ডাল দুই কেজি, একশো আশি টাকা।"
+  },
+  {
+   "id": "half",
+   "written": "আটা 1.5 কেজি, 60 টাকা।",
+   "spoken": "আটা দেড় কেজি, ষাট টাকা।"
+  },
+  {
+   "id": "total",
+   "written": "মোট 2450 টাকা।",
+   "spoken": "মোট দুই হাজার চারশো পঞ্চাশ টাকা।"
+  },
+  {
+   "id": "credit",
+   "written": "Ramesh-এর খাতায় 665 টাকা লিখব? আগের বাকি 250, নতুন বাকি 915 টাকা।",
+   "spoken": "Ramesh-এর খাতায় ছয়শো পঁয়ষট্টি টাকা লিখব? আগের বাকি দুইশো পঞ্চাশ নতুন বাকি নয়শো পনেরো টাকা।"
+  },
+  {
+   "id": "upi",
+   "written": "UPI বিল সংরক্ষিত। 99.50 টাকা।",
+   "spoken": "UPI বিল সংরক্ষিত। নিরানব্বই টাকা পঞ্চাশ পয়সা।"
+  },
+  {
+   "id": "fifteen",
+   "written": "Sunita-এর 15 টাকা বাকি।",
+   "spoken": "Sunita-এর পনেরো টাকা বাকি।"
+  },
+  {
+   "id": "fifty",
+   "written": "Imran-এর 50 টাকা বাকি।",
+   "spoken": "Imran-এর পঞ্চাশ টাকা বাকি।"
+  },
+  {
+   "id": "lakh",
+   "written": "মোট 125000 টাকা।",
+   "spoken": "মোট এক লাখ পঁচিশ হাজার টাকা।"
+  },
+  {
+   "id": "payment",
+   "written": "500 টাকা পাওয়া গেছে। Ramesh-এর 1250 টাকা বাকি।",
+   "spoken": "পাঁচশো টাকা পাওয়া গেছে। Ramesh-এর এক হাজার দুইশো পঞ্চাশ টাকা বাকি।"
+  }
+ ],
+ "en": [
+  {
+   "id": "item",
+   "written": "Dal 2 kilo, 180 rupees.",
+   "spoken": "Dal two kilos, one hundred and eighty rupees."
+  },
+  {
+   "id": "half",
+   "written": "Wheat flour 1.5 kilo, 60 rupees.",
+   "spoken": "Wheat flour one and a half kilos, sixty rupees."
+  },
+  {
+   "id": "total",
+   "written": "Total 2450 rupees.",
+   "spoken": "Total two thousand four hundred and fifty rupees."
+  },
+  {
+   "id": "credit",
+   "written": "Add 665 rupees to Ramesh's account? Previous balance 250, new balance 915 rupees.",
+   "spoken": "Add six hundred and sixty five rupees to Ramesh's account? Previous balance two hundred and fifty new balance nine hundred and fifteen rupees."
+  },
+  {
+   "id": "upi",
+   "written": "UPI bill saved. 99.50 rupees.",
+   "spoken": "UPI bill saved. Ninety nine rupees and fifty paise."
+  },
+  {
+   "id": "fifteen",
+   "written": "Sunita owes 15 rupees.",
+   "spoken": "Sunita owes fifteen rupees."
+  },
+  {
+   "id": "fifty",
+   "written": "Imran owes 50 rupees.",
+   "spoken": "Imran owes fifty rupees."
+  },
+  {
+   "id": "lakh",
+   "written": "Total 125000 rupees.",
+   "spoken": "Total one lakh twenty five thousand rupees."
+  },
+  {
+   "id": "payment",
+   "written": "500 rupees received. Ramesh owes 1250 rupees.",
+   "spoken": "Five hundred rupees received. Ramesh owes one thousand two hundred and fifty rupees."
+  }
+ ]
+}

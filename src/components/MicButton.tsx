@@ -6,7 +6,7 @@ import { useStore } from '../state/store';
  * The microphone. `hero` is the large home-screen button (~40% of a phone's
  * width); `compact` is the floating button on other screens.
  */
-export function MicButton({ size = 'compact', className = '' }: { size?: 'hero' | 'compact' | 'inline'; className?: string }) {
+export function MicButton({ size = 'compact', className = '' }: { size?: 'hero' | 'compact' | 'inline' | 'pill'; className?: string }) {
   const status = useStore((s) => s.voice.status);
   const listening = status === 'listening';
   const speaking = status === 'speaking';
@@ -24,8 +24,10 @@ export function MicButton({ size = 'compact', className = '' }: { size?: 'hero' 
       ? 'h-[min(40vw,11rem)] w-[min(40vw,11rem)]'
       : size === 'inline'
         ? 'h-14 w-14'
-        : 'h-16 w-16 shadow-soft';
-  const iconSize = size === 'hero' ? 52 : 26;
+        : size === 'pill'
+          ? 'h-11 w-11'
+          : 'h-16 w-16 shadow-soft';
+  const iconSize = size === 'hero' ? 52 : size === 'pill' ? 21 : 26;
 
   return (
     <button

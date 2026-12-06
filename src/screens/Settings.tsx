@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Check, Download, Play, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { Check, Download, Gauge, Lock, Mic, Play, RotateCcw, ShieldCheck, Sparkles, Upload, X } from 'lucide-react';
+import { AssistantKnowledge } from '../components/AssistantKnowledge';
+import { CloudBackup } from '../components/CloudBackup';
+import { LocalAiSettings } from '../components/LocalAiSettings';
 import { PageHeader, Sheet, Toggle } from '../components/ui';
-import { exportJson } from '../storage/persistence';
-import { resetDemoData, setLanguage, toast, updateSettings, useStore } from '../state/store';
+import { exportJson, parseBackup } from '../storage/persistence';
+import { hashPin, isValidPin, markUnlocked } from '../state/pin';
+import type { AppData } from '../types';
+import { resetDemoData, restoreBackup, setLanguage, toast, updateSettings, useStore } from '../state/store';
 import { LANGUAGE_ORDER, LANGUAGES, getPack } from '../voice/languages';
 import { recognitionSupported } from '../voice/recognition';
 import { listVoices, synthesisSupported, voiceQuality, voicesReady } from '../voice/synthesis';
@@ -24,9 +29,28 @@ function Capability({ ok, label, detail }: { ok: boolean; label: string; detail:
 
 export function Settings() {
   const data = useStore((s) => s.data);
+  const isDemo = useStore((s) => s.scope === 'demo');
   const { settings } = data;
   const [shopName, setShopName] = useState(settings.shopName);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [restoreCandidate, setRestoreCandidate] = useState<AppData | null>(null);
+  const [newPin, setNewPin] = useState('');
+  const scope = useStore((s) => s.scope);
+
+  const pickBackup = async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseBackup(await file.text());
+    if (!parsed) return toast('That file is not a BillFlow backup.', 'error');
+    setRestoreCandidate(parsed);
+  };
+
+  const savePin = async () => {
+    if (!isValidPin(newPin)) return toast('Use 4 to 6 digits.', 'error');
+    updateSettings({ pinHash: await hashPin(newPin, scope) });
+    markUnlocked(scope);
+    setNewPin('');
+    toast('PIN set. BillFlow will ask for it when opened.', 'success');
+  };
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const pack = getPack(settings.lang);
   const voiceOk = voices.length > 0;
@@ -79,7 +103,14 @@ export function Settings() {
             Save
           </button>
         </form>
+        <div className="mt-4 border-t border-line pt-4">
+          <a href="#/welcome" className="btn btn-outline w-full sm:w-auto" data-testid="settings-welcome">
+            <Sparkles size={18} aria-hidden /> Open welcome page
+          </a>
+        </div>
       </section>
+
+      <CloudBackup />
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="lang-title">
         <h2 id="lang-title" className="text-[1.5rem] text-ink">
@@ -158,22 +189,85 @@ export function Settings() {
         </ul>
       </section>
 
+      <AssistantKnowledge />
+
+      <LocalAiSettings />
+
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="data-title">
         <h2 id="data-title" className="text-[1.5rem] text-ink">
           Your data
         </h2>
         <p className="mt-2 flex gap-2 text-sm text-ink-2">
           <ShieldCheck size={18} className="shrink-0 text-emerald" aria-hidden />
-          Records stay in this browser on this device. No account, no server, no audio stored.
+          {isDemo
+            ? 'This is the sample shop. Its records stay in this browser only.'
+            : 'Your books are saved on this phone first, so billing works offline. No audio is stored.'}
         </p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <button type="button" className="btn btn-outline flex-1" onClick={exportData}>
             <Download size={18} aria-hidden /> Export JSON
           </button>
-          <button type="button" className="btn btn-outline flex-1 text-danger" onClick={() => setConfirmReset(true)} data-testid="reset-demo">
-            <RotateCcw size={18} aria-hidden /> Reset demo data
-          </button>
+          <label className="btn btn-outline flex-1 cursor-pointer">
+            <Upload size={18} aria-hidden /> Restore from file
+            <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void pickBackup(e.target.files?.[0])} data-testid="restore-file" />
+          </label>
+          {isDemo && (
+            <button type="button" className="btn btn-outline flex-1 text-danger" onClick={() => setConfirmReset(true)} data-testid="reset-demo">
+              <RotateCcw size={18} aria-hidden /> Reset demo data
+            </button>
+          )}
         </div>
+      </section>
+
+      {restoreCandidate && (
+        <section className="card mt-3 border-amber/40 bg-amber-tint/60 p-5" aria-label="Confirm restore" data-testid="restore-confirm">
+          <p className="text-ink">
+            Replace the books on this device with the backup? It has {restoreCandidate.bills.length} bills, {restoreCandidate.customers.length} customers and {restoreCandidate.products.length} products.
+            What is here now will be replaced — export it first if you need it.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <button type="button" className="btn btn-outline" onClick={() => setRestoreCandidate(null)}>Cancel</button>
+            <button type="button" className="btn btn-amber" onClick={() => { restoreBackup(restoreCandidate); setRestoreCandidate(null); }}>Restore</button>
+          </div>
+        </section>
+      )}
+
+      <section className="card mt-5 p-5 md:p-6" aria-labelledby="pin-title">
+        <h2 id="pin-title" className="flex items-center gap-2 text-[1.5rem] text-ink">
+          <Lock size={20} aria-hidden /> Owner PIN
+        </h2>
+        <p className="mt-2 text-sm text-ink-2">
+          Ask for a PIN when BillFlow is opened on this phone. It stops others from opening your books on an unattended phone; it does not encrypt them.
+        </p>
+        {settings.pinHash ? (
+          <button type="button" className="btn btn-outline mt-4" onClick={() => { updateSettings({ pinHash: null }); toast('PIN removed.', 'success'); }} data-testid="pin-remove">
+            Remove PIN
+          </button>
+        ) : (
+          <div className="mt-4 flex max-w-xs gap-2">
+            <input className="field num" type="password" inputMode="numeric" maxLength={6} placeholder="4–6 digits" value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))} aria-label="New PIN" data-testid="pin-new" />
+            <button type="button" className="btn btn-primary shrink-0" onClick={() => void savePin()} data-testid="pin-save">Set PIN</button>
+          </div>
+        )}
+      </section>
+
+      <section className="card mt-5 p-5 md:p-6" aria-labelledby="privacy-title" data-testid="privacy">
+        <h2 id="privacy-title" className="flex items-center gap-2 text-[1.5rem] text-ink">
+          <Mic size={20} aria-hidden /> Microphone and privacy
+        </h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-ink-2">
+          <li>The microphone listens only after you tap it. BillFlow never stores audio.</li>
+          <li>
+            By default, speech is turned into text by your browser&apos;s speech service. In Chrome that service is Google&apos;s, so the audio of what you say is sent to Google to be transcribed.
+            To keep audio on this computer, turn on local speech recognition (whisper) under Local AI above.
+          </li>
+          <li>Bills, customers and udhaar are saved on this phone first. If you sign in, they are also backed up to your own BillFlow cloud account. One shop can never see another shop&apos;s records.</li>
+          <li>Reminders are never sent automatically: you review each one and send it yourself from WhatsApp or SMS.</li>
+          <li>Usage metrics stay on this device and contain no audio or customer names.</li>
+        </ul>
+        <a href="#/metrics" className="btn btn-outline mt-4 inline-flex" data-testid="open-metrics">
+          <Gauge size={18} aria-hidden /> Usage metrics
+        </a>
       </section>
 
       <p className="mt-8 text-center text-sm text-ink-3">
@@ -204,7 +298,7 @@ export function Settings() {
           </div>
         }
       >
-        <p className="text-ink-2">All bills, payments, customers and remembered rates on this device will be replaced with the sample shop. This cannot be undone — export first if you need a copy.</p>
+        <p className="text-ink-2">The demo shop will be emptied: all bills, payments, customers, products and remembered rates on this device are removed. Try Demo on the welcome page sets it up again. This cannot be undone — export first if you need a copy.</p>
       </Sheet>
     </div>
   );

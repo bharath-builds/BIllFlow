@@ -8,6 +8,9 @@ test('capture README screenshots', async ({ page }) => {
   await page.goto('/');
   await shot('onboarding');
   await page.getByTestId('try-demo').click();
+  await page.getByTestId('language-next').click();
+  await page.getByTestId('shop-submit').click();
+  await page.getByTestId('demo-setup-finish').click();
   await page.evaluate(() => document.fonts.ready);
   await shot('home');
   await page.getByTestId('type-command').click();

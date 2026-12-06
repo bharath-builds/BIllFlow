@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, BellRing, ChevronRight, HandCoins, Pencil, Phone, Plus, Search, Users } from 'lucide-react';
 import { Amount, EmptyState, PageHeader, Sheet } from '../components/ui';
 import { allBalances, balanceOf, customerEntries } from '../domain/ledger';
-import { addCustomer, openReminder, requestPayment, savePhone, useStore } from '../state/store';
+import { addCustomer, openReminder, requestPayment, saveCustomerNote, savePhone, useStore } from '../state/store';
 import { navigate } from '../state/router';
 import type { LedgerEntry } from '../types';
 import { formatINR, parseRupeeInput } from '../utils/money';
@@ -17,6 +17,7 @@ export function Customers() {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [note, setNote] = useState('');
   const balances = useMemo(() => allBalances(data), [data]);
 
   const list = data.customers
@@ -27,11 +28,12 @@ export function Customers() {
 
   const create = (e: FormEvent) => {
     e.preventDefault();
-    const id = addCustomer(name, phone);
+    const id = addCustomer(name, phone, note);
     if (id) {
       setAdding(false);
       setName('');
       setPhone('');
+      setNote('');
     }
   };
 
@@ -66,7 +68,7 @@ export function Customers() {
           <li key={c.id}>
             <a href={`#/customers/${c.id}`} className="flex min-h-16 items-center justify-between gap-3 py-3" data-testid={`customer-${c.name}`}>
               <span className="min-w-0">
-                <span className="block text-[1.1rem] text-ink">{c.name}</span>
+                <span className="block text-[1.1rem] text-ink">{c.name}{c.note && <span className="text-sm text-ink-3"> · {c.note}</span>}</span>
                 <span className="num block text-sm text-ink-3">{c.phone ? `+91 ${c.phone}` : 'No phone'}</span>
               </span>
               <span className="flex items-center gap-2">
@@ -95,6 +97,10 @@ export function Customers() {
           <label className="block text-sm font-medium text-ink-2">
             Mobile (optional)
             <input className="field num mt-1.5" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile" />
+          </label>
+          <label className="block text-sm font-medium text-ink-2">
+            Note to tell them apart (optional)
+            <input className="field mt-1.5" value={note} onChange={(e) => setNote(e.target.value)} maxLength={40} placeholder="e.g. next street, teacher" data-testid="customer-note" />
           </label>
           <button className="btn btn-primary w-full" type="submit">
             Save customer
@@ -153,6 +159,14 @@ export function CustomerProfile({ id }: { id: string }) {
       </button>
       <header className="pt-2 pb-6">
         <h1 className="text-display text-ink">{customer.name}</h1>
+        <input
+          className="field mt-2 max-w-sm text-sm"
+          defaultValue={customer.note ?? ''}
+          placeholder="Add a note to tell same-name customers apart"
+          aria-label="Customer note"
+          maxLength={40}
+          onBlur={(e) => e.target.value !== (customer.note ?? '') && saveCustomerNote(customer.id, e.target.value)}
+        />
         {editingPhone ? (
           <form onSubmit={savePhoneNow} className="mt-3 flex max-w-sm gap-2">
             <input className="field num" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Mobile number" autoFocus />

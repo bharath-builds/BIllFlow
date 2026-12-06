@@ -10,6 +10,7 @@ import { getPack } from '../voice/languages';
 import { Row } from './ui';
 
 const act = (fn: () => CommandResult) => void respond(fn());
+const p_balance = (data: { ledger: Parameters<typeof balanceOf>[0] }, id: string | null) => (id ? balanceOf(data.ledger, id) : 0);
 
 /**
  * Renders whatever the conversation is waiting on — a confirmation before
@@ -62,6 +63,51 @@ export function PendingPanel() {
         </>,
       );
     }
+    case 'confirm_split': {
+      const prev = p_balance(data, pending.customerId);
+      const due = pending.totalPaise - pending.paidPaise;
+      return frame(
+        'Confirm split payment',
+        <>
+          <p className="font-serif text-2xl text-ink">{pending.customerId ? nameOfCustomer(pending.customerId) : ''}</p>
+          <p className="num mt-2 rounded-2xl bg-paper p-3 text-center text-lg text-ink" data-testid="split-confirm-equation">
+            {formatINR(pending.totalPaise)} = {formatINR(pending.paidPaise)} {pending.paidMethod === 'upi' ? 'UPI' : 'cash'} + {formatINR(due)} udhaar
+          </p>
+          <div className="mt-2 divide-y divide-line">
+            <Row label="Previous balance" value={formatINR(prev)} />
+            <Row label="Added to udhaar" value={formatINR(due)} testId="split-due" />
+            <Row label="New balance" value={formatINR(prev + due)} strong testId="split-next" />
+          </div>
+          {confirmBar('Save bill', 'amber')}
+        </>,
+      );
+    }
+    case 'choose_customer':
+      return frame(
+        'Which customer?',
+        <>
+          <p className="mb-3 text-sm text-ink-3">More than one customer has this name. Tap one, or say the surname, area or “pehla / doosra”.</p>
+          <div className="grid grid-cols-1 gap-3">
+            {pending.options.map((id, i) => {
+              const c = data.customers.find((x) => x.id === id);
+              if (!c) return null;
+              return (
+                <button key={id} type="button" className="btn btn-outline justify-between" onClick={() => act(() => chooseOption(i))} data-testid="choose-customer">
+                  <span>
+                    {c.name}
+                    {c.note && <span className="text-ink-3"> · {c.note}</span>}
+                    {c.phone && <span className="num text-ink-3"> · …{c.phone.slice(-4)}</span>}
+                  </span>
+                  <span className="num text-sm text-ink-3">owes {formatINR(Math.max(0, balanceOf(data.ledger, id)))}</span>
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className="btn btn-quiet mt-3 w-full" onClick={() => act(cancelPending)}>
+            Cancel
+          </button>
+        </>,
+      );
     case 'confirm_payment': {
       const prev = balanceOf(data.ledger, pending.customerId);
       const over = pending.requestedPaise > pending.amountPaise;
@@ -126,6 +172,56 @@ export function PendingPanel() {
           </div>
         </>,
         true,
+      );
+    }
+    case 'confirm_customer':
+      return frame(
+        'Do you mean…?',
+        <>
+          <p className="font-serif text-2xl text-ink">{nameOfCustomer(pending.customerId)}</p>
+          <p className="mt-1 text-sm text-ink-3">
+            Heard “{pending.heard}”. Say “haan, yaad rakho” to remember this nickname for {nameOfCustomer(pending.customerId)}.
+          </p>
+          {confirmBar('Yes, this customer')}
+        </>,
+      );
+    case 'confirm_learn':
+      return frame(
+        'Remember this?',
+        <>
+          <ul className="divide-y divide-line">
+            {pending.learn.map((l) => (
+              <li key={`${l.kind}:${l.targetId}`} className="py-2 text-ink">
+                {nameOfProduct(l.targetId)} → {l.kind === 'preferred_unit' ? getPack(lang).unitNames[l.unit] : `“${l.phrase}”`}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-sm text-ink-3">Used when you say the product without a unit. You can change it in Settings.</p>
+          {confirmBar('Remember')}
+        </>,
+      );
+    case 'create_product': {
+      const d = pending.draft;
+      const unitName = d.unit ? getPack(lang).unitNames[d.unit] : '—';
+      const ask = { name: 'What is the product called?', price: 'What is the selling price?', unit: 'Sold by kg, litre, piece or packet?', confirm: 'Check and save' }[pending.awaiting];
+      return frame(
+        'New product',
+        <>
+          <div className="divide-y divide-line" data-testid="new-product">
+            <Row label="Name" value={d.name || '—'} />
+            <Row label="Selling price" value={d.sellPaise !== null ? `${formatINR(d.sellPaise)} / ${unitName}` : '—'} />
+            <Row label="Cost price" value={d.costPaise !== null ? formatINR(d.costPaise) : 'Not given'} />
+            <Row label="Opening stock" value={d.stockMilli !== null ? `${d.stockMilli / 1000} ${unitName}` : 'Not tracked'} />
+          </div>
+          <p className="mt-2 text-sm text-ink-3">{ask}{pending.awaiting !== 'confirm' && ' Say it or type it.'}</p>
+          {pending.awaiting === 'confirm' ? (
+            confirmBar('Save product')
+          ) : (
+            <button type="button" className="btn btn-outline mt-4 w-full" onClick={() => act(cancelPending)}>
+              Cancel
+            </button>
+          )}
+        </>,
       );
     }
     case 'confirm_reverse': {

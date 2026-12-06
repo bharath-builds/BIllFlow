@@ -1,12 +1,18 @@
 import { useSyncExternalStore } from 'react';
 import { addItem, BillingError, removeItem, setDiscount, updateQty, updateRate } from '../domain/billing';
-import { createCustomer, LedgerError, updateCustomerPhone, balanceOf } from '../domain/ledger';
+import { createCustomer, LedgerError, moveBillToCustomer, updateCustomerNote, updateCustomerPhone, balanceOf } from '../domain/ledger';
 import { buildReminder, normalizePhone } from '../domain/reminders';
-import { createSeedData } from '../data/seed';
-import { clearData, loadData, saveData } from '../storage/persistence';
-import type { AppData, CommandResult, CommandSource, ConversationContext, Intent, Lang, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
+import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
+import { assist } from '../assistant/assist';
+import { getDevice, llmProvider, semanticIndex, setAiHealth } from '../assistant/device';
+import { createEmptyData, createSeedData } from '../data/seed';
+import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
+import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
+import type { AppData, CommandResult, LearnRequest, Unit, CommandSource, ConversationContext, Intent, Lang, PaidMethod, PaymentMethod, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
+import { recordCommand } from './metrics';
 import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
 import { navigate } from './router';
+import { turns } from '../ai/turns';
 
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'clarify' | 'speaking' | 'success' | 'error';
 
@@ -26,6 +32,8 @@ export interface Toast {
 }
 
 export interface UiState {
+  /** Which shop's books are open: the demo shop or a real shop id. */
+  scope: Scope;
   data: AppData;
   ctx: ConversationContext;
   storageStatus: 'loaded' | 'seeded' | 'recovered';
@@ -38,12 +46,22 @@ export interface UiState {
   toast: Toast | null;
   voice: { status: VoiceStatus; interim: string; error: string | null };
   demoProgress: number[];
+  /** The bill saved most recently in this session (shown as "Bill saved — receipt"). */
+  lastReceipt: string | null;
+  /** Bill whose receipt is open. */
+  receiptOpen: string | null;
 }
 
 type Listener = () => void;
 
-const loaded = loadData();
+function initialScope(): Scope {
+  const s = getActiveScope();
+  return s !== 'demo' && !hasSavedData(s) ? 'demo' : s;
+}
+const startScope = initialScope();
+const loaded = loadData(undefined, Date.now(), keyFor(startScope));
 let state: UiState = {
+  scope: startScope,
   data: loaded.data,
   ctx: emptyContext(),
   storageStatus: loaded.status,
@@ -55,6 +73,8 @@ let state: UiState = {
   toast: null,
   voice: { status: 'idle', interim: '', error: null },
   demoProgress: [],
+  lastReceipt: null,
+  receiptOpen: null,
 };
 const listeners = new Set<Listener>();
 let seq = 0;
@@ -63,11 +83,31 @@ export function getState(): UiState {
   return state;
 }
 
+let saveFailedShown = false;
+
 function set(patch: Partial<UiState>) {
   const prevData = state.data;
   state = { ...state, ...patch };
-  if (patch.data && patch.data !== prevData) saveData(state.data);
+  if (patch.data && patch.data !== prevData) {
+    const ok = saveData(state.data, undefined, keyFor(state.scope));
+    if (!ok && !saveFailedShown) {
+      // Never fail silently: the shopkeeper must know this device is not keeping their books.
+      saveFailedShown = true;
+      state = { ...state, toast: { id: ++seq, message: 'This phone could not save your data (storage full or blocked). Free up space or back up now.', tone: 'error' } };
+    } else if (ok) saveFailedShown = false;
+  }
   listeners.forEach((l) => l());
+}
+
+/**
+ * Open another shop's books on this device. With `data`, those books are saved
+ * as that shop's copy (new shop or cloud restore); otherwise they are loaded.
+ */
+export function switchScope(scope: Scope, data?: AppData) {
+  const next = data ?? loadData(undefined, Date.now(), keyFor(scope)).data;
+  setActiveScope(scope);
+  state = { ...state, scope };
+  set({ data: next, ctx: emptyContext(), exchanges: [], highlight: [], reminder: null, demoProgress: [], lastReceipt: null, receiptOpen: null });
 }
 
 export function subscribe(l: Listener): () => void {
@@ -91,12 +131,14 @@ export function setVoice(patch: Partial<UiState['voice']>) {
 
 /** Apply an executor result to the UI: data, conversation, history and navigation. */
 function apply(out: ExecOutput, heard: string, source: CommandSource): CommandResult {
+  recordCommand(state.scope, state.data, out, source);
   const exchange: Exchange = { id: ++seq, heard, source, result: out.result, at: Date.now() };
   const patch: Partial<UiState> = {
     data: out.data,
     ctx: out.ctx,
     exchanges: [...state.exchanges, exchange].slice(-20),
     highlight: out.result.touchedItemIds ?? state.highlight,
+    ...(out.result.receiptBillId ? { lastReceipt: out.result.receiptBillId } : {}),
   };
   // Questions and confirmations must be visible, wherever they came from.
   if (out.ctx.pending || out.result.tone === 'question') patch.assistantOpen = true;
@@ -121,6 +163,33 @@ export function submitText(text: string, source: CommandSource, confidence?: num
   return apply(out, clean, source);
 }
 
+/**
+ * Same as submitText, but when the parser does not understand and local AI is
+ * on, the local model gets one try (see assistant/assist.ts). Falls back to the
+ * parser's answer when the model is off, slow or proposes something invalid.
+ */
+export async function submitTextAssisted(text: string, source: CommandSource, confidence?: number): Promise<CommandResult | null | undefined> {
+  const clean = text.trim();
+  if (!clean) return null;
+  const turn = turns.begin();
+  const llm = llmProvider();
+  if (!llm) return submitText(clean, source, confidence);
+  const before = { data: state.data, ctx: state.ctx };
+  const history = state.exchanges.slice(-6).map((e) => ({ heard: e.heard, reply: e.result.message }));
+  const out = await assist(before, clean, { llm, source, confidence, history, signal: turn.signal, semantic: semanticIndex() });
+  // A newer turn started while the model was thinking. Nothing was applied
+  // (assist only proposes; apply() commits), so dropping this is safe.
+  // `undefined` tells the caller to say nothing: the newer turn owns the voice.
+  if (!turns.isCurrent(turn.id)) return undefined;
+  if (out.via === 'basic') setAiHealth('down');
+  else if (out.via === 'llm') setAiHealth('ok');
+  // The books changed while the model was thinking (a tap elsewhere): answer from the parser on the new state.
+  if (state.data !== before.data || state.ctx !== before.ctx) return submitText(clean, source, confidence);
+  return apply(out, clean, source);
+}
+
+export const localAiOn = () => getDevice().settings.ai.enabled;
+
 export function runCommand(intent: Intent, extra: Partial<VoiceCommand> = {}, heard = ''): CommandResult {
   const out = executeCommand({ data: state.data, ctx: state.ctx }, structured(intent, extra));
   return apply(out, heard, 'manual');
@@ -144,16 +213,57 @@ export function requestPayment(customerId: string, amountPaise: number) {
   runCommand('RECORD_PAYMENT', { customer: { name: c.name, customerId: c.id, score: 1 }, amountPaise });
 }
 
+/** Split payment from the bill screen: part paid now (cash or UPI), the rest on a customer's udhaar or by the other mode. */
+export function requestSplit(paidPaise: number, paidMethod: PaidMethod, restMethod: PaymentMethod, customerId: string | null) {
+  const c = customerId ? state.data.customers.find((x) => x.id === customerId) : undefined;
+  return runCommand('SAVE_SPLIT_BILL', {
+    amountPaise: paidPaise,
+    paidMethod,
+    restMethod,
+    ...(c ? { customer: { name: c.name, customerId: c.id, score: 1 } } : {}),
+  });
+}
+
+/** The udhaar went on the wrong customer's account: reverse it and post it to the right one. */
+export function moveBill(billId: string, customerId: string): boolean {
+  try {
+    const r = moveBillToCustomer(state.data, billId, customerId, Date.now());
+    set({ data: r.data });
+    const name = state.data.customers.find((c) => c.id === customerId)?.name ?? '';
+    toast(`Moved to ${name} as bill #${r.bill.number}. The old bill is kept as reversed.`, 'success');
+    return true;
+  } catch (e) {
+    if (e instanceof LedgerError) {
+      const msg: Record<string, string> = { SAME_CUSTOMER: 'That is already the customer on this bill.', NOT_CREDIT_BILL: 'Only an udhaar bill can be moved to another customer.', ALREADY_REVERSED: 'This bill was already reversed.' };
+      toast(msg[e.code] ?? 'Could not move this bill.', 'error');
+      return false;
+    }
+    throw e;
+  }
+}
+
+export function saveCustomerNote(customerId: string, note: string) {
+  set({ data: updateCustomerNote(state.data, customerId, note || null) });
+}
+
 export function saveCashBill() {
   return runCommand('SAVE_CASH_BILL');
 }
+
+export function saveUpiBill() {
+  return runCommand('SAVE_UPI_BILL');
+}
+
+export const openReceipt = (billId: string) => set({ receiptOpen: billId });
+export const closeReceipt = () => set({ receiptOpen: null });
 
 export function undoDraft() {
   return runCommand('UNDO');
 }
 
-export function reverseTransaction(type: 'bill' | 'payment', id: string) {
+export function reverseTransaction(type: 'bill' | 'payment', id: string, reason?: string) {
   const out = requestReversal({ data: state.data, ctx: state.ctx }, type, id);
+  if (reason && out.ctx.pending?.kind === 'confirm_reverse') out.ctx = { ...out.ctx, pending: { ...out.ctx.pending, reason } };
   apply(out, '', 'manual');
 }
 
@@ -201,19 +311,19 @@ export const clearDraft = () => runCommand('CLEAR_BILL');
 
 // ---------------------------------------------------------------- customers
 
-export function addCustomer(name: string, phoneInput: string): string | null {
+export function addCustomer(name: string, phoneInput: string, note?: string): string | null {
   const phone = phoneInput.trim() ? normalizePhone(phoneInput) : null;
   if (phoneInput.trim() && !phone) {
     toast('Enter a valid 10-digit Indian mobile number.', 'error');
     return null;
   }
   try {
-    const r = createCustomer(state.data, name, phone, Date.now());
+    const r = createCustomer(state.data, name, phone, Date.now(), note);
     set({ data: r.data });
     toast(`${r.customer.name} added.`, 'success');
     return r.customer.id;
   } catch (e) {
-    if (e instanceof LedgerError) toast(e.code === 'DUPLICATE_CUSTOMER' ? 'A customer with this name already exists.' : 'Enter a name of 2–40 letters.', 'error');
+    if (e instanceof LedgerError) toast(e.code === 'DUPLICATE_CUSTOMER' ? 'A customer with this name already exists. Add a surname or area to tell them apart.' : 'Enter a name of 2–40 letters.', 'error');
     return null;
   }
 }
@@ -237,6 +347,111 @@ export function openReminder(customerId: string) {
 
 export const closeReminder = () => set({ reminder: null });
 
+// ----------------------------------------------------------------- products
+
+function catalogMessage(e: unknown): string {
+  if (!(e instanceof CatalogError)) throw e;
+  switch (e.code) {
+    case 'INVALID_NAME':
+      return 'Enter a product name of 2–60 letters.';
+    case 'INVALID_RATE':
+      return 'Price must be zero or more (up to ₹1,00,000).';
+    case 'INVALID_UNIT':
+      return 'Choose a unit.';
+    case 'DUPLICATE_PRODUCT':
+      return `“${e.detail}” already uses that name. Use a different name.`;
+    default:
+      return 'That product was not found.';
+  }
+}
+
+/** Replace the shop's books with the result of a catalogue import (built from the current data). */
+export function setImportedData(data: AppData) {
+  set({ data });
+}
+
+/** Returns an error message, or null when saved. */
+export function saveNewProduct(input: ProductInput): string | null {
+  try {
+    const r = createProduct(state.data, input, Date.now());
+    set({ data: r.data });
+    toast(`${r.product.name} added.`, 'success');
+    return null;
+  } catch (e) {
+    return catalogMessage(e);
+  }
+}
+
+export function saveProduct(id: string, input: ProductInput): string | null {
+  try {
+    set({ data: updateProduct(state.data, id, input, Date.now()) });
+    toast('Product saved.', 'success');
+    return null;
+  } catch (e) {
+    return catalogMessage(e);
+  }
+}
+
+export function removeProduct(id: string): string | null {
+  try {
+    const name = state.data.products.find((p) => p.id === id)?.name ?? 'Product';
+    set({ data: archiveProduct(state.data, id, Date.now()) });
+    toast(`${name} removed from your products.`, 'success');
+    return null;
+  } catch (e) {
+    return catalogMessage(e);
+  }
+}
+
+// ------------------------------------------------------------ what it knows
+
+function learningMessage(e: unknown): string {
+  if (!(e instanceof LearningError)) throw e;
+  switch (e.code) {
+    case 'INVALID_PHRASE':
+      return 'Enter 2–40 letters.';
+    case 'INVALID_UNIT':
+      return 'Choose a unit.';
+    case 'TAKEN':
+      return `“${e.detail}” already answers to that name. Use different words.`;
+    default:
+      return 'That was not found.';
+  }
+}
+
+/** Teach a name, nickname or unit by hand (Settings). Returns an error message, or null when saved. */
+export function teach(req: LearnRequest): string | null {
+  try {
+    const r = learn(state.data, req, Date.now(), 'manual');
+    if (r.known) return 'The assistant already knows that.';
+    set({ data: r.data });
+    toast('Saved. The assistant will use it from now on.', 'success');
+    return null;
+  } catch (e) {
+    return learningMessage(e);
+  }
+}
+
+export function editLearnedItem(id: string, patch: { phrase?: string; unit?: Unit }): string | null {
+  try {
+    set({ data: editLearned(state.data, id, patch, Date.now()) });
+    toast('Saved.', 'success');
+    return null;
+  } catch (e) {
+    return learningMessage(e);
+  }
+}
+
+export function forgetLearnedItem(id: string): string | null {
+  try {
+    set({ data: forgetLearned(state.data, id, Date.now()) });
+    toast('Forgotten. It will not be matched again.', 'success');
+    return null;
+  } catch (e) {
+    return learningMessage(e);
+  }
+}
+
 // ------------------------------------------------------------------ settings
 
 export function updateSettings(patch: Partial<ShopSettings>) {
@@ -251,20 +466,63 @@ export function finishOnboarding(patch: Partial<ShopSettings>) {
   updateSettings({ ...patch, onboarded: true });
 }
 
-/** Wipe everything and return to the seeded demo shop. */
+/** Replace this shop's books with a backup file's (Settings → Restore). The shop name and language here are kept. */
+export function restoreBackup(data: AppData) {
+  const keep = state.data.settings;
+  set({
+    data: { ...data, settings: { ...data.settings, shopName: keep.shopName, lang: keep.lang, onboarded: true, demoMode: keep.demoMode } },
+    ctx: emptyContext(),
+    exchanges: [],
+    highlight: [],
+    reminder: null,
+    lastReceipt: null,
+    receiptOpen: null,
+  });
+  toast(`Backup restored: ${data.bills.length} bills, ${data.customers.length} customers.`, 'success');
+}
+
+/** Empty the demo shop: no bills, payments, customers or products. Try Demo on the landing page sets it up again. */
 export function resetDemoData() {
+  // Only the demo shop can be reset; a real shop's books are never wiped from here.
+  if (state.scope !== 'demo') return;
   const keep = state.data.settings;
   clearData();
-  const fresh = createSeedData(Date.now());
+  const empty = createEmptyData(Date.now(), keep);
   set({
-    data: { ...fresh, settings: { ...fresh.settings, lang: keep.lang, speak: keep.speak, onboarded: true, demoMode: keep.demoMode, shopName: keep.shopName } },
+    data: { ...empty, settings: { ...keep, onboarded: true, demoMode: true } },
+    ctx: emptyContext(),
+    exchanges: [],
+    highlight: [],
+    reminder: null,
+    demoProgress: [],
+    lastReceipt: null,
+    receiptOpen: null,
+  });
+  toast('Demo shop emptied. Try Demo on the welcome page sets it up again.', 'success');
+}
+
+/**
+ * Try Demo, shop step: open the demo shop with the (prefilled) profile and empty books.
+ * Products and regular customers are added on the next step, like a real shop's catalogue.
+ */
+export function startDemoShop(settings: ShopSettings) {
+  clearData(); // the demo key
+  const empty = createEmptyData(Date.now(), settings);
+  switchScope('demo', { ...empty, settings: { ...settings, onboarded: true, demoMode: true } });
+}
+
+/** Try Demo, last step: the sample catalogue and regular customers (with their old udhaar). No bills yet. */
+export function fillDemoShop() {
+  if (state.scope !== 'demo') return;
+  const seed = createSeedData(Date.now());
+  set({
+    data: { ...state.data, products: seed.products, customers: seed.customers, ledger: seed.ledger },
     ctx: emptyContext(),
     exchanges: [],
     highlight: [],
     reminder: null,
     demoProgress: [],
   });
-  toast('Demo data restored.', 'success');
 }
 
 // ----------------------------------------------------------------- assistant

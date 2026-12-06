@@ -23,6 +23,8 @@ export default defineConfig({
         command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !process.env.CI,
+        // Build without cloud settings: the app must work fully with no keys.
+        env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
         timeout: 180_000,
       },
 });

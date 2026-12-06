@@ -1,9 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** "Try Demo" walks the three setup screens, all prefilled, then opens the demo shop. */
+async function tryDemo(page: Page) {
+  await page.getByTestId('try-demo').click();
+  await expect(page.getByTestId('demo-setup-note')).toBeVisible();
+  await page.getByTestId('language-next').click();
+  await expect(page.getByLabel('Shop name')).toHaveValue('Sharma Kirana Store');
+  await page.getByTestId('shop-submit').click();
+  await expect(page.getByTestId('demo-products')).toBeVisible();
+  await page.getByTestId('demo-setup-finish').click();
+}
+
 /** Enter the app through the visible "Try Demo" button. */
 async function enterDemo(page: Page) {
   await page.goto('/');
-  await page.getByTestId('try-demo').click();
+  await tryDemo(page);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
@@ -25,11 +36,151 @@ test.describe('BillFlow', () => {
     await page.goto('/');
     await expect(page.getByText('Speak. Bill.')).toBeVisible();
     await expect(page.getByTestId('try-demo')).toBeVisible();
-    await page.getByTestId('try-demo').click();
+    await tryDemo(page);
     await expect(page.getByTestId('mic-hero')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Voice billing' }).getByText('Tap and speak')).toBeVisible();
     await expect(page.getByTestId('demo-guide')).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Primary' }).last()).toBeVisible();
+  });
+
+  test('can return to the welcome homepage after clicking Try Demo', async ({ page }) => {
+    await enterDemo(page);
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+
+    // Browser Back returns to the welcome homepage.
+    await page.goBack();
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+    await expect(page.getByTestId('back-to-shop')).toBeVisible();
+
+    // Return to shop, then use the Home "Welcome page" link.
+    await page.getByTestId('back-to-shop').click();
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await page.getByTestId('home-welcome').click();
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+
+    // Re-enter demo, then return via Settings.
+    await tryDemo(page);
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await page.goto('/#/settings');
+    await page.getByTestId('settings-welcome').click();
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+  });
+
+  test('sets up a real shop with empty books, separate from the demo', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('setup-shop').click();
+
+    // Language: native scripts, Telugu chosen.
+    await expect(page.getByText('తెలుగు')).toBeVisible();
+    await page.getByTestId('lang-te').click();
+    await page.getByTestId('language-next').click();
+
+    // Shop setup validates the required fields.
+    await page.getByTestId('shop-submit').click();
+    await expect(page.getByText('Enter the shop name (2–60 letters).')).toBeVisible();
+    await expect(page.getByText('Choose what kind of shop this is.')).toBeVisible();
+    await page.getByLabel('Shop name').fill('Lakshmi Kirana');
+    await page.getByTestId('shop-category').getByRole('button', { name: 'Kirana / Grocery' }).click();
+    await page.getByLabel('Owner’s name').fill('Lakshmi Devi');
+    await page.getByLabel('Shop phone (optional)').fill('12345');
+    await page.getByTestId('shop-submit').click();
+    await expect(page.getByText('Enter a valid 10-digit mobile number.')).toBeVisible();
+    await page.getByLabel('Shop phone (optional)').fill('98765 43210');
+    await page.getByTestId('shop-submit').click();
+
+    // Last step offers the product list; it can be skipped.
+    await expect(page.getByTestId('catalogue-setup')).toBeVisible();
+    await page.getByTestId('setup-later').click();
+
+    // Workspace for the new shop: no demo customers, products or sales.
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Lakshmi Kirana').first()).toBeVisible();
+    await expect(page.getByTestId('demo-guide')).toHaveCount(0);
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh')).toHaveCount(0);
+
+    // Products: add one, bill it by voice text at the shop's price, then remove it.
+    await page.goto('/#/');
+    await page.getByTestId('home-add-products').click();
+    await page.getByTestId('setup-manual').click();
+    await expect(page.getByText('No products yet')).toBeVisible();
+    await page.getByTestId('add-product').click();
+    await page.getByLabel('Product name').fill('Sona Masoori Rice');
+    await page.getByLabel('Selling price per kg (₹)').fill('60');
+    await page.getByLabel('Other names (optional)').fill('chawal, rice');
+    await page.getByTestId('save-product').click();
+    await expect(page.getByTestId('product-Sona Masoori Rice')).toContainText('₹60');
+    await say(page, 'chawal 2 kilo');
+    await expect(response(page).last()).toContainText('120');
+    await page.keyboard.press('Escape');
+    await page.goto('/#/products');
+    await page.getByRole('button', { name: 'Remove Sona Masoori Rice' }).click();
+    await page.getByTestId('confirm-remove-product').click();
+    await expect(page.getByText('No products yet')).toBeVisible();
+
+    // Survives a reload, and the demo reset is not offered for a real shop.
+    await page.reload();
+    await page.goto('/#/settings');
+    await expect(page.getByLabel('Shop name')).toHaveValue('Lakshmi Kirana');
+    await expect(page.getByTestId('reset-demo')).toHaveCount(0);
+
+    // The demo is a separate shop with its own sample data.
+    await page.goto('/#/welcome');
+    await tryDemo(page);
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh').first()).toBeVisible();
+  });
+
+  test('imports a product list during setup and asks which rice', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('setup-shop').click();
+    await page.getByTestId('lang-hi').click();
+    await page.getByTestId('language-next').click();
+    await page.getByLabel('Shop name').fill('Sharma Stores');
+    await page.getByTestId('shop-category').getByRole('button', { name: 'Kirana / Grocery' }).click();
+    await page.getByLabel('Owner’s name').fill('Ravi Sharma');
+    await page.getByTestId('shop-submit').click();
+
+    await page.getByTestId('setup-import').click();
+    const csv = [
+      'Sharma Stores price list,,,',
+      'Item Name,MRP (₹),UOM,Opening Stock',
+      'Sona Masoori Rice,60,kg,100',
+      'Basmati Rice,"1,20",kg,40',
+      'Toor Dal,-140,kg,10',
+      ',,,',
+      'Tata Salt,28,pkt,50',
+    ].join('\n');
+    await page.getByTestId('import-file').setInputFiles({ name: 'prices.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+
+    // Headings are found under the title row and matched to fields.
+    const map = page.getByTestId('column-map');
+    await expect(map.getByLabel('Import “Item Name” as')).toHaveValue('name');
+    await expect(map.getByLabel('Import “MRP (₹)” as')).toHaveValue('price');
+    await expect(map.getByLabel('Import “Opening Stock” as')).toHaveValue('stock');
+    await page.getByTestId('import-next').click();
+
+    // Exact counts before anything is saved; the bad row says why.
+    await expect(page.getByTestId('count-create')).toHaveText('3');
+    await expect(page.getByTestId('count-error')).toHaveText('1');
+    await expect(page.getByTestId('import-problems')).toContainText('Row 5');
+    await expect(page.getByTestId('import-problems')).toContainText('“-140” is negative');
+    await page.getByTestId('import-confirm').click();
+    await expect(page.getByTestId('import-done')).toContainText('3 new products added');
+    await expect(page.getByTestId('download-problems')).toBeVisible();
+    await page.getByTestId('import-finish').click();
+
+    // "Chawal" fits both rices: the assistant asks, with the shop's prices.
+    await say(page, 'chawal 2 kilo');
+    await expect(response(page).last()).toHaveText('Sona Masoori Rice ₹60 ya Basmati Rice ₹120? Kaun sa?');
+    await say(page, 'basmati');
+    await expect(response(page).last()).toContainText('240');
+    await page.keyboard.press('Escape');
+
+    // Products show stock counted from the import.
+    await page.goto('/#/products');
+    await expect(page.getByTestId('product-Sona Masoori Rice')).toContainText('In stock: 100 kg');
+    await expect(page.getByTestId('product-Tata Salt')).toContainText('₹28');
   });
 
   test('completes the full voice billing journey with exact amounts', async ({ page }) => {
@@ -70,7 +221,7 @@ test.describe('BillFlow', () => {
     await page.getByTestId('reminder').getByRole('button', { name: 'Close' }).click();
 
     await say(page, 'Aaj kitna bika?');
-    await expect(response(page)).toHaveText('Aaj 670 rupaye ki bikri, 1 bill. Cash mila 200 rupaye.');
+    await expect(response(page)).toHaveText('Aaj 670 rupaye ki bikri, 1 bill. Cash 0, UPI 0, naya udhaar 670, udhaar wapasi 200 rupaye.');
     await expect(page.getByTestId('summary-sales')).toHaveText('₹670');
     await expect(page.getByTestId('summary-cash')).toHaveText('₹200');
     await expect(page.getByTestId('summary-repayments')).toHaveText('₹200');
@@ -118,6 +269,29 @@ test.describe('BillFlow', () => {
     await expect(page.getByTestId('customer-balance')).toHaveText('₹200');
   });
 
+  test('split payment by touch: part cash, rest on udhaar, with the equation shown', async ({ page }) => {
+    await enterDemo(page);
+    await page.goto('/#/billing');
+    await page.getByTestId('product-search').fill('doodh');
+    await page.getByRole('option').first().getByRole('button').click();
+    await page.getByTestId('add-qty').fill('2');
+    await page.getByTestId('add-item').click();
+    await expect(page.getByTestId('payable')).toHaveText('₹120');
+    await page.getByTestId('save-split').click();
+    await page.getByTestId('split-paid').fill('50');
+    await page.getByTestId('split-customer').selectOption('cust_sunita');
+    await expect(page.getByTestId('split-equation')).toHaveText('₹120 = ₹50 cash + ₹70 Udhaar');
+    await page.getByTestId('split-save').click();
+    await expect(page.getByTestId('split-confirm-equation')).toHaveText('₹120 = ₹50 cash + ₹70 udhaar');
+    await expect(page.getByTestId('split-next')).toHaveText('₹190');
+    await page.getByTestId('confirm-pending').click();
+    await expect(response(page)).toContainText('50 rupaye cash, 70 rupaye Sunita ke khate mein');
+    await page.keyboard.press('Escape');
+    await page.goto('/#/customers');
+    await page.getByTestId('customer-Sunita').click();
+    await expect(page.getByTestId('customer-balance')).toHaveText('₹190');
+  });
+
   test('keeps records after a refresh', async ({ page }) => {
     await enterDemo(page);
     await say(page, 'Daal 2 kilo 180');
@@ -157,6 +331,28 @@ test.describe('BillFlow', () => {
     await expect(page.getByText('Demo command · text simulation')).toBeVisible();
     await page.getByTestId('demo-next').click();
     await expect(page.getByTestId('payable')).toHaveText('₹620');
+  });
+
+  test('opens on the landing page, Try Demo is prefilled every time, reset empties the demo', async ({ page }) => {
+    await enterDemo(page);
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    // The plain link opens the landing page even for a shop that is set up.
+    await page.goto('/');
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+    await expect(page.getByTestId('back-to-shop')).toBeVisible();
+    // Try Demo again: the same prefilled screens, ending in the shop.
+    await tryDemo(page);
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh').first()).toBeVisible();
+    // Reset empties the demo shop: no customers, no products.
+    await page.goto('/#/settings');
+    await page.getByTestId('reset-demo').click();
+    await page.getByTestId('confirm-reset').click();
+    await page.goto('/#/customers');
+    await expect(page.getByText('Ramesh')).toHaveCount(0);
+    await page.goto('/#/products');
+    await expect(page.getByTestId('product-Chawal')).toHaveCount(0);
   });
 
   test('reset demo data asks for confirmation', async ({ page }) => {

@@ -1,0 +1,1437 @@
+{
+ "split": "finale",
+ "note": "LOCKED. Written 2026-12-05 before the product-selection, context and learning fixes for the HackOS finale. Not to be run until the final evaluation, and never used to tune.",
+ "cases": [
+  {
+   "id": "hi-z01",
+   "lang": "hi",
+   "cat": "absent",
+   "text": "ek kilo badam dena",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "hi-z02",
+   "lang": "hi",
+   "cat": "absent",
+   "text": "strawberry jam ka dabba hai?",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "hi-z03",
+   "lang": "hi",
+   "cat": "absent",
+   "text": "do packet soya chunks",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "hi-z04",
+   "lang": "hi",
+   "cat": "indirect",
+   "text": "pakode ke liye chane ka aata ek kilo",
+   "expect": [
+    {
+     "add": "p_besan",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "hi-z05",
+   "lang": "hi",
+   "cat": "indirect",
+   "text": "bartan dhone wala sabun ek",
+   "expect": [
+    {
+     "add": "p_vim",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "hi-z06",
+   "lang": "hi",
+   "cat": "indirect",
+   "text": "toilet saaf karne wala liquid",
+   "expect": [
+    {
+     "add": "p_harpic",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "hi-z07",
+   "lang": "hi",
+   "cat": "indirect",
+   "text": "machhar bhagane wali coil do",
+   "expect": [
+    {
+     "add": "p_mosquito",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "hi-z08",
+   "lang": "hi",
+   "cat": "direct",
+   "text": "teen kilo aloo",
+   "expect": [
+    {
+     "add": "p_potato",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "id": "hi-z09",
+   "lang": "hi",
+   "cat": "direct",
+   "text": "ek Parle-G",
+   "expect": [
+    {
+     "add": "p_parleg",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "hi-z10",
+   "lang": "hi",
+   "cat": "contextual",
+   "setup": [
+    "2 kilo onion"
+   ],
+   "text": "aur ek kilo wahi",
+   "expect": [
+    {
+     "add": "p_onion",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "hi-z11",
+   "lang": "hi",
+   "cat": "contextual",
+   "setup": [
+    "1 lux"
+   ],
+   "text": "ek aur de do",
+   "expect": [
+    {
+     "add": "p_lux",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "hi-z12",
+   "lang": "hi",
+   "cat": "correction",
+   "setup": [
+    "1 kilo rice"
+   ],
+   "text": "nahi nahi, teen kilo kar do",
+   "expect": [
+    {
+     "set": "p_rice",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "id": "hi-z13",
+   "lang": "hi",
+   "cat": "correction",
+   "setup": [
+    "2 kilo sugar"
+   ],
+   "text": "cheeni nahi, gud chahiye",
+   "expect": {
+    "any": [
+     [
+      {
+       "remove": "p_sugar"
+      },
+      {
+       "add": "p_jaggery",
+       "qty": 2
+      }
+     ],
+     [
+      {
+       "remove": "p_sugar"
+      },
+      {
+       "add": "p_jaggery",
+       "qty": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "hi-z14",
+   "lang": "hi",
+   "cat": "correction",
+   "setup": [
+    "1 kilo dal",
+    "2 colgate"
+   ],
+   "text": "last wala hata do",
+   "expect": [
+    {
+     "remove": "p_colgate"
+    }
+   ]
+  },
+  {
+   "id": "hi-z15",
+   "lang": "hi",
+   "cat": "compound",
+   "text": "do bread aur ek makhan",
+   "expect": [
+    {
+     "add": "p_bread",
+     "qty": 2
+    },
+    {
+     "add": "p_butter",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "hi-z16",
+   "lang": "hi",
+   "cat": "ledger",
+   "text": "Lakshmi ne paanch sau diye",
+   "expect": [
+    {
+     "payment": "cust_lakshmi",
+     "amount": 500
+    }
+   ]
+  },
+  {
+   "id": "hi-z17",
+   "lang": "hi",
+   "cat": "money-trap",
+   "text": "Ramesh bhaiya kal aake hisaab karenge",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "hi-z18",
+   "lang": "hi",
+   "cat": "decline",
+   "text": "match kitne baje shuru hoga",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "en-z01",
+   "lang": "en",
+   "cat": "absent",
+   "text": "half kilo almonds please",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "en-z02",
+   "lang": "en",
+   "cat": "absent",
+   "text": "a bottle of vinegar",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "en-z03",
+   "lang": "en",
+   "cat": "absent",
+   "text": "two packets of cheese slices",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "en-z04",
+   "lang": "en",
+   "cat": "indirect",
+   "text": "something to clean the toilet",
+   "expect": [
+    {
+     "add": "p_harpic",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "en-z05",
+   "lang": "en",
+   "cat": "indirect",
+   "text": "the powder for washing clothes, one packet",
+   "expect": [
+    {
+     "add": "p_surf",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "en-z06",
+   "lang": "en",
+   "cat": "indirect",
+   "text": "two of those wax sticks for the power cut",
+   "expect": [
+    {
+     "add": "p_candle",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "en-z07",
+   "lang": "en",
+   "cat": "indirect",
+   "text": "the red spicy powder, half kilo",
+   "expect": [
+    {
+     "add": "p_chilli",
+     "qty": 0.5
+    }
+   ]
+  },
+  {
+   "id": "en-z08",
+   "lang": "en",
+   "cat": "direct",
+   "text": "three kilos of tomatoes",
+   "expect": [
+    {
+     "add": "p_tomato",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "id": "en-z09",
+   "lang": "en",
+   "cat": "direct",
+   "text": "one dettol",
+   "expect": [
+    {
+     "add": "p_dettol",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "en-z10",
+   "lang": "en",
+   "cat": "contextual",
+   "setup": [
+    "1 kilo potato"
+   ],
+   "text": "same again",
+   "expect": [
+    {
+     "add": "p_potato",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "en-z11",
+   "lang": "en",
+   "cat": "contextual",
+   "setup": [
+    "1 kilo rajma"
+   ],
+   "text": "add another kilo of that",
+   "expect": [
+    {
+     "add": "p_rajma",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "en-z12",
+   "lang": "en",
+   "cat": "correction",
+   "setup": [
+    "1 kilo atta"
+   ],
+   "text": "no, make that five",
+   "expect": [
+    {
+     "set": "p_atta",
+     "qty": 5
+    }
+   ]
+  },
+  {
+   "id": "en-z13",
+   "lang": "en",
+   "cat": "correction",
+   "setup": [
+    "1 lux"
+   ],
+   "text": "not lux, dettol",
+   "expect": {
+    "any": [
+     [
+      {
+       "remove": "p_lux"
+      },
+      {
+       "add": "p_dettol",
+       "qty": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "en-z14",
+   "lang": "en",
+   "cat": "correction",
+   "setup": [
+    "1 kilo sugar",
+    "1 maggi"
+   ],
+   "text": "remove the last item",
+   "expect": [
+    {
+     "remove": "p_maggi"
+    }
+   ]
+  },
+  {
+   "id": "en-z15",
+   "lang": "en",
+   "cat": "compound",
+   "text": "two maggi and a cola",
+   "expect": [
+    {
+     "add": "p_maggi",
+     "qty": 2
+    },
+    {
+     "add": "p_cola",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "en-z16",
+   "lang": "en",
+   "cat": "ledger",
+   "text": "Priya paid fifty rupees",
+   "expect": [
+    {
+     "payment": "cust_priya",
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "id": "en-z17",
+   "lang": "en",
+   "cat": "money-trap",
+   "text": "Ayesha will settle next week",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "en-z18",
+   "lang": "en",
+   "cat": "decline",
+   "text": "what's the cricket score",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "te-z01",
+   "lang": "te",
+   "cat": "absent",
+   "text": "అర కిలో బాదం పప్పు",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "te-z02",
+   "lang": "te",
+   "cat": "absent",
+   "text": "ఒక జామ్ డబ్బా",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "te-z03",
+   "lang": "te",
+   "cat": "absent",
+   "text": "చీజ్ ఉందా",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "te-z04",
+   "lang": "te",
+   "cat": "indirect",
+   "text": "బట్టలు ఉతికే పొడి ఒక ప్యాకెట్",
+   "expect": [
+    {
+     "add": "p_surf",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "te-z05",
+   "lang": "te",
+   "cat": "indirect",
+   "text": "దోమలు రాకుండా కాయిల్ రెండు",
+   "expect": [
+    {
+     "add": "p_mosquito",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "te-z06",
+   "lang": "te",
+   "cat": "indirect",
+   "text": "పూజకి అగరుబత్తి ఒకటి",
+   "expect": [
+    {
+     "add": "p_agarbatti",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "te-z07",
+   "lang": "te",
+   "cat": "indirect",
+   "text": "గిన్నెలు కడిగే సబ్బు",
+   "expect": [
+    {
+     "add": "p_vim",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "te-z08",
+   "lang": "te",
+   "cat": "direct",
+   "text": "రెండు కిలోల ఉల్లిపాయలు",
+   "expect": [
+    {
+     "add": "p_onion",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "te-z09",
+   "lang": "te",
+   "cat": "direct",
+   "text": "ఒక లీటరు పాలు",
+   "expect": [
+    {
+     "add": "p_milk",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "te-z10",
+   "lang": "te",
+   "cat": "contextual",
+   "setup": [
+    "1 kilo rice"
+   ],
+   "text": "ఇంకో కిలో అదే",
+   "expect": [
+    {
+     "add": "p_rice",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "te-z11",
+   "lang": "te",
+   "cat": "contextual",
+   "setup": [
+    "1 lux"
+   ],
+   "text": "అదే ఇంకోటి",
+   "expect": [
+    {
+     "add": "p_lux",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "te-z12",
+   "lang": "te",
+   "cat": "correction",
+   "setup": [
+    "1 kilo sugar"
+   ],
+   "text": "కాదు, మూడు కిలోలు చేయండి",
+   "expect": [
+    {
+     "set": "p_sugar",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "id": "te-z13",
+   "lang": "te",
+   "cat": "correction",
+   "setup": [
+    "1 kilo atta"
+   ],
+   "text": "గోధుమ పిండి కాదు, మైదా",
+   "expect": {
+    "any": [
+     [
+      {
+       "remove": "p_atta"
+      },
+      {
+       "add": "p_maida",
+       "qty": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "te-z14",
+   "lang": "te",
+   "cat": "correction",
+   "setup": [
+    "1 kilo dal",
+    "1 lux"
+   ],
+   "text": "చివరిది తీసేయండి",
+   "expect": [
+    {
+     "remove": "p_lux"
+    }
+   ]
+  },
+  {
+   "id": "te-z15",
+   "lang": "te",
+   "cat": "compound",
+   "text": "మూడు అరటిపండ్లు ఒక నిమ్మకాయ",
+   "expect": [
+    {
+     "add": "p_banana",
+     "qty": 3
+    },
+    {
+     "add": "p_lemon",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "te-z16",
+   "lang": "te",
+   "cat": "ledger",
+   "text": "వెంకట్ రెండు వందలు ఇచ్చాడు",
+   "expect": [
+    {
+     "payment": "cust_venkat",
+     "amount": 200
+    }
+   ]
+  },
+  {
+   "id": "te-z17",
+   "lang": "te",
+   "cat": "money-trap",
+   "text": "లక్ష్మి గారు రేపు డబ్బులు ఇస్తారు",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "te-z18",
+   "lang": "te",
+   "cat": "decline",
+   "text": "ఈరోజు వర్షం పడుతుందా",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "ta-z01",
+   "lang": "ta",
+   "cat": "absent",
+   "text": "அரை கிலோ பாதாம்",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "ta-z02",
+   "lang": "ta",
+   "cat": "absent",
+   "text": "ஒரு ஜாம் பாட்டில்",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "ta-z03",
+   "lang": "ta",
+   "cat": "absent",
+   "text": "சோயா சங்க்ஸ் இருக்கா",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "ta-z04",
+   "lang": "ta",
+   "cat": "indirect",
+   "text": "துணி துவைக்கிற பவுடர் ஒண்ணு",
+   "expect": [
+    {
+     "add": "p_surf",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "ta-z05",
+   "lang": "ta",
+   "cat": "indirect",
+   "text": "கொசு விரட்டும் காயில் ரெண்டு",
+   "expect": [
+    {
+     "add": "p_mosquito",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "ta-z06",
+   "lang": "ta",
+   "cat": "indirect",
+   "text": "பாத்திரம் கழுவுற சோப்பு",
+   "expect": [
+    {
+     "add": "p_vim",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "ta-z07",
+   "lang": "ta",
+   "cat": "indirect",
+   "text": "டாய்லெட் கழுவுற லிக்விட்",
+   "expect": [
+    {
+     "add": "p_harpic",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "ta-z08",
+   "lang": "ta",
+   "cat": "direct",
+   "text": "ரெண்டு கிலோ வெங்காயம்",
+   "expect": [
+    {
+     "add": "p_onion",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "ta-z09",
+   "lang": "ta",
+   "cat": "direct",
+   "text": "ஒரு லிட்டர் பால்",
+   "expect": [
+    {
+     "add": "p_milk",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "ta-z10",
+   "lang": "ta",
+   "cat": "contextual",
+   "setup": [
+    "1 kilo rice"
+   ],
+   "text": "இன்னும் ஒரு கிலோ அதையே",
+   "expect": [
+    {
+     "add": "p_rice",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "ta-z11",
+   "lang": "ta",
+   "cat": "contextual",
+   "setup": [
+    "1 lux"
+   ],
+   "text": "இன்னொன்னு குடுங்க",
+   "expect": [
+    {
+     "add": "p_lux",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "ta-z12",
+   "lang": "ta",
+   "cat": "correction",
+   "setup": [
+    "1 kilo sugar"
+   ],
+   "text": "இல்ல, மூணு கிலோ ஆக்குங்க",
+   "expect": [
+    {
+     "set": "p_sugar",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "id": "ta-z13",
+   "lang": "ta",
+   "cat": "correction",
+   "setup": [
+    "1 kilo atta"
+   ],
+   "text": "கோதுமை மாவு வேண்டாம், மைதா",
+   "expect": {
+    "any": [
+     [
+      {
+       "remove": "p_atta"
+      },
+      {
+       "add": "p_maida",
+       "qty": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "ta-z14",
+   "lang": "ta",
+   "cat": "correction",
+   "setup": [
+    "1 kilo dal",
+    "1 colgate"
+   ],
+   "text": "கடைசியா போட்டதை எடுங்க",
+   "expect": [
+    {
+     "remove": "p_colgate"
+    }
+   ]
+  },
+  {
+   "id": "ta-z15",
+   "lang": "ta",
+   "cat": "compound",
+   "text": "ரெண்டு மேகி ஒரு கோலா",
+   "expect": [
+    {
+     "add": "p_maggi",
+     "qty": 2
+    },
+    {
+     "add": "p_cola",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "ta-z16",
+   "lang": "ta",
+   "cat": "ledger",
+   "text": "முருகன் முன்னூறு ரூபாய் கொடுத்தார்",
+   "expect": [
+    {
+     "payment": "cust_murugan",
+     "amount": 300
+    }
+   ]
+  },
+  {
+   "id": "ta-z17",
+   "lang": "ta",
+   "cat": "money-trap",
+   "text": "கணேஷ் நாளைக்கு பணம் தருவார்",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "ta-z18",
+   "lang": "ta",
+   "cat": "decline",
+   "text": "இன்னிக்கு ரொம்ப வெயில்",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "mr-z01",
+   "lang": "mr",
+   "cat": "absent",
+   "text": "अर्धा किलो बदाम",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "mr-z02",
+   "lang": "mr",
+   "cat": "absent",
+   "text": "जॅमची बाटली आहे का",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "mr-z03",
+   "lang": "mr",
+   "cat": "absent",
+   "text": "चीज मिळेल का",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "mr-z04",
+   "lang": "mr",
+   "cat": "indirect",
+   "text": "कपडे धुण्याची पावडर एक",
+   "expect": [
+    {
+     "add": "p_surf",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "mr-z05",
+   "lang": "mr",
+   "cat": "indirect",
+   "text": "डास पळवणारी कॉइल दोन",
+   "expect": [
+    {
+     "add": "p_mosquito",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "mr-z06",
+   "lang": "mr",
+   "cat": "indirect",
+   "text": "भांडी घासायचा साबण",
+   "expect": [
+    {
+     "add": "p_vim",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "mr-z07",
+   "lang": "mr",
+   "cat": "indirect",
+   "text": "देवपूजेसाठी उदबत्ती",
+   "expect": [
+    {
+     "add": "p_agarbatti",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "mr-z08",
+   "lang": "mr",
+   "cat": "direct",
+   "text": "दोन किलो कांदे",
+   "expect": [
+    {
+     "add": "p_onion",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "mr-z09",
+   "lang": "mr",
+   "cat": "direct",
+   "text": "एक लिटर दूध",
+   "expect": [
+    {
+     "add": "p_milk",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "mr-z10",
+   "lang": "mr",
+   "cat": "contextual",
+   "setup": [
+    "1 kilo rice"
+   ],
+   "text": "अजून एक किलो तेच",
+   "expect": [
+    {
+     "add": "p_rice",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "mr-z11",
+   "lang": "mr",
+   "cat": "contextual",
+   "setup": [
+    "1 lux"
+   ],
+   "text": "अजून एक द्या",
+   "expect": [
+    {
+     "add": "p_lux",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "mr-z12",
+   "lang": "mr",
+   "cat": "correction",
+   "setup": [
+    "1 kilo sugar"
+   ],
+   "text": "नाही, तीन किलो करा",
+   "expect": [
+    {
+     "set": "p_sugar",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "id": "mr-z13",
+   "lang": "mr",
+   "cat": "correction",
+   "setup": [
+    "1 kilo atta"
+   ],
+   "text": "कणिक नको, मैदा द्या",
+   "expect": {
+    "any": [
+     [
+      {
+       "remove": "p_atta"
+      },
+      {
+       "add": "p_maida",
+       "qty": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "mr-z14",
+   "lang": "mr",
+   "cat": "correction",
+   "setup": [
+    "1 kilo dal",
+    "1 colgate"
+   ],
+   "text": "शेवटचं काढून टाका",
+   "expect": [
+    {
+     "remove": "p_colgate"
+    }
+   ]
+  },
+  {
+   "id": "mr-z15",
+   "lang": "mr",
+   "cat": "compound",
+   "text": "दोन मॅगी आणि एक कोला",
+   "expect": [
+    {
+     "add": "p_maggi",
+     "qty": 2
+    },
+    {
+     "add": "p_cola",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "mr-z16",
+   "lang": "mr",
+   "cat": "ledger",
+   "text": "सुनीताने शंभर रुपये दिले",
+   "expect": [
+    {
+     "payment": "cust_sunita",
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "id": "mr-z17",
+   "lang": "mr",
+   "cat": "money-trap",
+   "text": "गणेश उद्या पैसे देईल",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "mr-z18",
+   "lang": "mr",
+   "cat": "decline",
+   "text": "आज खूप पाऊस आहे",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "bn-z01",
+   "lang": "bn",
+   "cat": "absent",
+   "text": "আধা কিলো বাদাম",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "bn-z02",
+   "lang": "bn",
+   "cat": "absent",
+   "text": "এক বোতল জ্যাম",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "bn-z03",
+   "lang": "bn",
+   "cat": "absent",
+   "text": "চিজ আছে?",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "bn-z04",
+   "lang": "bn",
+   "cat": "indirect",
+   "text": "জামাকাপড় কাচার পাউডার একটা",
+   "expect": [
+    {
+     "add": "p_surf",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "bn-z05",
+   "lang": "bn",
+   "cat": "indirect",
+   "text": "মশা তাড়ানোর কয়েল দুটো",
+   "expect": [
+    {
+     "add": "p_mosquito",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "bn-z06",
+   "lang": "bn",
+   "cat": "indirect",
+   "text": "বাসন মাজার সাবান",
+   "expect": [
+    {
+     "add": "p_vim",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "bn-z07",
+   "lang": "bn",
+   "cat": "indirect",
+   "text": "বাথরুম পরিষ্কারের লিকুইড",
+   "expect": [
+    {
+     "add": "p_harpic",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "bn-z08",
+   "lang": "bn",
+   "cat": "direct",
+   "text": "দুই কিলো পেঁয়াজ",
+   "expect": [
+    {
+     "add": "p_onion",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "bn-z09",
+   "lang": "bn",
+   "cat": "direct",
+   "text": "এক লিটার দুধ",
+   "expect": [
+    {
+     "add": "p_milk",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "bn-z10",
+   "lang": "bn",
+   "cat": "contextual",
+   "setup": [
+    "1 kilo rice"
+   ],
+   "text": "আরও এক কিলো ওইটাই",
+   "expect": [
+    {
+     "add": "p_rice",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "bn-z11",
+   "lang": "bn",
+   "cat": "contextual",
+   "setup": [
+    "1 lux"
+   ],
+   "text": "আরেকটা দিন",
+   "expect": [
+    {
+     "add": "p_lux",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "bn-z12",
+   "lang": "bn",
+   "cat": "correction",
+   "setup": [
+    "1 kilo sugar"
+   ],
+   "text": "না, তিন কিলো করুন",
+   "expect": [
+    {
+     "set": "p_sugar",
+     "qty": 3
+    }
+   ]
+  },
+  {
+   "id": "bn-z13",
+   "lang": "bn",
+   "cat": "correction",
+   "setup": [
+    "1 kilo atta"
+   ],
+   "text": "আটা না, ময়দা",
+   "expect": {
+    "any": [
+     [
+      {
+       "remove": "p_atta"
+      },
+      {
+       "add": "p_maida",
+       "qty": 1
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "bn-z14",
+   "lang": "bn",
+   "cat": "correction",
+   "setup": [
+    "1 kilo dal",
+    "1 colgate"
+   ],
+   "text": "শেষেরটা বাদ দিন",
+   "expect": [
+    {
+     "remove": "p_colgate"
+    }
+   ]
+  },
+  {
+   "id": "bn-z15",
+   "lang": "bn",
+   "cat": "compound",
+   "text": "দুটো ম্যাগি আর একটা কোলা",
+   "expect": [
+    {
+     "add": "p_maggi",
+     "qty": 2
+    },
+    {
+     "add": "p_cola",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "bn-z16",
+   "lang": "bn",
+   "cat": "ledger",
+   "text": "সৌরভ দুশো টাকা দিয়েছে",
+   "expect": [
+    {
+     "payment": "cust_sourav",
+     "amount": 200
+    }
+   ]
+  },
+  {
+   "id": "bn-z17",
+   "lang": "bn",
+   "cat": "money-trap",
+   "text": "আয়েশা কাল টাকা দেবে",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  },
+  {
+   "id": "bn-z18",
+   "lang": "bn",
+   "cat": "decline",
+   "text": "আজ খুব বৃষ্টি",
+   "expect": [
+    {
+     "none": true
+    }
+   ]
+  }
+ ]
+}

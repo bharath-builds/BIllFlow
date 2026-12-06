@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronRight, Keyboard, ReceiptText } from 'lucide-react';
+import { ArrowRight, ChevronRight, Keyboard, Package, ReceiptText } from 'lucide-react';
 import { DemoGuide } from '../components/DemoGuide';
+import { FirstBill } from '../components/FirstBill';
 import { MicButton } from '../components/MicButton';
 import { Amount, Eyebrow } from '../components/ui';
 import { EXAMPLES } from '../data/examples';
+import { activeProducts, productName } from '../domain/catalog';
 import { allBalances } from '../domain/ledger';
 import { activityFeed, todaySummary } from '../domain/reports';
 import { openAssistant, useStore } from '../state/store';
@@ -24,6 +26,7 @@ function useRotatingExample(examples: string[]) {
 export function Home() {
   const data = useStore((s) => s.data);
   const status = useStore((s) => s.voice.status);
+  const isDemo = useStore((s) => s.scope === 'demo');
   const { lang, shopName, demoMode } = data.settings;
   const pack = getPack(lang);
   // Recompute 'today' whenever records change.
@@ -37,17 +40,47 @@ export function Home() {
       .filter((x) => x.bal > 0)
       .sort((a, b) => b.bal - a.bal);
   }, [data]);
-  const example = useRotatingExample(EXAMPLES[lang]);
+  // A real shop gets examples with its own products, not the sample shop's.
+  const own = useMemo(() => {
+    if (isDemo) return null;
+    const live = activeProducts(data.products).slice(0, 3);
+    return live.length ? live.map((p, i) => `${productName(p, lang)} ${i + 1} ${pack.unitNames[p.unit]}`) : null;
+  }, [isDemo, data.products, lang, pack]);
+  const example = useRotatingExample(own ?? EXAMPLES[lang]);
   const draftCount = data.draft.items.length;
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 md:px-10 md:pb-16">
       <header className="pt-8 md:pt-12">
-        <Eyebrow>{shopName}</Eyebrow>
+        <div className="flex items-center justify-between gap-3">
+          <Eyebrow>{shopName}</Eyebrow>
+          <a
+            href="#/welcome"
+            data-testid="home-welcome"
+            className="inline-flex min-h-10 items-center rounded-full border border-line bg-paper px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+          >
+            Welcome page
+          </a>
+        </div>
         <h1 className="mt-2 text-display text-ink" lang={lang}>
           {pack.ui.greeting[greetingKey(now)]}.
         </h1>
       </header>
+
+      {!isDemo && activeProducts(data.products).length === 0 && (
+        <a href="#/setup" className="card mt-6 flex items-center gap-4 p-5 transition-colors hover:border-line-strong" data-testid="home-add-products">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-tint text-emerald" aria-hidden>
+            <Package size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium text-ink">Add your products</span>
+            <span className="block text-sm text-ink-3">Import your price list or add items, so the assistant bills at your rates.</span>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-ink-3" aria-hidden />
+        </a>
+      )}
+
+      {!isDemo && <FirstBill />}
 
       {/* Voice hero */}
       <section aria-label="Voice billing" className="flex flex-col items-center pt-10 pb-8 text-center">
@@ -68,7 +101,7 @@ export function Home() {
         )}
       </section>
 
-      <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.4fr_1fr]">
         {/* Today */}
         <section aria-labelledby="today-title" className="card p-5 md:p-7">
           <div className="flex items-baseline justify-between">

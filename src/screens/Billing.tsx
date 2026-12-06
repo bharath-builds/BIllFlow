@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, BookUser, Banknote, Minus, Plus, Search, Trash2, Undo2, X } from 'lucide-react';
+import { AlertTriangle, BookUser, Banknote, CheckCircle2, Minus, Plus, ReceiptText, Search, Smartphone, Split, Trash2, Undo2, X } from 'lucide-react';
 import { MicButton } from '../components/MicButton';
+import { SyncBadge } from '../components/SyncBadge';
 import { Amount, EmptyState, PageHeader, Sheet } from '../components/ui';
 import { totalsOf } from '../domain/billing';
 import { productName, searchProducts } from '../domain/catalog';
@@ -10,9 +11,12 @@ import {
   addProductManual,
   clearDraft,
   openAssistant,
+  openReceipt,
   removeDraftItem,
   requestCredit,
+  requestSplit,
   saveCashBill,
+  saveUpiBill,
   setDraftDiscount,
   setItemQty,
   setItemRate,
@@ -20,7 +24,8 @@ import {
   useStore,
 } from '../state/store';
 import { respond } from '../state/voiceController';
-import type { BillItem, Product } from '../types';
+import type { BillItem, PaidMethod, PaymentMethod, Product } from '../types';
+import { billTitle } from '../domain/reports';
 import { formatINR, formatQty, parseRupeeInput, UNIT_LABEL } from '../utils/money';
 
 const STEP: Record<string, number> = { kg: 500, l: 500, g: 50_000, ml: 100_000, packet: 1000, piece: 1000, dozen: 1000 };
@@ -227,13 +232,83 @@ function CustomerPicker({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
+/**
+ * Split payment by touch: part paid now (cash or UPI), the rest on a customer's udhaar or by the
+ * other mode. Shows the equation before anything is saved; udhaar still asks for confirmation.
+ */
+function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () => void; totalPaise: number }) {
+  const data = useStore((s) => s.data);
+  const balances = useMemo(() => allBalances(data), [data]);
+  const [paid, setPaid] = useState('');
+  const [paidMethod, setPaidMethod] = useState<PaidMethod>('cash');
+  const [rest, setRest] = useState<PaymentMethod>('credit');
+  const [customerId, setCustomerId] = useState('');
+  const paidPaise = parseRupeeInput(paid);
+  const valid = paidPaise !== null && paidPaise > 0 && paidPaise <= totalPaise && rest !== paidMethod && (rest !== 'credit' || customerId !== '');
+  const due = paidPaise !== null ? Math.max(0, totalPaise - paidPaise) : totalPaise;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!valid || paidPaise === null) return;
+    onClose();
+    setPaid('');
+    void respond(requestSplit(paidPaise, paidMethod, rest, rest === 'credit' ? customerId : null));
+  };
+  const restLabel = rest === 'credit' ? 'Udhaar' : rest === 'upi' ? 'UPI' : 'Cash';
+  return (
+    <Sheet open={open} onClose={onClose} eyebrow="Split payment" title="Part now, rest later" testId="split-sheet">
+      <form onSubmit={submit} className="space-y-4">
+        <div>
+          <label htmlFor="split-paid" className="text-ink-2">Paid now</label>
+          <div className="mt-1 flex gap-2">
+            <input id="split-paid" className="field num" inputMode="decimal" placeholder="₹" value={paid} onChange={(e) => setPaid(e.target.value)} data-testid="split-paid" />
+            <select className="field w-32" aria-label="Paid by" value={paidMethod} onChange={(e) => setPaidMethod(e.target.value as PaidMethod)}>
+              <option value="cash">Cash</option>
+              <option value="upi">UPI</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label htmlFor="split-rest" className="text-ink-2">The rest goes to</label>
+          <select id="split-rest" className="field mt-1" value={rest} onChange={(e) => setRest(e.target.value as PaymentMethod)} data-testid="split-rest">
+            <option value="credit">Udhaar (customer account)</option>
+            <option value="upi" disabled={paidMethod === 'upi'}>UPI</option>
+            <option value="cash" disabled={paidMethod === 'cash'}>Cash</option>
+          </select>
+        </div>
+        {rest === 'credit' && (
+          <div>
+            <label htmlFor="split-customer" className="text-ink-2">Customer</label>
+            <select id="split-customer" className="field mt-1" value={customerId} onChange={(e) => setCustomerId(e.target.value)} data-testid="split-customer">
+              <option value="">Choose a customer…</option>
+              {data.customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}{c.note ? ` (${c.note})` : ''} · owes {formatINR(Math.max(0, balances.get(c.id) ?? 0))}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <p className="num rounded-2xl bg-ivory p-4 text-center text-lg text-ink" data-testid="split-equation">
+          {formatINR(totalPaise)} = {formatINR(paidPaise ?? 0)} {paidMethod === 'upi' ? 'UPI' : 'cash'} + {formatINR(due)} {restLabel}
+        </p>
+        {paidPaise !== null && paidPaise > totalPaise && <p className="text-sm text-amber">Paid now cannot be more than the bill.</p>}
+        <button type="submit" className="btn btn-primary w-full" disabled={!valid} data-testid="split-save">
+          {rest === 'credit' ? 'Review and confirm' : 'Save bill'}
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
 export function Billing() {
   const data = useStore((s) => s.data);
+  const lastReceipt = useStore((s) => s.lastReceipt);
   const highlight = useStore((s) => s.highlight);
   const { draft, settings, products } = data;
   const totals = totalsOf(draft);
   const [discount, setDiscount] = useState('');
   const [picker, setPicker] = useState(false);
+  const [splitOpen, setSplitOpen] = useState(false);
   const empty = draft.items.length === 0;
   const nameOf = (i: BillItem) => {
     const p = products.find((x) => x.id === i.productId);
@@ -247,6 +322,8 @@ export function Billing() {
     if (setDraftDiscount(p)) setDiscount('');
   };
 
+  const lastBill = lastReceipt ? data.bills.find((b) => b.id === lastReceipt) : undefined;
+
   return (
     <div className="mx-auto max-w-3xl px-4 pb-[19rem] md:px-10 md:pb-52">
       <PageHeader eyebrow="Current bill" title={<>Bill <span className="num">#{data.billCounter + 1}</span></>}>
@@ -259,6 +336,19 @@ export function Billing() {
           </button>
         </div>
       </PageHeader>
+      <SyncBadge className="-mt-3 mb-4 md:hidden" />
+
+      {empty && lastBill && (
+        <div className="anim-rise mb-4 flex items-center gap-3 rounded-[1.25rem] border border-line bg-emerald-wash p-4" data-testid="bill-saved">
+          <CheckCircle2 size={22} className="shrink-0 text-emerald" aria-hidden />
+          <p className="min-w-0 flex-1 text-ink">
+            <span className="num">{billTitle(lastBill, data.customers.find((c) => c.id === lastBill.customerId)?.name ?? '')}</span> · saved · <span className="num">{formatINR(lastBill.totalPaise)}</span>
+          </p>
+          <button type="button" className="btn btn-outline shrink-0" onClick={() => openReceipt(lastBill.id)} data-testid="open-receipt">
+            <ReceiptText size={18} aria-hidden /> Receipt
+          </button>
+        </div>
+      )}
 
       <ProductAdder products={products} lang={settings.lang} />
 
@@ -315,22 +405,30 @@ export function Billing() {
                 {formatINR(totals.totalPaise)}
               </p>
             </div>
-            <MicButton size="inline" />
+            <div className="flex items-end gap-2">
+              <button type="button" className="btn btn-outline min-h-11 px-3 text-sm" onClick={() => setSplitOpen(true)} disabled={empty} data-testid="save-split">
+                <Split size={17} aria-hidden /> Split
+              </button>
+              <MicButton size="inline" />
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
             <button type="button" className="btn btn-primary min-h-13" onClick={() => void respond(saveCashBill())} disabled={empty} data-testid="save-cash">
               <Banknote size={20} aria-hidden /> Cash
             </button>
+            <button type="button" className="btn btn-outline min-h-13" onClick={() => void respond(saveUpiBill())} disabled={empty} data-testid="save-upi">
+              <Smartphone size={20} aria-hidden /> UPI
+            </button>
             <button type="button" className="btn btn-amber min-h-13 whitespace-nowrap px-3" onClick={() => setPicker(true)} disabled={empty} data-testid="save-credit" aria-label="Add to Udhaar">
               <BookUser size={20} aria-hidden />
-              <span className="min-[400px]:hidden">Udhaar</span>
-              <span className="hidden min-[400px]:inline">Add to Udhaar</span>
+              Udhaar
             </button>
           </div>
         </div>
       </div>
 
       <CustomerPicker open={picker} onClose={() => setPicker(false)} />
+      <SplitSheet open={splitOpen} onClose={() => setSplitOpen(false)} totalPaise={totals.totalPaise} />
     </div>
   );
 }

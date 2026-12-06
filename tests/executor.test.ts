@@ -39,8 +39,13 @@ describe('ambiguity and clarification', () => {
     r = say(r.state, 'per kilo');
     expect(payable(r.state)).toBe(18000);
   });
-  it('flags low-confidence recognition and lets the user confirm', () => {
-    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.4, now: NOW });
+  it('does not ask "heard right?" for a clear product name at the modest confidence browsers report', () => {
+    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.45, now: NOW });
+    expect(out.data.draft.items[0].uncertain).toBeUndefined();
+    expect(out.ctx.pending).toBeNull();
+  });
+  it('flags very-low-confidence recognition and lets the user confirm', () => {
+    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.2, now: NOW });
     expect(out.data.draft.items[0].uncertain).toBe(true);
     expect(out.ctx.pending?.kind).toBe('confirm_uncertain');
     // Saving is blocked until the doubtful line is confirmed.
@@ -50,7 +55,7 @@ describe('ambiguity and clarification', () => {
     expect(ok.data.draft.items[0].uncertain).toBeUndefined();
   });
   it('rejecting an uncertain item removes it', () => {
-    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.4, now: NOW });
+    const out = runText(fresh(), 'daal 2 kilo 180', { confidence: 0.2, now: NOW });
     const no = runText({ data: out.data, ctx: out.ctx }, 'nahi', { now: NOW });
     expect(no.data.draft.items).toHaveLength(0);
   });
@@ -139,5 +144,55 @@ describe('English responses', () => {
   it('speaks English when the shop language is English', () => {
     const r = say(fresh('en'), 'rice 5 kg 300 and sugar 1 kg 45');
     expect(r.last.message).toBe('Two items added. Total 345 rupees.');
+  });
+});
+
+describe('confirmations are bound to the exact bill', () => {
+  it('a yes given for one bill does not commit an edited bill; it asks again with the new total', async () => {
+    const { updateQty } = await import('../src/domain/billing');
+    const { withDraft } = await import('../src/state/executor');
+    let r = say(fresh(), 'daal 2 kilo 180', 'Ramesh ke khate mein daal do');
+    expect(r.state.ctx.pending?.kind).toBe('confirm_credit');
+    const billsBefore = r.state.data.bills.length;
+    // A tap on the bill screen changes the quantity while the question is open.
+    const item = r.state.data.draft.items[0];
+    const edited = { ...r.state, data: withDraft(r.state.data, updateQty(r.state.data.draft, item.id, 3000)) };
+    r = say(edited, 'haan');
+    expect(r.state.data.bills.length).toBe(billsBefore);
+    expect(r.last.tone).toBe('question');
+    expect(r.last.message).toMatch(/badal gaya/);
+    expect(r.state.ctx.pending?.kind).toBe('confirm_credit');
+    // The new question can be confirmed, for the bill as it now is.
+    r = say(r.state, 'haan');
+    expect(r.state.data.bills.length).toBe(billsBefore + 1);
+    expect(r.state.data.bills.at(-1)!.totalPaise).toBe(27000);
+  });
+});
+
+describe('typed commands found broken in the app (2026-12-05)', () => {
+  it('removes an item that was added by name and is not in the catalogue', () => {
+    const r = say(fresh(), 'maggi 2 packet 30', 'remove maggi');
+    expect(r.last.message).toBe('Maggi hata diya. Total 0 rupaye.');
+    expect(r.state.data.draft.items).toHaveLength(0);
+  });
+  it('still says what is missing when the item is not on the bill', () => {
+    const r = say(fresh(), 'daal 2 kilo 180', 'remove maggi');
+    expect(r.state.data.draft.items).toHaveLength(1);
+    expect(r.last.tone).toBe('warning');
+  });
+  it.each(['total', 'total kitna hua', 'what is the total', 'bill total'])('"%s" says the bill total', (q) => {
+    const r = say(fresh(), 'daal 2 kilo 180', q);
+    expect(r.last.message).toBe('Total 180 rupaye.');
+    expect(r.state.data.draft.items).toHaveLength(1);
+  });
+  it('asking for the total does not cancel the question the app is waiting on', () => {
+    let s = fresh();
+    s = { ...s, data: { ...s.data, products: s.data.products.map((p) => (p.id === 'p_daal' ? { ...p, ratePaise: null } : p)) } };
+    const r = say(s, 'Daal 2 kilo', 'total');
+    expect(r.state.ctx.pending?.kind).toBe('need_rate');
+  });
+  it('a price with the total word is still a price, not a total question', () => {
+    const r = say(fresh(), 'daal 2 kilo 200 total');
+    expect(payable(r.state)).toBe(20000);
   });
 });

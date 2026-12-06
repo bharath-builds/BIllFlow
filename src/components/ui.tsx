@@ -76,6 +76,11 @@ export function Sheet({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Latest onClose without re-running the effect: callers pass a new function every render,
+  // and re-running it moved focus out of the input on every keystroke (one word, then the
+  // phone keyboard closed). Focus is set only when the sheet opens.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -84,7 +89,7 @@ export function Sheet({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        closeRef.current();
       }
       if (e.key === 'Tab' && panel.current) {
         const nodes = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null);
@@ -105,9 +110,9 @@ export function Sheet({
       document.removeEventListener('keydown', onKey);
       previous?.focus?.();
     };
-    // initialFocus is a ref object and stable
+    // initialFocus is a ref object and stable; onClose is read through closeRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
@@ -118,9 +123,10 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid={testId}
-        className="anim-rise relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[1.75rem] border border-line bg-paper shadow-soft md:rounded-[1.75rem]"
+        className="anim-rise relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] border border-line bg-paper shadow-[0_-12px_40px_-16px_rgb(29_27_24/0.25)] md:rounded-[1.75rem] md:shadow-soft"
       >
-        <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-3">
+        <span className="mx-auto mt-2.5 block h-1.5 w-11 shrink-0 rounded-full bg-line-strong md:hidden" aria-hidden />
+        <div className="flex items-start justify-between gap-3 px-5 pt-3 pb-3 md:px-6 md:pt-5">
           <div className="min-w-0 pt-1">
             {eyebrow && <Eyebrow className="mb-1">{eyebrow}</Eyebrow>}
             <h2 id={titleId} className="text-[1.75rem] text-ink">
@@ -131,8 +137,8 @@ export function Sheet({
             <X size={22} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">{children}</div>
-        {footer && <div className="safe-bottom border-t border-line px-6 py-4">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-4 md:px-6">{children}</div>
+        {footer && <div className="border-t border-line bg-paper px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6 md:py-4">{footer}</div>}
       </div>
     </div>
   );

@@ -19,6 +19,92 @@ export interface Product {
   /** Last confirmed rate per unit, in paise. null when never confirmed. */
   ratePaise: number | null;
   updatedAt: number;
+  /** Removed from the catalogue. Kept so past bills still resolve; never matched again. */
+  archivedAt?: number;
+  /** Short per-shop code (P001, P002…), assigned when the product is created. */
+  code?: string;
+  sku?: string | null;
+  barcode?: string | null;
+  category?: string | null;
+  brand?: string | null;
+  /** Purchase (cost) price per unit, in paise. */
+  costPaise?: number | null;
+  /** Count stock for this product from its movements. */
+  trackStock?: boolean;
+  /** Warn when stock falls to this level (milli-units). */
+  minStockMilli?: number | null;
+  /** GST rate in basis points (500 = 5%). Recorded only; bills do not add tax yet. */
+  taxRateBp?: number | null;
+  /**
+   * Regional names generated from the grocery dictionary ("chawal", "బియ్యం" for
+   * a rice product). Matched like other names, but an other name the shop typed
+   * always wins over a generated one.
+   */
+  autoAliases?: string[];
+}
+
+export type PriceSource = 'manual' | 'import' | 'bill';
+
+/** One change of a product's selling or purchase price. Never edited. */
+export interface PriceChange {
+  id: string;
+  productId: string;
+  kind: 'selling' | 'purchase';
+  oldPaise: number | null;
+  newPaise: number | null;
+  source: PriceSource;
+  createdAt: number;
+}
+
+export type MovementKind = 'opening' | 'sale' | 'sale_reversal' | 'adjustment';
+
+/** A change in stock on hand. Stock is the sum of a product's movements; nothing is overwritten. */
+export interface StockMovement {
+  id: string;
+  productId: string;
+  kind: MovementKind;
+  /** Signed, in the product's unit: positive adds stock, negative removes it. */
+  qtyMilli: number;
+  billId?: string;
+  importJobId?: string;
+  note?: string;
+  createdAt: number;
+}
+
+export type LearnedKind = 'product_name' | 'customer_nickname' | 'preferred_unit';
+
+/**
+ * Something the assistant learned for this shop: another name for a product,
+ * a nickname for a customer, or the unit a product is sold in when no unit is
+ * said ("doodh" = packet). Learned only from an explicit confirmation or added
+ * by hand in Settings. Never removed: deleting sets the status to 'deleted'.
+ */
+export interface LearnedItem {
+  id: string;
+  kind: LearnedKind;
+  /** The words as the shopkeeper says them ("small rice", "pappu"); for a unit, the product's name as heard. */
+  phrase: string;
+  /** Product id (product_name, preferred_unit) or customer id (customer_nickname). */
+  targetId: string;
+  /** Only for preferred_unit. */
+  unit?: Unit;
+  source: 'confirmation' | 'manual';
+  status: 'active' | 'deleted';
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** What one catalogue import did, kept for audit. */
+export interface ImportJob {
+  id: string;
+  fileName: string;
+  totalRows: number;
+  created: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  empty: number;
+  createdAt: number;
 }
 
 export interface BillItem {
@@ -41,7 +127,16 @@ export interface DraftBill {
   createdAt: number;
 }
 
-export type PaymentMethod = 'cash' | 'credit';
+/** How a bill was paid: cash in the drawer, UPI (any UPI app), or udhaar on the customer's account. */
+export type PaymentMethod = 'cash' | 'upi' | 'credit';
+
+/** How a bill's total was settled when it was paid in more than one way. Always sums to the bill total. */
+export interface BillSplit {
+  cashPaise: number;
+  upiPaise: number;
+  /** Put on the customer's udhaar account. */
+  creditPaise: number;
+}
 
 export interface Bill {
   id: string;
@@ -55,6 +150,12 @@ export interface Bill {
   createdAt: number;
   /** Set when the bill was reversed through an auditable reversal entry. */
   voidedAt?: number;
+  /** Why it was reversed ("wrong customer", "customer returned goods"). */
+  voidReason?: string;
+  /** Paid in more than one way (cash + udhaar, cash + UPI). Absent: the whole total was paid by `method`. */
+  split?: BillSplit;
+  /** This bill replaces an earlier, reversed bill (for example, moved to the right customer). */
+  correctionOf?: string;
 }
 
 export interface Customer {
@@ -62,6 +163,8 @@ export interface Customer {
   name: string;
   phone: string | null;
   createdAt: number;
+  /** Tells two customers with similar names apart ("next street", "teacher"). */
+  note?: string | null;
 }
 
 export type LedgerKind = 'opening' | 'credit' | 'payment' | 'reversal';
@@ -100,7 +203,18 @@ export interface ShopSettings {
   voiceURI?: string | null;
   /** Speaking speed, 0.7–1.3. */
   speechRate?: number;
+  /** Shop profile collected at onboarding (real shops only). */
+  category?: ShopCategory;
+  ownerName?: string;
+  currency?: 'INR';
+  address?: string | null;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
+  /** Owner PIN lock on this device: salted SHA-256 of the PIN. Never synced. Absent = no lock. */
+  pinHash?: string | null;
 }
+
+export type ShopCategory = 'grocery' | 'supermarket' | 'vegetables' | 'clothing' | 'stationery' | 'tea_stall' | 'general' | 'other';
 
 export interface AppData {
   version: number;
@@ -114,6 +228,13 @@ export interface AppData {
   /** Snapshots of earlier draft states for draft-level undo. */
   draftHistory: DraftBill[];
   billCounter: number;
+  /** Price changes, oldest first. */
+  priceHistory: PriceChange[];
+  /** Stock movements, oldest first. */
+  movements: StockMovement[];
+  importJobs: ImportJob[];
+  /** Names, nicknames and units learned for this shop (v3). */
+  learned: LearnedItem[];
 }
 
 export type Intent =
@@ -126,6 +247,7 @@ export type Intent =
   | 'REMOVE_DISCOUNT'
   | 'CLEAR_BILL'
   | 'SAVE_CASH_BILL'
+  | 'SAVE_UPI_BILL'
   | 'SAVE_CREDIT_BILL'
   | 'CREATE_CUSTOMER'
   | 'CHECK_BALANCE'
@@ -136,8 +258,23 @@ export type Intent =
   | 'CONFIRM'
   | 'CANCEL'
   | 'CHOOSE'
+  | 'CREATE_PRODUCT'
   | 'HELP'
+  /** "total", "total kitna hua": say the current bill's total. */
+  | 'BILL_TOTAL'
+  /** "cheeni nahi, gud", "not lux, dettol": swap one bill line for another product. */
+  | 'REPLACE_ITEM'
+  /** "305 ka bill, 100 cash, baaki udhaar": part paid now, the rest on the customer's account or by another mode. */
+  | 'SAVE_SPLIT_BILL'
+  /** "aaj UPI mein kitna aaya", "total outstanding", "is hafte ki bikri": a figure from saved records. */
+  | 'REPORT_QUERY'
+  /** "pichla bill cancel karo": reverse the last saved bill (asks first). */
+  | 'CANCEL_LAST_BILL'
   | 'UNKNOWN';
+
+export type ReportMetric = 'sales' | 'cash' | 'upi' | 'credit' | 'repayments' | 'outstanding' | 'bills';
+export type ReportPeriod = 'today' | 'yesterday' | 'week' | 'month';
+export type PaidMethod = 'cash' | 'upi';
 
 export type PriceKind = 'total' | 'rate';
 
@@ -147,6 +284,12 @@ export interface ProductMatch {
   score: number;
   /** Close runner-up product ids when the match is ambiguous. */
   alternatives: string[];
+  /**
+   * Content words that were said but are not part of the matched name
+   * ("ketchup" in "tomato ketchup", "cake" in "white flour for cake"). The
+   * match may be the wrong product, so it is asked about, never just added.
+   */
+  extra?: string[];
 }
 
 export interface ParsedItem {
@@ -164,7 +307,27 @@ export interface CustomerRef {
   name: string;
   customerId: string | null;
   score: number;
+  /** When no customer matched well enough: the closest one, to ask "Do you mean …?". */
+  suggestedId?: string;
+  /** Two or more customers match equally well ("Ramesh" with Ramesh Kumar and Ramesh Gupta): ask which. */
+  candidates?: string[];
 }
+
+/** A product being added by voice, before it is confirmed. */
+export interface ProductDraft {
+  name: string;
+  unit: Unit | null;
+  sellPaise: number | null;
+  costPaise: number | null;
+  /** Opening stock in milli-units of `unit`. */
+  stockMilli: number | null;
+}
+
+/** Something the assistant will remember once the action it belongs to is confirmed. */
+export type LearnRequest =
+  | { kind: 'product_name'; phrase: string; targetId: string }
+  | { kind: 'customer_nickname'; phrase: string; targetId: string }
+  | { kind: 'preferred_unit'; phrase: string; targetId: string; unit: Unit };
 
 export type CommandSource = 'voice' | 'text' | 'demo' | 'manual';
 
@@ -183,17 +346,41 @@ export interface VoiceCommand {
   phone?: string;
   confidence?: number;
   source: CommandSource;
+  /** For CREATE_PRODUCT: what was said about the new product. */
+  newProduct?: ProductDraft;
+  /** The shopkeeper said to remember this ("hamesha", "yaad rakho", "always"). */
+  remember?: boolean;
+  /** "wahi", "same", "last wala": the target is the bill's last line, not a named product. */
+  ref?: 'last';
+  /** "ek aur" adds to the line's quantity; "ek kilo kam" takes away from it. */
+  qtyChange?: 'add' | 'sub';
+  /** A pronoun ("unke", "her") stood for the customer: the one just talked about may be meant. */
+  byPronoun?: boolean;
+  /** SAVE_SPLIT_BILL: how the amount said (amountPaise) was paid now. */
+  paidMethod?: PaidMethod;
+  /** SAVE_SPLIT_BILL: where the rest of the bill goes. */
+  restMethod?: PaymentMethod;
+  /** SAVE_SPLIT_BILL: the bill total the shopkeeper said ("bill 305"), checked against the real total. */
+  statedTotalPaise?: number;
+  /** REPORT_QUERY */
+  metric?: ReportMetric;
+  period?: ReportPeriod;
 }
 
 export type PendingAction =
   | { kind: 'need_rate'; item: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'>; queue: ParsedItem[] }
-  | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[] }
+  | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[]; learnable?: boolean; /** Asked because words were left over, not because names tie. */ doubt?: boolean }
   | { kind: 'price_kind'; parsed: ParsedItem; queue: ParsedItem[] }
-  | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number }
-  | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none' }
-  | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean }
-  | { kind: 'confirm_uncertain'; itemIds: string[] }
-  | { kind: 'confirm_reverse'; target: { type: 'bill' | 'payment'; id: string } };
+  | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number; fingerprint: string; learn?: LearnRequest[] }
+  | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none'; split?: { paidPaise: number; paidMethod: PaidMethod } }
+  | { kind: 'confirm_split'; draftId: string; fingerprint: string; customerId: string | null; paidPaise: number; paidMethod: PaidMethod; restMethod: PaymentMethod; totalPaise: number; learn?: LearnRequest[] }
+  | { kind: 'choose_customer'; options: string[]; command: VoiceCommand }
+  | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean; learn?: LearnRequest[] }
+  | { kind: 'confirm_uncertain'; itemIds: string[]; learn?: LearnRequest[] }
+  | { kind: 'confirm_customer'; heard: string; customerId: string; command: VoiceCommand; learnable: boolean }
+  | { kind: 'confirm_learn'; learn: LearnRequest[] }
+  | { kind: 'create_product'; draft: ProductDraft; awaiting: 'name' | 'price' | 'unit' | 'confirm' }
+  | { kind: 'confirm_reverse'; target: { type: 'bill' | 'payment'; id: string }; reason?: string };
 
 export interface ConversationContext {
   pending: PendingAction | null;
@@ -220,4 +407,6 @@ export interface CommandResult {
   navigate?: string;
   /** True when financial data changed. */
   mutated: boolean;
+  /** A bill was just saved: the UI can show its receipt. */
+  receiptBillId?: string;
 }

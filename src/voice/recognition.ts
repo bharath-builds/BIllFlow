@@ -6,7 +6,7 @@
  * usually needs a network connection.
  */
 
-export type RecognitionErrorCode = 'no-speech' | 'not-allowed' | 'unsupported' | 'network' | 'language' | 'aborted' | 'other';
+export type RecognitionErrorCode = 'no-speech' | 'not-allowed' | 'unsupported' | 'network' | 'language' | 'aborted' | 'service' | 'other';
 
 export interface ListenHandlers {
   onStart?: () => void;

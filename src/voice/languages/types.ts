@@ -1,7 +1,7 @@
 import type { Lang, Unit } from '../../types';
 
 /** Keyword groups used for intent detection. Phrases may be Latin or native script. */
-export type KeywordGroup =
+export type CoreKeywordGroup =
   | 'confirm'
   | 'cancel'
   | 'undo'
@@ -22,7 +22,27 @@ export type KeywordGroup =
   | 'addMore'
   | 'separator'
   | 'help'
+  | 'remember'
   | 'filler';
+
+/** Groups added for the finale; their words live in languages/finale.ts. */
+export type FinaleKeywordGroup =
+  | 'splitRest'
+  | 'paidNow'
+  | 'cancelBill'
+  | 'question'
+  | 'periodToday'
+  | 'periodYesterday'
+  | 'periodWeek'
+  | 'periodMonth'
+  | 'metricCash'
+  | 'metricCredit'
+  | 'metricRepay'
+  | 'metricOutstanding'
+  | 'metricBills'
+  | 'metricSales';
+
+export type KeywordGroup = CoreKeywordGroup | FinaleKeywordGroup;
 
 export interface Messages {
   itemsAdded(count: number, total: string): string;
@@ -30,6 +50,8 @@ export interface Messages {
   totalIs(total: string): string;
   needRate(name: string): string;
   chooseProduct(a: string, b: string): string;
+  /** One likely product, asked because part of what was said did not match it. */
+  checkProduct(name: string): string;
   priceKind(price: string, unit: string): string;
   uncertain(names: string): string;
   itemRemoved(name: string, total: string): string;
@@ -45,7 +67,12 @@ export interface Messages {
   confirmCredit(name: string, prev: string, bill: string, next: string): string;
   creditSaved(name: string, amount: string, balance: string): string;
   cashSaved(total: string): string;
+  upiSaved(total: string): string;
+  /** Stock on hand is less than the bill asks for (the sale is still allowed). */
+  stockLow(name: string, qty: string, unit: string): string;
   alreadySaved: string;
+  /** The bill was edited after the shopkeeper was asked to confirm it; the old yes no longer applies. */
+  billChanged: string;
   balance(name: string, amount: string): string;
   noBalance(name: string): string;
   confirmPayment(name: string, amount: string, next: string): string;
@@ -68,6 +95,20 @@ export interface Messages {
   noSpeech: string;
   invalid: string;
   uncertainConfirmed: string;
+  /** "small rice" now means Sona Masoori Rice for this shop. */
+  learned(phrase: string, name: string): string;
+  learnTaken(phrase: string, other: string): string;
+  notLearnedUnsure: string;
+  confirmCustomer(name: string): string;
+  askRememberUnit(name: string, unit: string): string;
+  learnedUnit(name: string, unit: string): string;
+  askProductName: string;
+  askSellPrice(name: string): string;
+  askUnit(name: string): string;
+  /** Preview before adding: cost and stock may be empty strings. */
+  productPreview(name: string, sell: string, unit: string, cost: string, stock: string): string;
+  productCreated(name: string): string;
+  productExists(name: string): string;
   /** What the assistant can do, with example phrases. */
   help: string;
 }
@@ -100,7 +141,7 @@ export interface LanguagePack {
   currency: string[];
   /** Words that mark "per unit" pricing (per, prati, har). */
   perWords: string[];
-  keywords: Record<KeywordGroup, string[]>;
+  keywords: Record<CoreKeywordGroup, string[]> & Partial<Record<FinaleKeywordGroup, string[]>>;
   /** Words for units when speaking back. */
   unitNames: Record<Unit, string>;
   /** Count words used in "Chaar items added". Index = count. */

@@ -119,6 +119,31 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
+## Importing a product list
+
+A new shop can bring its price list from Excel (.xlsx, .xls) or CSV, during setup or from **Products → Import**. Any column order works: headings in English and Indian languages are recognised, and you can change each column's match. Before anything is saved, every row is checked and counted (new, update, skipped, problem, empty) with the reason for each problem; products you already have can be kept, updated or added as separate products. Opening stock is recorded as stock movements and prices as price history, so both can be traced. A template is offered on the Import screen. Limits: 5 MB and 10,000 rows per file.
+
+Products get everyday regional names automatically (for rice: chawal, biyyam, arisi …). When a name fits more than one product, the assistant asks which one, with your prices.
+
+## Accounts and cloud backup (optional)
+
+BillFlow runs fully without any keys. To enable accounts, shop isolation and cloud backup with a free Supabase project, create `.env.local`:
+
+```
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+SUPABASE_DB_PASSWORD=<database password>   # used only by the migration and test scripts
+```
+
+Then apply the schema and run the live isolation checks (they roll back and leave no data):
+
+```bash
+npm run db:migrate
+npm run test:db
+```
+
+`.env.local` is ignored by git and Docker, so the Docker image stays key-free.
+
 ## Testing
 
 ```bash

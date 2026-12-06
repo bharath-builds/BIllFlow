@@ -1,0 +1,2 @@
+python [8172]: 64-bit    Footprint: 3689 MB (16384 bytes per page)
+    phys_footprint: 3689 MB

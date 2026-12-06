@@ -1,0 +1,1097 @@
+{
+ "model": "mlx-community/whisper-small-mlx",
+ "synthetic": true,
+ "voices": {
+  "hi": "Lekha",
+  "en": "Isha",
+  "te": "Geeta",
+  "ta": "Vani",
+  "mr": "Lekha",
+  "bn": "Piya"
+ },
+ "machine": "Apple M5, 16 GB",
+ "load_ms": 2996,
+ "peak_rss_mb": 459,
+ "rows": [
+  {
+   "id": "hi-01",
+   "lang": "hi",
+   "said": "daal do kilo",
+   "intent": "ADD_ITEM",
+   "heard": "डल 2 kg",
+   "ms": 127,
+   "audio_s": 1.2
+  },
+  {
+   "id": "hi-02",
+   "lang": "hi",
+   "said": "chawal paanch kilo",
+   "intent": "ADD_ITEM",
+   "heard": "तचवल पाँच किलो",
+   "ms": 176,
+   "audio_s": 1.37
+  },
+  {
+   "id": "hi-03",
+   "lang": "hi",
+   "said": "cheeni ek kilo aur chai patti do sau gram",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "वच्छीनी एक किलो और चाई पत्ती दो सावग्राम",
+   "ms": 270,
+   "audio_s": 2.99
+  },
+  {
+   "id": "hi-04",
+   "lang": "hi",
+   "said": "tel ek litre ek sau chalis rupaye",
+   "intent": "ADD_ITEM",
+   "heard": "तेलिफों तेक लिटर एक साव चालिस रुपे",
+   "ms": 252,
+   "audio_s": 2.76
+  },
+  {
+   "id": "hi-05",
+   "lang": "hi",
+   "said": "maggi teen packet",
+   "intent": "ADD_ITEM",
+   "heard": "मागी टीं पाकिट",
+   "ms": 165,
+   "audio_s": 1.56
+  },
+  {
+   "id": "hi-06",
+   "lang": "hi",
+   "said": "ande ek darjan",
+   "intent": "ADD_ITEM",
+   "heard": "अद अडजन अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद अद",
+   "ms": 950,
+   "audio_s": 1.33
+  },
+  {
+   "id": "hi-07",
+   "lang": "hi",
+   "said": "daal hata do",
+   "intent": "REMOVE_ITEM",
+   "heard": "डल हैंट तो दो",
+   "ms": 156,
+   "audio_s": 1.15
+  },
+  {
+   "id": "hi-08",
+   "lang": "hi",
+   "said": "chawal teen kilo kar do",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "चवल 3 किलोग कादो",
+   "ms": 168,
+   "audio_s": 1.79
+  },
+  {
+   "id": "hi-09",
+   "lang": "hi",
+   "said": "dus rupaye discount",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो तो �",
+   "ms": 950,
+   "audio_s": 1.66
+  },
+  {
+   "id": "hi-10",
+   "lang": "hi",
+   "said": "cash mein",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "अप अच्छ में",
+   "ms": 157,
+   "audio_s": 0.98
+  },
+  {
+   "id": "hi-11",
+   "lang": "hi",
+   "said": "UPI se diya",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "अपी श़्डियो",
+   "ms": 161,
+   "audio_s": 1.17
+  },
+  {
+   "id": "hi-12",
+   "lang": "hi",
+   "said": "Ramesh ke khate mein daal do",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "रमेश के खफे मेंडाल्दो",
+   "ms": 196,
+   "audio_s": 2.04
+  },
+  {
+   "id": "hi-13",
+   "lang": "hi",
+   "said": "Ramesh ka kitna baaki hai",
+   "intent": "CHECK_BALANCE",
+   "heard": "रमेश का कितना बाकी है",
+   "ms": 179,
+   "audio_s": 1.9
+  },
+  {
+   "id": "hi-14",
+   "lang": "hi",
+   "said": "Ramesh ne paanch sau diye",
+   "intent": "RECORD_PAYMENT",
+   "heard": "रमेश निक पाँच साव्दिय",
+   "ms": 203,
+   "audio_s": 1.86
+  },
+  {
+   "id": "hi-15",
+   "lang": "hi",
+   "said": "aaj ka hisaab batao",
+   "intent": "DAILY_SUMMARY",
+   "heard": "आजका ही सब बाटेो",
+   "ms": 172,
+   "audio_s": 1.64
+  },
+  {
+   "id": "hi-16",
+   "lang": "hi",
+   "said": "Sunita ko yaad dilao",
+   "intent": "GENERATE_REMINDER",
+   "heard": "सुनिता को याड डिलेों",
+   "ms": 182,
+   "audio_s": 1.7
+  },
+  {
+   "id": "hi-17",
+   "lang": "hi",
+   "said": "haan",
+   "intent": "CONFIRM",
+   "heard": "हान",
+   "ms": 113,
+   "audio_s": 0.73
+  },
+  {
+   "id": "hi-18",
+   "lang": "hi",
+   "said": "nahi rehne do",
+   "intent": "CANCEL",
+   "heard": "नहीं रेंदो?",
+   "ms": 156,
+   "audio_s": 1.16
+  },
+  {
+   "id": "hi-19",
+   "lang": "hi",
+   "said": "pichla wapas lo",
+   "intent": "UNDO",
+   "heard": "अपिकल वापस लोग",
+   "ms": 173,
+   "audio_s": 1.26
+  },
+  {
+   "id": "hi-20",
+   "lang": "hi",
+   "said": "dedh kilo aata",
+   "intent": "ADD_ITEM",
+   "heard": "देख किलो आटा",
+   "ms": 172,
+   "audio_s": 1.25
+  },
+  {
+   "id": "en-01",
+   "lang": "en",
+   "said": "two kilo dal",
+   "intent": "ADD_ITEM",
+   "heard": "2 kilo doll.",
+   "ms": 125,
+   "audio_s": 1.29
+  },
+  {
+   "id": "en-02",
+   "lang": "en",
+   "said": "five kilo rice",
+   "intent": "ADD_ITEM",
+   "heard": "5 kilo rice",
+   "ms": 117,
+   "audio_s": 1.71
+  },
+  {
+   "id": "en-03",
+   "lang": "en",
+   "said": "one kilo sugar and two hundred grams tea",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "1 kg sugar and 200 g tea",
+   "ms": 134,
+   "audio_s": 3.35
+  },
+  {
+   "id": "en-04",
+   "lang": "en",
+   "said": "one litre oil one hundred forty rupees",
+   "intent": "ADD_ITEM",
+   "heard": "1 liter oil 140 rupees",
+   "ms": 125,
+   "audio_s": 3.29
+  },
+  {
+   "id": "en-05",
+   "lang": "en",
+   "said": "three packets of maggi",
+   "intent": "ADD_ITEM",
+   "heard": "3 packets of Maggi",
+   "ms": 125,
+   "audio_s": 2.04
+  },
+  {
+   "id": "en-06",
+   "lang": "en",
+   "said": "one dozen eggs",
+   "intent": "ADD_ITEM",
+   "heard": "1 dozen eggs",
+   "ms": 118,
+   "audio_s": 1.68
+  },
+  {
+   "id": "en-07",
+   "lang": "en",
+   "said": "remove the dal",
+   "intent": "REMOVE_ITEM",
+   "heard": "Remove the dull.",
+   "ms": 120,
+   "audio_s": 1.34
+  },
+  {
+   "id": "en-08",
+   "lang": "en",
+   "said": "make rice three kilo",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "Make rice 3 kg",
+   "ms": 121,
+   "audio_s": 1.78
+  },
+  {
+   "id": "en-09",
+   "lang": "en",
+   "said": "ten rupees discount",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "10 rupees discount.",
+   "ms": 120,
+   "audio_s": 1.84
+  },
+  {
+   "id": "en-10",
+   "lang": "en",
+   "said": "paid in cash",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "Speed in cash.",
+   "ms": 120,
+   "audio_s": 1.36
+  },
+  {
+   "id": "en-11",
+   "lang": "en",
+   "said": "paid by UPI",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "Speed by UPI",
+   "ms": 119,
+   "audio_s": 1.67
+  },
+  {
+   "id": "en-12",
+   "lang": "en",
+   "said": "put it on Ramesh's account",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "Put it on Drimash's account.",
+   "ms": 137,
+   "audio_s": 2.24
+  },
+  {
+   "id": "en-13",
+   "lang": "en",
+   "said": "how much does Ramesh owe",
+   "intent": "CHECK_BALANCE",
+   "heard": "How much does Ramesh owe?",
+   "ms": 138,
+   "audio_s": 2.05
+  },
+  {
+   "id": "en-14",
+   "lang": "en",
+   "said": "Ramesh paid five hundred",
+   "intent": "RECORD_PAYMENT",
+   "heard": "Ramesh, paid 500.",
+   "ms": 134,
+   "audio_s": 2.35
+  },
+  {
+   "id": "en-15",
+   "lang": "en",
+   "said": "today's summary",
+   "intent": "DAILY_SUMMARY",
+   "heard": "Today's summary",
+   "ms": 118,
+   "audio_s": 1.31
+  },
+  {
+   "id": "en-16",
+   "lang": "en",
+   "said": "remind Sunita",
+   "intent": "GENERATE_REMINDER",
+   "heard": "Remind Sunita",
+   "ms": 120,
+   "audio_s": 1.52
+  },
+  {
+   "id": "en-17",
+   "lang": "en",
+   "said": "yes",
+   "intent": "CONFIRM",
+   "heard": "Yes.",
+   "ms": 288,
+   "audio_s": 0.85
+  },
+  {
+   "id": "en-18",
+   "lang": "en",
+   "said": "no cancel",
+   "intent": "CANCEL",
+   "heard": "No chance.",
+   "ms": 117,
+   "audio_s": 1.24
+  },
+  {
+   "id": "en-19",
+   "lang": "en",
+   "said": "undo",
+   "intent": "UNDO",
+   "heard": "undo.",
+   "ms": 113,
+   "audio_s": 0.78
+  },
+  {
+   "id": "en-20",
+   "lang": "en",
+   "said": "one and a half kilo flour",
+   "intent": "ADD_ITEM",
+   "heard": "1.5 kg flour",
+   "ms": 125,
+   "audio_s": 2.32
+  },
+  {
+   "id": "te-01",
+   "lang": "te",
+   "said": "పప్పు రెండు కిలోలు",
+   "intent": "ADD_ITEM",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 967,
+   "audio_s": 1.62
+  },
+  {
+   "id": "te-02",
+   "lang": "te",
+   "said": "బియ్యం ఐదు కిలోలు",
+   "intent": "ADD_ITEM",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 974,
+   "audio_s": 1.74
+  },
+  {
+   "id": "te-03",
+   "lang": "te",
+   "said": "చక్కెర ఒక కిలో టీ పొడి రెండు వందల గ్రాములు",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 975,
+   "audio_s": 3.36
+  },
+  {
+   "id": "te-04",
+   "lang": "te",
+   "said": "నూనె ఒక లీటరు నూట నలభై రూపాయలు",
+   "intent": "ADD_ITEM",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 977,
+   "audio_s": 2.92
+  },
+  {
+   "id": "te-05",
+   "lang": "te",
+   "said": "మ్యాగీ మూడు ప్యాకెట్లు",
+   "intent": "ADD_ITEM",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 1014,
+   "audio_s": 1.9
+  },
+  {
+   "id": "te-06",
+   "lang": "te",
+   "said": "గుడ్లు ఒక డజను",
+   "intent": "ADD_ITEM",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 973,
+   "audio_s": 1.61
+  },
+  {
+   "id": "te-07",
+   "lang": "te",
+   "said": "పప్పు తీసేయండి",
+   "intent": "REMOVE_ITEM",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 982,
+   "audio_s": 1.56
+  },
+  {
+   "id": "te-08",
+   "lang": "te",
+   "said": "బియ్యం మూడు కిలోలు చేయండి",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "వారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 964,
+   "audio_s": 2.16
+  },
+  {
+   "id": "te-09",
+   "lang": "te",
+   "said": "పది రూపాయలు తగ్గింపు",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 959,
+   "audio_s": 1.97
+  },
+  {
+   "id": "te-10",
+   "lang": "te",
+   "said": "క్యాష్",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 982,
+   "audio_s": 0.8
+  },
+  {
+   "id": "te-11",
+   "lang": "te",
+   "said": "యూపీఐ ద్వారా",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 965,
+   "audio_s": 1.3
+  },
+  {
+   "id": "te-12",
+   "lang": "te",
+   "said": "రమేష్ ఖాతాలో వేయండి",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 958,
+   "audio_s": 2.06
+  },
+  {
+   "id": "te-13",
+   "lang": "te",
+   "said": "రమేష్ బాకీ ఎంత",
+   "intent": "CHECK_BALANCE",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 963,
+   "audio_s": 1.72
+  },
+  {
+   "id": "te-14",
+   "lang": "te",
+   "said": "రమేష్ ఐదు వందలు ఇచ్చాడు",
+   "intent": "RECORD_PAYMENT",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 977,
+   "audio_s": 2.14
+  },
+  {
+   "id": "te-15",
+   "lang": "te",
+   "said": "ఈ రోజు లెక్క చెప్పండి",
+   "intent": "DAILY_SUMMARY",
+   "heard": "మారిల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల్ల",
+   "ms": 968,
+   "audio_s": 1.94
+  },
+  {
+   "id": "te-16",
+   "lang": "te",
+   "said": "సునీతకు గుర్తు చేయండి",
+   "intent": "GENERATE_REMINDER",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 979,
+   "audio_s": 1.99
+  },
+  {
+   "id": "te-17",
+   "lang": "te",
+   "said": "అవును",
+   "intent": "CONFIRM",
+   "heard": "వారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారార",
+   "ms": 978,
+   "audio_s": 0.76
+  },
+  {
+   "id": "te-18",
+   "lang": "te",
+   "said": "వద్దు",
+   "intent": "CANCEL",
+   "heard": "వారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారార",
+   "ms": 977,
+   "audio_s": 0.83
+  },
+  {
+   "id": "te-19",
+   "lang": "te",
+   "said": "వెనక్కి తీసుకోండి",
+   "intent": "UNDO",
+   "heard": "సినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 964,
+   "audio_s": 1.73
+  },
+  {
+   "id": "te-20",
+   "lang": "te",
+   "said": "ఒకటిన్నర కిలో పిండి",
+   "intent": "ADD_ITEM",
+   "heard": "వారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారారార",
+   "ms": 963,
+   "audio_s": 1.94
+  },
+  {
+   "id": "ta-01",
+   "lang": "ta",
+   "said": "பருப்பு இரண்டு கிலோ",
+   "intent": "ADD_ITEM",
+   "heard": "பருப்பு இரண்டு கிளோம்",
+   "ms": 178,
+   "audio_s": 1.54
+  },
+  {
+   "id": "ta-02",
+   "lang": "ta",
+   "said": "அரிசி ஐந்து கிலோ",
+   "intent": "ADD_ITEM",
+   "heard": "ரிசி 5 கிலோ.",
+   "ms": 145,
+   "audio_s": 1.5
+  },
+  {
+   "id": "ta-03",
+   "lang": "ta",
+   "said": "சர்க்கரை ஒரு கிலோ டீ தூள் இருநூறு கிராம்",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "சர்க்கறை ஒரு கிலோதி தூள் 200 கிராம்.",
+   "ms": 212,
+   "audio_s": 2.83
+  },
+  {
+   "id": "ta-04",
+   "lang": "ta",
+   "said": "எண்ணெய் ஒரு லிட்டர் நூற்று நாற்பது ரூபாய்",
+   "intent": "ADD_ITEM",
+   "heard": "என்னை ஒரு கண்ணின் 140 ரூபாய்",
+   "ms": 190,
+   "audio_s": 2.74
+  },
+  {
+   "id": "ta-05",
+   "lang": "ta",
+   "said": "மேகி மூன்று பாக்கெட்",
+   "intent": "ADD_ITEM",
+   "heard": "மேகி மூன்று பாக்கிட்ட",
+   "ms": 177,
+   "audio_s": 1.64
+  },
+  {
+   "id": "ta-06",
+   "lang": "ta",
+   "said": "முட்டை ஒரு டஜன்",
+   "intent": "ADD_ITEM",
+   "heard": "முட்டை ஒரு தயன்",
+   "ms": 154,
+   "audio_s": 1.45
+  },
+  {
+   "id": "ta-07",
+   "lang": "ta",
+   "said": "பருப்பை எடுத்துவிடுங்கள்",
+   "intent": "REMOVE_ITEM",
+   "heard": "பருப்பை எடுத்துவிடுங்கள்.",
+   "ms": 188,
+   "audio_s": 1.69
+  },
+  {
+   "id": "ta-08",
+   "lang": "ta",
+   "said": "அரிசி மூன்று கிலோ ஆக்குங்கள்",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "ஆறிசி 3 கிலோ ஆக்குங்கள்",
+   "ms": 175,
+   "audio_s": 2.08
+  },
+  {
+   "id": "ta-09",
+   "lang": "ta",
+   "said": "பத்து ரூபாய் தள்ளுபடி",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "10 ரூபாய் தல்லுப்படி",
+   "ms": 172,
+   "audio_s": 1.72
+  },
+  {
+   "id": "ta-10",
+   "lang": "ta",
+   "said": "கேஷ்",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "கேஷ்",
+   "ms": 121,
+   "audio_s": 0.68
+  },
+  {
+   "id": "ta-11",
+   "lang": "ta",
+   "said": "யுபிஐ மூலம்",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "யுபிரை முளம்",
+   "ms": 150,
+   "audio_s": 1.2
+  },
+  {
+   "id": "ta-12",
+   "lang": "ta",
+   "said": "ரமேஷ் கணக்கில் போடுங்கள்",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "ரமேஷ் கணக்கில் பொடுங்கள்",
+   "ms": 190,
+   "audio_s": 1.92
+  },
+  {
+   "id": "ta-13",
+   "lang": "ta",
+   "said": "ரமேஷ் எவ்வளவு பாக்கி",
+   "intent": "CHECK_BALANCE",
+   "heard": "ரமஷ ஏவ்வளவி பாக்கி",
+   "ms": 175,
+   "audio_s": 1.85
+  },
+  {
+   "id": "ta-14",
+   "lang": "ta",
+   "said": "ரமேஷ் ஐநூறு கொடுத்தார்",
+   "intent": "RECORD_PAYMENT",
+   "heard": "ரமேஷ 500 கொடுத்தார்.",
+   "ms": 168,
+   "audio_s": 1.87
+  },
+  {
+   "id": "ta-15",
+   "lang": "ta",
+   "said": "இன்றைய கணக்கு சொல்லுங்கள்",
+   "intent": "DAILY_SUMMARY",
+   "heard": "இன்றைய கணக்குச் சொல்லுங்கள்.",
+   "ms": 193,
+   "audio_s": 1.88
+  },
+  {
+   "id": "ta-16",
+   "lang": "ta",
+   "said": "சுனிதாவுக்கு நினைவூட்டுங்கள்",
+   "intent": "GENERATE_REMINDER",
+   "heard": "சுனிதாவுக்கு நினைவூட்டுங்கள்.",
+   "ms": 201,
+   "audio_s": 2.02
+  },
+  {
+   "id": "ta-17",
+   "lang": "ta",
+   "said": "ஆமாம்",
+   "intent": "CONFIRM",
+   "heard": "அம்மாம்.",
+   "ms": 128,
+   "audio_s": 0.81
+  },
+  {
+   "id": "ta-18",
+   "lang": "ta",
+   "said": "வேண்டாம்",
+   "intent": "CANCEL",
+   "heard": "வின்டம்",
+   "ms": 132,
+   "audio_s": 0.89
+  },
+  {
+   "id": "ta-19",
+   "lang": "ta",
+   "said": "திரும்பப் பெறுங்கள்",
+   "intent": "UNDO",
+   "heard": "பெருங்கள்",
+   "ms": 136,
+   "audio_s": 1.27
+  },
+  {
+   "id": "ta-20",
+   "lang": "ta",
+   "said": "ஒன்றரை கிலோ மாவு",
+   "intent": "ADD_ITEM",
+   "heard": "ஒன்றை ரைக்கிலோமாகு",
+   "ms": 173,
+   "audio_s": 1.58
+  },
+  {
+   "id": "mr-01",
+   "lang": "mr",
+   "said": "डाळ दोन किलो",
+   "intent": "ADD_ITEM",
+   "heard": "डल 2 kg",
+   "ms": 127,
+   "audio_s": 1.25
+  },
+  {
+   "id": "mr-02",
+   "lang": "mr",
+   "said": "तांदूळ पाच किलो",
+   "intent": "ADD_ITEM",
+   "heard": "ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ",
+   "ms": 952,
+   "audio_s": 1.4
+  },
+  {
+   "id": "mr-03",
+   "lang": "mr",
+   "said": "साखर एक किलो आणि चहा पावडर दोनशे ग्रॅम",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ",
+   "ms": 953,
+   "audio_s": 3.27
+  },
+  {
+   "id": "mr-04",
+   "lang": "mr",
+   "said": "तेल एक लिटर एकशे चाळीस रुपये",
+   "intent": "ADD_ITEM",
+   "heard": "ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ",
+   "ms": 952,
+   "audio_s": 2.32
+  },
+  {
+   "id": "mr-05",
+   "lang": "mr",
+   "said": "मॅगी तीन पाकीट",
+   "intent": "ADD_ITEM",
+   "heard": "मैं गी तीं पाकिट",
+   "ms": 170,
+   "audio_s": 1.71
+  },
+  {
+   "id": "mr-06",
+   "lang": "mr",
+   "said": "अंडी एक डझन",
+   "intent": "ADD_ITEM",
+   "heard": "अंदी एक दचन",
+   "ms": 157,
+   "audio_s": 1.23
+  },
+  {
+   "id": "mr-07",
+   "lang": "mr",
+   "said": "डाळ काढून टाका",
+   "intent": "REMOVE_ITEM",
+   "heard": "डल का दून ताका",
+   "ms": 163,
+   "audio_s": 1.51
+  },
+  {
+   "id": "mr-08",
+   "lang": "mr",
+   "said": "तांदूळ तीन किलो करा",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "तान्दूल तीन किलो करा",
+   "ms": 185,
+   "audio_s": 1.67
+  },
+  {
+   "id": "mr-09",
+   "lang": "mr",
+   "said": "दहा रुपये सूट",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "दहा रुपाय सुप",
+   "ms": 170,
+   "audio_s": 1.48
+  },
+  {
+   "id": "mr-10",
+   "lang": "mr",
+   "said": "रोख",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ",
+   "ms": 952,
+   "audio_s": 0.7
+  },
+  {
+   "id": "mr-11",
+   "lang": "mr",
+   "said": "यूपीआयने दिले",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू ू",
+   "ms": 953,
+   "audio_s": 1.32
+  },
+  {
+   "id": "mr-12",
+   "lang": "mr",
+   "said": "रमेशच्या खात्यात टाका",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "रमेशच्या कात्यात्ताका",
+   "ms": 191,
+   "audio_s": 2.13
+  },
+  {
+   "id": "mr-13",
+   "lang": "mr",
+   "said": "रमेशचे किती बाकी आहे",
+   "intent": "CHECK_BALANCE",
+   "heard": "रमिश्चे किती बागी आहे",
+   "ms": 194,
+   "audio_s": 1.92
+  },
+  {
+   "id": "mr-14",
+   "lang": "mr",
+   "said": "रमेशने पाचशे दिले",
+   "intent": "RECORD_PAYMENT",
+   "heard": "रमिशने पाच्च्चिदिले",
+   "ms": 199,
+   "audio_s": 1.76
+  },
+  {
+   "id": "mr-15",
+   "lang": "mr",
+   "said": "आजचा हिशोब सांगा",
+   "intent": "DAILY_SUMMARY",
+   "heard": "अज्च्चा हिशोट साम्गा",
+   "ms": 199,
+   "audio_s": 1.66
+  },
+  {
+   "id": "mr-16",
+   "lang": "mr",
+   "said": "सुनीताला आठवण करून द्या",
+   "intent": "GENERATE_REMINDER",
+   "heard": "ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ ौ",
+   "ms": 953,
+   "audio_s": 2.12
+  },
+  {
+   "id": "mr-17",
+   "lang": "mr",
+   "said": "हो",
+   "intent": "CONFIRM",
+   "heard": "ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ ॐ",
+   "ms": 950,
+   "audio_s": 0.55
+  },
+  {
+   "id": "mr-18",
+   "lang": "mr",
+   "said": "नको",
+   "intent": "CANCEL",
+   "heard": "नकु",
+   "ms": 123,
+   "audio_s": 0.72
+  },
+  {
+   "id": "mr-19",
+   "lang": "mr",
+   "said": "मागचे परत घ्या",
+   "intent": "UNDO",
+   "heard": "मागजे परत्ग्या",
+   "ms": 168,
+   "audio_s": 1.43
+  },
+  {
+   "id": "mr-20",
+   "lang": "mr",
+   "said": "दीड किलो पीठ",
+   "intent": "ADD_ITEM",
+   "heard": "दिद किलो पिट",
+   "ms": 158,
+   "audio_s": 1.29
+  },
+  {
+   "id": "bn-01",
+   "lang": "bn",
+   "said": "ডাল দুই কেজি",
+   "intent": "ADD_ITEM",
+   "heard": "༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ �",
+   "ms": 957,
+   "audio_s": 1.27
+  },
+  {
+   "id": "bn-02",
+   "lang": "bn",
+   "said": "চাল পাঁচ কেজি",
+   "intent": "ADD_ITEM",
+   "heard": "चाल ताच्के जी",
+   "ms": 161,
+   "audio_s": 1.33
+  },
+  {
+   "id": "bn-03",
+   "lang": "bn",
+   "said": "চিনি এক কেজি আর চা পাতা দুশো গ্রাম",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 956,
+   "audio_s": 2.68
+  },
+  {
+   "id": "bn-04",
+   "lang": "bn",
+   "said": "তেল এক লিটার একশো চল্লিশ টাকা",
+   "intent": "ADD_ITEM",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 970,
+   "audio_s": 2.59
+  },
+  {
+   "id": "bn-05",
+   "lang": "bn",
+   "said": "ম্যাগি তিন প্যাকেট",
+   "intent": "ADD_ITEM",
+   "heard": "ༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀ",
+   "ms": 966,
+   "audio_s": 1.44
+  },
+  {
+   "id": "bn-06",
+   "lang": "bn",
+   "said": "ডিম এক ডজন",
+   "intent": "ADD_ITEM",
+   "heard": "༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼༼",
+   "ms": 953,
+   "audio_s": 1.22
+  },
+  {
+   "id": "bn-07",
+   "lang": "bn",
+   "said": "ডাল বাদ দিন",
+   "intent": "REMOVE_ITEM",
+   "heard": "ताल बाग दिन",
+   "ms": 154,
+   "audio_s": 1.17
+  },
+  {
+   "id": "bn-08",
+   "lang": "bn",
+   "said": "চাল তিন কেজি করুন",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "चाल 3 केजी कोरुन",
+   "ms": 165,
+   "audio_s": 1.61
+  },
+  {
+   "id": "bn-09",
+   "lang": "bn",
+   "said": "দশ টাকা ছাড়",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "ༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀ",
+   "ms": 954,
+   "audio_s": 1.46
+  },
+  {
+   "id": "bn-10",
+   "lang": "bn",
+   "said": "নগদ",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "ༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀ",
+   "ms": 954,
+   "audio_s": 0.81
+  },
+  {
+   "id": "bn-11",
+   "lang": "bn",
+   "said": "ইউপিআই দিয়ে",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "ಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈಈ",
+   "ms": 970,
+   "audio_s": 1.2
+  },
+  {
+   "id": "bn-12",
+   "lang": "bn",
+   "said": "রমেশের খাতায় লিখুন",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "నినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినినిన",
+   "ms": 967,
+   "audio_s": 1.9
+  },
+  {
+   "id": "bn-13",
+   "lang": "bn",
+   "said": "রমেশের কত বাকি",
+   "intent": "CHECK_BALANCE",
+   "heard": "ༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀ",
+   "ms": 954,
+   "audio_s": 1.75
+  },
+  {
+   "id": "bn-14",
+   "lang": "bn",
+   "said": "রমেশ পাঁচশো দিয়েছে",
+   "intent": "RECORD_PAYMENT",
+   "heard": "ༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀ",
+   "ms": 955,
+   "audio_s": 1.95
+  },
+  {
+   "id": "bn-15",
+   "lang": "bn",
+   "said": "আজকের হিসাব বলুন",
+   "intent": "DAILY_SUMMARY",
+   "heard": "आजके रिशाब बोलुन",
+   "ms": 185,
+   "audio_s": 1.63
+  },
+  {
+   "id": "bn-16",
+   "lang": "bn",
+   "said": "সুনীতাকে মনে করিয়ে দিন",
+   "intent": "GENERATE_REMINDER",
+   "heard": "ༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀ",
+   "ms": 954,
+   "audio_s": 2.17
+  },
+  {
+   "id": "bn-17",
+   "lang": "bn",
+   "said": "হ্যাঁ",
+   "intent": "CONFIRM",
+   "heard": "༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ ༼ �",
+   "ms": 996,
+   "audio_s": 0.47
+  },
+  {
+   "id": "bn-18",
+   "lang": "bn",
+   "said": "না থাক",
+   "intent": "CANCEL",
+   "heard": "नाखाए",
+   "ms": 159,
+   "audio_s": 0.91
+  },
+  {
+   "id": "bn-19",
+   "lang": "bn",
+   "said": "আগেরটা ফেরত নিন",
+   "intent": "UNDO",
+   "heard": "ༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀༀ",
+   "ms": 1025,
+   "audio_s": 1.5
+  },
+  {
+   "id": "bn-20",
+   "lang": "bn",
+   "said": "দেড় কেজি আটা",
+   "intent": "ADD_ITEM",
+   "heard": "देर के जी आता",
+   "ms": 191,
+   "audio_s": 1.29
+  }
+ ]
+}

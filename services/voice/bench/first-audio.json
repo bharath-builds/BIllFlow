@@ -1,0 +1,468 @@
+{
+ "summary": {
+  "hi": {
+   "first_ms_p50": 1,
+   "first_ms_max": 397,
+   "gap_ms_max": 0
+  },
+  "en": {
+   "first_ms_p50": 1,
+   "first_ms_max": 394,
+   "gap_ms_max": 0
+  },
+  "te": {
+   "first_ms_p50": 3308,
+   "first_ms_max": 5505,
+   "gap_ms_max": 2168
+  },
+  "ta": {
+   "first_ms_p50": 2736,
+   "first_ms_max": 4139,
+   "gap_ms_max": 3097
+  },
+  "mr": {
+   "first_ms_p50": 3301,
+   "first_ms_max": 4216,
+   "gap_ms_max": 2963
+  },
+  "bn": {
+   "first_ms_p50": 3230,
+   "first_ms_max": 4406,
+   "gap_ms_max": 2319
+  }
+ },
+ "rows": [
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "item",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "half",
+   "pieces": 1,
+   "first_ms": 0,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "total",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "credit",
+   "pieces": 2,
+   "first_ms": 397,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "upi",
+   "pieces": 2,
+   "first_ms": 270,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "fifteen",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "fifty",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "lakh",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "hi",
+   "voice": "kokoro:hf_alpha",
+   "sentence": "payment",
+   "pieces": 2,
+   "first_ms": 234,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "item",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "half",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "total",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "credit",
+   "pieces": 2,
+   "first_ms": 394,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "upi",
+   "pieces": 2,
+   "first_ms": 254,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "fifteen",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "fifty",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "lakh",
+   "pieces": 1,
+   "first_ms": 1,
+   "gap_ms": 0
+  },
+  {
+   "lang": "en",
+   "voice": "kokoro:bf_emma",
+   "sentence": "payment",
+   "pieces": 2,
+   "first_ms": 273,
+   "gap_ms": 0
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "item",
+   "pieces": 2,
+   "first_ms": 2853,
+   "gap_ms": 945
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "half",
+   "pieces": 2,
+   "first_ms": 3195,
+   "gap_ms": 0
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "total",
+   "pieces": 1,
+   "first_ms": 3832,
+   "gap_ms": 0
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "credit",
+   "pieces": 2,
+   "first_ms": 5505,
+   "gap_ms": 2168
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "upi",
+   "pieces": 2,
+   "first_ms": 3308,
+   "gap_ms": 1456
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "fifteen",
+   "pieces": 1,
+   "first_ms": 3330,
+   "gap_ms": 0
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "fifty",
+   "pieces": 1,
+   "first_ms": 3203,
+   "gap_ms": 0
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "lakh",
+   "pieces": 1,
+   "first_ms": 3840,
+   "gap_ms": 0
+  },
+  {
+   "lang": "te",
+   "voice": "parler:Lalitha",
+   "sentence": "payment",
+   "pieces": 2,
+   "first_ms": 3015,
+   "gap_ms": 1992
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "item",
+   "pieces": 2,
+   "first_ms": 1907,
+   "gap_ms": 816
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "half",
+   "pieces": 2,
+   "first_ms": 2421,
+   "gap_ms": 87
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "total",
+   "pieces": 1,
+   "first_ms": 3300,
+   "gap_ms": 0
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "credit",
+   "pieces": 2,
+   "first_ms": 4139,
+   "gap_ms": 3097
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "upi",
+   "pieces": 2,
+   "first_ms": 3056,
+   "gap_ms": 1032
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "fifteen",
+   "pieces": 1,
+   "first_ms": 2736,
+   "gap_ms": 0
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "fifty",
+   "pieces": 1,
+   "first_ms": 2471,
+   "gap_ms": 0
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "lakh",
+   "pieces": 1,
+   "first_ms": 3982,
+   "gap_ms": 0
+  },
+  {
+   "lang": "ta",
+   "voice": "parler:Jaya",
+   "sentence": "payment",
+   "pieces": 2,
+   "first_ms": 2541,
+   "gap_ms": 1691
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "item",
+   "pieces": 2,
+   "first_ms": 2138,
+   "gap_ms": 1069
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "half",
+   "pieces": 2,
+   "first_ms": 2029,
+   "gap_ms": 500
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "total",
+   "pieces": 1,
+   "first_ms": 3301,
+   "gap_ms": 0
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "credit",
+   "pieces": 2,
+   "first_ms": 4216,
+   "gap_ms": 2434
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "upi",
+   "pieces": 2,
+   "first_ms": 3062,
+   "gap_ms": 1696
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "fifteen",
+   "pieces": 1,
+   "first_ms": 3371,
+   "gap_ms": 0
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "fifty",
+   "pieces": 1,
+   "first_ms": 3506,
+   "gap_ms": 0
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "lakh",
+   "pieces": 1,
+   "first_ms": 4063,
+   "gap_ms": 0
+  },
+  {
+   "lang": "mr",
+   "voice": "parler:Sunita",
+   "sentence": "payment",
+   "pieces": 2,
+   "first_ms": 2599,
+   "gap_ms": 2963
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "item",
+   "pieces": 2,
+   "first_ms": 2602,
+   "gap_ms": 789
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "half",
+   "pieces": 2,
+   "first_ms": 2413,
+   "gap_ms": 584
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "total",
+   "pieces": 1,
+   "first_ms": 3230,
+   "gap_ms": 0
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "credit",
+   "pieces": 2,
+   "first_ms": 4406,
+   "gap_ms": 2268
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "upi",
+   "pieces": 2,
+   "first_ms": 3502,
+   "gap_ms": 1290
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "fifteen",
+   "pieces": 1,
+   "first_ms": 3223,
+   "gap_ms": 0
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "fifty",
+   "pieces": 1,
+   "first_ms": 3396,
+   "gap_ms": 0
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "lakh",
+   "pieces": 1,
+   "first_ms": 3736,
+   "gap_ms": 0
+  },
+  {
+   "lang": "bn",
+   "voice": "parler:Aditi",
+   "sentence": "payment",
+   "pieces": 2,
+   "first_ms": 2862,
+   "gap_ms": 2319
+  }
+ ]
+}

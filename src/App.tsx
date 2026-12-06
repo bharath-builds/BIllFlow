@@ -1,22 +1,38 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { PinLock } from './components/PinLock';
+import { isUnlocked } from './state/pin';
+import { Metrics } from './screens/Metrics';
 import { AssistantSheet } from './components/AssistantSheet';
 import { MicButton } from './components/MicButton';
 import { BottomNav, Sidebar } from './components/Nav';
+import { ReceiptSheet } from './components/ReceiptSheet';
 import { ReminderSheet } from './components/ReminderSheet';
 import { Toast } from './components/Toast';
 import { Billing } from './screens/Billing';
 import { CustomerProfile, Customers } from './screens/Customers';
+import { CatalogueSetup } from './screens/CatalogueSetup';
 import { Home } from './screens/Home';
+import { ImportProducts } from './screens/ImportProducts';
 import { Onboarding } from './screens/Onboarding';
+import { Products } from './screens/Products';
 import { Settings } from './screens/Settings';
 import { Transactions } from './screens/Transactions';
 import { useRoute, type Route } from './state/router';
 import { toast, useStore } from './state/store';
+import { useDevice } from './assistant/device';
+import { warmAllNatural } from './voice/naturalVoice';
+
+// Developer-only; a separate chunk, so the shop's app never downloads it.
+const DevVoices = lazy(() => import('./screens/DevVoices').then((m) => ({ default: m.DevVoices })));
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case 'billing':
       return <Billing />;
+    case 'products':
+      return <Products />;
+    case 'import':
+      return <ImportProducts />;
     case 'customers':
       return <Customers />;
     case 'customer':
@@ -25,6 +41,14 @@ function Screen({ route }: { route: Route }) {
       return <Transactions />;
     case 'settings':
       return <Settings />;
+    case 'metrics':
+      return <Metrics />;
+    case 'dev-voices':
+      return (
+        <Suspense fallback={null}>
+          <DevVoices />
+        </Suspense>
+      );
     default:
       return <Home />;
   }
@@ -35,24 +59,52 @@ export function App() {
   const lang = useStore((s) => s.data.settings.lang);
   const storageStatus = useStore((s) => s.storageStatus);
   const route = useRoute();
+  const scope = useStore((s) => s.scope);
+  const pinHash = useStore((s) => s.data.settings.pinHash);
+  const [, setUnlockTick] = useState(0);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'en' ? 'en-IN' : lang;
   }, [lang]);
+
+  const natural = useDevice().settings.tts;
+  useEffect(() => {
+    // Load the natural voices when the app opens (the shop's language first), so no reply is a cold start.
+    if (natural.natural) void warmAllNatural(natural.url, lang);
+  }, [natural.natural, natural.url, lang]);
 
   useEffect(() => {
     if (storageStatus === 'recovered') toast('Saved data could not be read, so the sample shop was restored. A backup was kept.', 'error');
   }, [storageStatus]);
 
   useEffect(() => {
+    // The plain link is sent to #/welcome in main.tsx. A new visitor at #/ lands there too, so browser Back returns to it after the demo.
+    if (!onboarded && window.location.hash === '#/') window.history.replaceState(null, '', '#/welcome');
+  }, [onboarded]);
+
+  useEffect(() => {
     // Newer Chrome returns a Promise from scrollTo, so don't use it as the effect's return value.
     window.scrollTo?.(0, 0);
   }, [route.name]);
 
-  if (!onboarded) {
+  // The landing page is public, so it shows before the PIN lock; "Back to shop" then asks for the PIN.
+  if (!onboarded || route.name === 'welcome') {
     return (
       <>
         <Onboarding />
+        <Toast />
+      </>
+    );
+  }
+
+  if (pinHash && !isUnlocked(scope)) {
+    return <PinLock onUnlock={() => setUnlockTick((n) => n + 1)} />;
+  }
+
+  if (route.name === 'setup') {
+    return (
+      <>
+        <CatalogueSetup />
         <Toast />
       </>
     );
@@ -78,6 +130,7 @@ export function App() {
       <BottomNav route={route} />
       <AssistantSheet />
       <ReminderSheet />
+      <ReceiptSheet />
       <Toast />
     </div>
   );

@@ -77,6 +77,6 @@ describe('primary acceptance journey (Hindi)', () => {
     expect(r.last.reminder?.message).toContain('Namaste Ramesh ji, aapke khate mein ₹720 baaki hain.');
 
     r = say(s, 'Aaj kitna bika?');
-    expect(r.last.message).toBe('Aaj 670 rupaye ki bikri, 1 bill. Cash mila 200 rupaye.');
+    expect(r.last.message).toBe('Aaj 670 rupaye ki bikri, 1 bill. Cash 0, UPI 0, naya udhaar 670, udhaar wapasi 200 rupaye.');
   });
 });
