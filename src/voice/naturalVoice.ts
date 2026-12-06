@@ -16,12 +16,17 @@ export interface NaturalVoice {
   demo: boolean;
   /** Slow engines are cut at commas as well as at sentence ends. */
   clauses: boolean;
+  /** How long to wait for the first piece before the device voice takes over (slow engines wait longer). */
+  firstPieceTimeoutMs?: number;
 }
 
 /** The voices the owner chose by blind listening (docs/ai/MODEL_EVALUATION.md). */
 export const NATURAL_VOICES: Record<Lang, NaturalVoice> = {
   hi: { voice: 'kokoro:hf_alpha', demo: false, clauses: false },
   en: { voice: 'kokoro:bf_emma', demo: false, clauses: false },
+  // OmniVoice for Telugu, chosen again on 2026-12-06 after hearing both side by side: about 1 s a reply,
+  // against 3-6 s for Lalitha (Indic Parler-TTS, 'parler:Lalitha'), the commercial-licence pick, which the
+  // voice service still offers for when a commercial build needs it.
   te: { voice: 'omnivoice:female', demo: true, clauses: true },
   ta: { voice: 'omnivoice:female', demo: true, clauses: true },
   mr: { voice: 'omnivoice:female', demo: true, clauses: true },
@@ -180,7 +185,7 @@ export async function speakNatural(text: string, opts: NaturalOptions): Promise<
   for (let i = 0; i < pieces.length; i++) {
     let blob: Blob;
     try {
-      const ms = opts.firstPieceTimeoutMs ?? FIRST_PIECE_TIMEOUT_MS;
+      const ms = opts.firstPieceTimeoutMs ?? NATURAL_VOICES[opts.lang].firstPieceTimeoutMs ?? FIRST_PIECE_TIMEOUT_MS;
       blob = i === 0 ? await withTimeout(blobs[0], ms, () => ((timedOut = true), me.abort.abort())) : await blobs[i];
     } catch (e) {
       // Stopped from outside (barge-in, a new reply): say nothing more.

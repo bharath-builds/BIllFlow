@@ -10,6 +10,8 @@ Listens on 127.0.0.1 only. Nothing leaves the machine.
 Endpoints
     GET  /health                 {"ok": true, "engines": {...}}
     GET  /voices?lang=hi         voices for a language, with licence
+                                 Telugu: Indic Parler-TTS "Lalitha" (Apache-2.0), run in .venv-indic
+                                 by parler_worker.py; OmniVoice stays available as the demo voice
     POST /synth                  {"text", "lang", "voice", "rate"} -> audio/wav (24 kHz mono, 16-bit)
     POST /warm                   {"lang", "voice"}: load the model now (the app calls it when natural voice is on)
     POST /stt?lang=te            body: audio/wav (16 kHz mono) -> {"text", "ms", "engine"}
@@ -225,9 +227,82 @@ class OmniVoiceTts:
             self._prompts.clear()
 
 
+class ParlerTts:
+    """
+    AI4Bharat Indic Parler-TTS (Apache-2.0): Telugu voice Lalitha, the owner's
+    blind-listening pick (2026-12-05), commercial licence. Parler needs its own
+    environment (.venv-indic), so it runs in parler_worker.py as a child process.
+    Slower than OmniVoice: about 1.3-2.6 s before a short piece is ready on an M5.
+    """
+
+    id = "parler"
+    licence = "Apache-2.0"
+    PYTHON = HERE / ".venv-indic" / "bin" / "python"
+    VOICES = [
+        Voice("parler:Lalitha", "parler", "te", "Indic Parler-TTS · Lalitha (te, female)", "female", "Apache-2.0", True),
+    ]
+    LANGS = {"te"}
+
+    def __init__(self) -> None:
+        self._proc = None
+        self._lock = threading.Lock()
+        self.last_used = 0.0
+        self.rate = 44_100
+
+    @classmethod
+    def available(cls) -> bool:
+        return cls.PYTHON.exists()
+
+    @property
+    def loaded(self) -> bool:
+        return self._proc is not None and self._proc.poll() is None
+
+    def _worker(self):
+        import subprocess
+
+        if not self.loaded:
+            env = {**os.environ, "HF_HUB_OFFLINE": os.environ.get("HF_HUB_OFFLINE", "1")}
+            self._proc = subprocess.Popen(
+                [str(self.PYTHON), str(HERE / "parler_worker.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=None, env=env, cwd=str(HERE)
+            )
+        return self._proc
+
+    def synth(self, text: str, lang: str, voice: str, speed: float) -> np.ndarray:
+        import json
+
+        if lang not in self.LANGS:
+            raise HTTPException(400, f"Parler voice {voice} is not for {lang}")
+        with self._lock:
+            self.last_used = time.time()
+            proc = self._worker()
+            try:
+                proc.stdin.write((json.dumps({"text": text, "name": voice}, ensure_ascii=False) + "\n").encode())
+                proc.stdin.flush()
+                head = json.loads(proc.stdout.readline() or b"{}")
+                if not head.get("ok"):
+                    raise HTTPException(500, f"Parler: {head.get('error', 'worker stopped')}")
+                self.rate = int(head["rate"])
+                raw = proc.stdout.read(int(head["samples"]) * 4)
+            except (BrokenPipeError, ValueError) as e:
+                self._kill()
+                raise HTTPException(500, "Parler worker stopped") from e
+        return np.frombuffer(raw, dtype="<f4").astype(np.float32)
+
+    def _kill(self) -> None:
+        if self._proc is not None:
+            self._proc.kill()
+            self._proc = None
+
+    def unload(self) -> None:
+        with self._lock:
+            self._kill()
+
+
 ENGINES: dict[str, object] = {"kokoro": Kokoro()}
 if DEMO:
     ENGINES["omnivoice"] = OmniVoiceTts()
+if ParlerTts.available():
+    ENGINES["parler"] = ParlerTts()
 
 
 class IndicConformerStt:
