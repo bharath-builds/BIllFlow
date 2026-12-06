@@ -5,14 +5,15 @@ import { recordAndTranscribe, STT_HEALTH_TIMEOUT_MS } from './whisper';
 /**
  * Speech recognition with AI4Bharat IndicConformer 600M (MIT), served by the
  * BillFlow voice service on this computer (services/voice, POST /stt). Used for
- * Telugu: on the command benchmark it understood 19 of 20 Telugu commands,
- * against 8 for Whisper and the browser's uneven Telugu. Audio goes only to
+ * Telugu, Tamil, Marathi and Bengali: on the command benchmark it understood
+ * 19, 17, 18 and 14 of 20 (synthetic voices), against 8 of 20 Telugu for
+ * Whisper, which also loops or drops words in Tamil, Marathi and Bengali. Audio goes only to
  * this computer and is not kept. If the service is not reachable within 1.5 s,
  * or has no speech model, the app's other recognition is used instead.
  */
 
 /** Languages this app sends to IndicConformer. Hindi stays with the browser or Whisper, which handle Hinglish. */
-export const INDIC_STT_LANGS: Lang[] = ['te'];
+export const INDIC_STT_LANGS: Lang[] = ['te', 'ta', 'mr', 'bn'];
 
 const base = (url: string) => url.replace(/\/$/, '');
 

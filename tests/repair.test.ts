@@ -72,4 +72,22 @@ describe('transcript repair (near-miss words from speech recognition)', () => {
   it('only same-sound fixes while a question is open', () => {
     expect(repair('hi', 'वपस लो', true)).toBe('वपस लो');
   });
+
+  it('hears UPI however it is spelled', () => {
+    expect(intentOf('hi', 'यूपी से', true)).toBe('SAVE_UPI_BILL');
+    expect(intentOf('te', 'యుపిఐ ద్వారా', true)).toBe('SAVE_UPI_BILL');
+  });
+
+  it('joins a word split in two when it sounds exactly like one known word', () => {
+    expect(repair('ta', 'ஆம ஆம்')).toBe('ஆமாம்');
+  });
+
+  it('knows the words of a phrase on their own', () => {
+    expect(intentOf('hi', 'सुनीता को याद डिलओ')).toBe('GENERATE_REMINDER');
+  });
+
+  it('a same-sound spelling that changes the command wins over the first reading', () => {
+    expect(intentOf('hi', 'रमेश के खते में डाल दो', true)).toBe('SAVE_CREDIT_BILL');
+    expect(intentOf('mr', 'युपीआयने दिले', true)).toBe('SAVE_UPI_BILL');
+  });
 });

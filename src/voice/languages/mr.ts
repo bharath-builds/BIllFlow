@@ -21,7 +21,7 @@ export const mr: LanguagePack = {
   currency: ['रुपये', 'रुपया', 'rupaye'],
   perWords: ['प्रति', 'दर'],
   keywords: {
-    confirm: ['ho', 'hoy', 'thik aahe', 'barobar', 'हो', 'होय', 'ठीक आहे', 'बरोबर'],
+    confirm: ['ho', 'hoy', 'thik aahe', 'barobar', 'हो', 'होय', 'ठीक आहे', 'बरोबर', 'chalel', 'ho chalel', 'चालेल', 'हो चालेल'],
     cancel: ['nako', 'naahi', 'नको', 'नाही'],
     undo: ['maage ghya', 'मागे घ्या', 'परत घ्या', 'parat ghya'],
     clear: ['sagla kadha', 'navin bill', 'सगळं काढा', 'सगळे काढा', 'नवीन बिल'],

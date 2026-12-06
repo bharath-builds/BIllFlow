@@ -3,6 +3,7 @@ import { activeLearned } from '../domain/learning';
 import { getLexicon, LANGUAGES } from './languages';
 import { FINALE_KEYWORDS } from './languages/finale';
 import { phoneticKey } from './matcher';
+import { UPI_WORDS } from './parser';
 import { normalize, tokenize } from './normalizer';
 
 /**
@@ -28,6 +29,8 @@ export interface RepairContext {
   learned?: LearnedItem[];
   /** While a question is open (a new product's name, yes/no), only same-sound fixes. */
   strict?: boolean;
+  /** With strict: the words of known phrases count as known words too (no question is open). */
+  phraseWords?: boolean;
 }
 
 /** exact: same-sound fixes only (numbers, and words that move money or commit a bill); word: near misses too. */
@@ -47,6 +50,8 @@ interface Entry {
 /** The parser's phonetic key, with a few more foldings that recognisers blur. */
 export function soundKey(text: string): string {
   return phoneticKey(text)
+    // The English letter U, written in Indic scripts as "yu" (यूपी, యుపిఐ).
+    .replace(/^yu/, 'u')
     .replace(/c(?!h)/g, 'k')
     .replace(/x/g, 'ks')
     .replace(/ai|ei/g, 'e')
@@ -141,6 +146,8 @@ function vocabulary(ctx: RepairContext): { entries: Entry[]; known: Set<string> 
     const finale = FINALE_KEYWORDS[code] ?? {};
     for (const [group, phrases] of [...Object.entries(p.keywords), ...Object.entries(finale)]) for (const k of phrases ?? []) add(k, EXACT_GROUPS.has(group) ? 'exact' : 'word', code);
   }
+  // UPI and app names: the same in every language; a payment word, so same-sound only.
+  for (const k of UPI_WORDS) add(k, 'exact', ctx.lang);
   vocabCache = { lang: ctx.lang, products: ctx.products, customers: ctx.customers, learned: ctx.learned, entries, known };
   return vocabCache;
 }
@@ -157,10 +164,20 @@ export function repairTranscript(raw: string, ctx: RepairContext): string {
   const { entries, known } = vocabulary(ctx);
   // A word spelled differently but sounding the same as a known word: use the known spelling.
   const sameSound = new Map<string, string>();
+  const register = (surface: string, key: string, e: Entry) => {
+    for (const k of [`${e.script}|${key}`, ...(e.script === 'latin' ? [`latin:${e.lang}|${key}`] : [])]) if (!sameSound.has(k)) sameSound.set(k, surface);
+  };
+  for (const e of entries) if (!e.surface.includes(' ')) register(e.surface, e.key, e);
+  // The words of a phrase ("yaad dilao") on their own, after every whole word has had its turn;
+  // not while a question is open, so a new product's name is changed only to a whole known word.
   for (const e of entries) {
-    if (e.surface.includes(' ')) continue;
-    for (const k of [`${e.script}|${e.key}`, ...(e.script === 'latin' ? [`latin:${e.lang}|${e.key}`] : [])]) if (!sameSound.has(k)) sameSound.set(k, e.surface);
+    if ((ctx.strict && !ctx.phraseWords) || !e.surface.includes(' ')) continue;
+    for (const w of e.surface.split(' ')) {
+      const key = soundKey(w);
+      if (key.length >= 3) register(w, key, e);
+    }
   }
+  const sameSoundOf = (key: string, script: string) => sameSound.get(`${script}|${key}`) ?? (script === 'latin' ? undefined : sameSound.get(`latin:${ctx.lang}|${key}`));
 
   const out: string[] = [];
   let changed = cleaned !== raw.normalize('NFC');
@@ -172,11 +189,26 @@ export function repairTranscript(raw: string, ctx: RepairContext): string {
       continue;
     }
     const script = scriptOf(tok);
-    const exact = sameSound.get(`${script}|${soundKey(tok)}`) ?? (script === 'latin' ? undefined : sameSound.get(`latin:${ctx.lang}|${soundKey(tok)}`));
+    const exact = sameSoundOf(soundKey(tok), script);
     if (exact) {
       out.push(exact);
       changed ||= exact !== tok;
       i++;
+      continue;
+    }
+    // A word split in two that sounds exactly like one known word: "ஆம ஆம்" → "ஆமாம்".
+    let joined: { surface: string; span: number } | null = null;
+    for (let span = 2; span <= 3 && i + span <= tokens.length; span++) {
+      const window = tokens.slice(i, i + span);
+      if (window.slice(1).some((w) => /^[\d.,]+$/.test(w) || w === ',')) break;
+      const key = soundKey(window.join(''));
+      const hit = key.length >= 4 ? sameSoundOf(key, script) : undefined;
+      if (hit) joined = { surface: hit, span };
+    }
+    if (joined) {
+      out.push(joined.surface);
+      changed = true;
+      i += joined.span;
       continue;
     }
     if (ctx.strict) {

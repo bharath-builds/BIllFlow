@@ -1,0 +1,37 @@
+[
+ {
+  "model": "indic-conformer-600m-ctc",
+  "lang": "hi",
+  "intent_ok": "9/15"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "lang": "te",
+  "intent_ok": "15/15"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "lang": "ta",
+  "intent_ok": "14/15"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "lang": "mr",
+  "intent_ok": "12/15"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "lang": "bn",
+  "intent_ok": "9/15"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "lang": "hi",
+  "intent_ok": "8/15"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "lang": "en",
+  "intent_ok": "14/15"
+ }
+]

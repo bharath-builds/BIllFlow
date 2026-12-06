@@ -134,8 +134,8 @@ export function LocalAiSettings() {
             id="stt-indic"
             checked={settings.stt.indic}
             onChange={(on) => updateDevice({ stt: { indic: on } })}
-            label="Telugu: IndicConformer on this computer"
-            description="When the BillFlow speech service is running on this computer (port 8766), Telugu is heard by AI4Bharat’s IndicConformer (free, MIT): far more accurate for Telugu than the browser or whisper. Audio stays on this computer. If the service is not running, the choice above is used."
+            label="Telugu, Tamil, Marathi, Bengali: IndicConformer on this computer"
+            description="When the BillFlow speech service is running on this computer (port 8766), Telugu, Tamil, Marathi and Bengali are heard by AI4Bharat’s IndicConformer (free, MIT): far more accurate for them than the browser or whisper. Audio stays on this computer. If the service is not running, the choice above is used."
           />
         </div>
       </div>

@@ -1,0 +1,284 @@
+{
+ "model": "whisper-large-v3-turbo-q5",
+ "synthetic": true,
+ "voices": {
+  "hi": "Lekha",
+  "en": "Isha",
+  "te": "Geeta",
+  "ta": "Vani",
+  "mr": "Lekha",
+  "bn": "Piya"
+ },
+ "rows": [
+  {
+   "id": "hi-h01",
+   "lang": "hi",
+   "said": "aloo teen kilo",
+   "intent": "ADD_ITEM",
+   "heard": "अलू तीन किलो",
+   "ms": 2379,
+   "audio_s": 1.27
+  },
+  {
+   "id": "hi-h02",
+   "lang": "hi",
+   "said": "sabun do piece aur namak ek packet",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "साबुन दो पीस और नाइमक एक पैकेट.",
+   "ms": 613,
+   "audio_s": 2.69
+  },
+  {
+   "id": "hi-h03",
+   "lang": "hi",
+   "said": "pyaaz do kilo assi rupaye",
+   "intent": "ADD_ITEM",
+   "heard": "कावास 2 किलो 80 रुपए",
+   "ms": 573,
+   "audio_s": 1.8
+  },
+  {
+   "id": "hi-h04",
+   "lang": "hi",
+   "said": "chawal hata do",
+   "intent": "REMOVE_ITEM",
+   "heard": "चबल है चदो.",
+   "ms": 564,
+   "audio_s": 1.18
+  },
+  {
+   "id": "hi-h05",
+   "lang": "hi",
+   "said": "daal chaar kilo kar do",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "डाल चार किलो कार्दो",
+   "ms": 534,
+   "audio_s": 1.73
+  },
+  {
+   "id": "hi-h06",
+   "lang": "hi",
+   "said": "bees rupaye discount",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "बीस रुपेख दिसकाउंट",
+   "ms": 546,
+   "audio_s": 1.71
+  },
+  {
+   "id": "hi-h07",
+   "lang": "hi",
+   "said": "nakad",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "नगगद।",
+   "ms": 1644,
+   "audio_s": 0.89
+  },
+  {
+   "id": "hi-h08",
+   "lang": "hi",
+   "said": "phonepe se",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "फ़नीपसे",
+   "ms": 549,
+   "audio_s": 1.08
+  },
+  {
+   "id": "hi-h09",
+   "lang": "hi",
+   "said": "Imran ke khate mein likh do",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "इम्रान के खते मेन लिख दो.",
+   "ms": 595,
+   "audio_s": 1.96
+  },
+  {
+   "id": "hi-h10",
+   "lang": "hi",
+   "said": "Imran ka kitna baaki hai",
+   "intent": "CHECK_BALANCE",
+   "heard": "इम्रान का कितने बाकी है?",
+   "ms": 593,
+   "audio_s": 1.9
+  },
+  {
+   "id": "hi-h11",
+   "lang": "hi",
+   "said": "Imran ne teen sau diye",
+   "intent": "RECORD_PAYMENT",
+   "heard": "इम्रान निक तीन साउदी आया",
+   "ms": 600,
+   "audio_s": 1.76
+  },
+  {
+   "id": "hi-h12",
+   "lang": "hi",
+   "said": "aaj ka hisaab dikhao",
+   "intent": "DAILY_SUMMARY",
+   "heard": "आज का है सब डिक है ओखे ओखे ओखे",
+   "ms": 608,
+   "audio_s": 1.63
+  },
+  {
+   "id": "hi-h13",
+   "lang": "hi",
+   "said": "Imran ko yaad dilao",
+   "intent": "GENERATE_REMINDER",
+   "heard": "इम्रान को याद दिलेो.",
+   "ms": 539,
+   "audio_s": 1.62
+  },
+  {
+   "id": "hi-h14",
+   "lang": "hi",
+   "said": "haan ji",
+   "intent": "CONFIRM",
+   "heard": "हांजी",
+   "ms": 503,
+   "audio_s": 0.87
+  },
+  {
+   "id": "hi-h15",
+   "lang": "hi",
+   "said": "wapas lo",
+   "intent": "UNDO",
+   "heard": "वापसलोग",
+   "ms": 510,
+   "audio_s": 1.08
+  },
+  {
+   "id": "en-h01",
+   "lang": "en",
+   "said": "three kilo potato",
+   "intent": "ADD_ITEM",
+   "heard": "3 kg potato.",
+   "ms": 498,
+   "audio_s": 1.64
+  },
+  {
+   "id": "en-h02",
+   "lang": "en",
+   "said": "two soaps and one packet salt",
+   "intent": "ADD_MULTIPLE_ITEMS",
+   "heard": "2 soaps and 1 packet salt",
+   "ms": 514,
+   "audio_s": 2.71
+  },
+  {
+   "id": "en-h03",
+   "lang": "en",
+   "said": "two kilo onion eighty rupees",
+   "intent": "ADD_ITEM",
+   "heard": "2 kg onion - 80 rupees.",
+   "ms": 552,
+   "audio_s": 2.48
+  },
+  {
+   "id": "en-h04",
+   "lang": "en",
+   "said": "remove the rice",
+   "intent": "REMOVE_ITEM",
+   "heard": "Remove the rice.",
+   "ms": 521,
+   "audio_s": 1.5
+  },
+  {
+   "id": "en-h05",
+   "lang": "en",
+   "said": "make dal four kilo",
+   "intent": "UPDATE_QUANTITY",
+   "heard": "Make down 4 kilos.",
+   "ms": 547,
+   "audio_s": 1.68
+  },
+  {
+   "id": "en-h06",
+   "lang": "en",
+   "said": "twenty rupees discount",
+   "intent": "APPLY_DISCOUNT",
+   "heard": "20 rupees discount",
+   "ms": 572,
+   "audio_s": 2.11
+  },
+  {
+   "id": "en-h07",
+   "lang": "en",
+   "said": "cash",
+   "intent": "SAVE_CASH_BILL",
+   "heard": "Cash.",
+   "ms": 557,
+   "audio_s": 0.85
+  },
+  {
+   "id": "en-h08",
+   "lang": "en",
+   "said": "paid with phonepe",
+   "intent": "SAVE_UPI_BILL",
+   "heard": "page with phony.",
+   "ms": 580,
+   "audio_s": 1.45
+  },
+  {
+   "id": "en-h09",
+   "lang": "en",
+   "said": "put it on Imran's account",
+   "intent": "SAVE_CREDIT_BILL",
+   "heard": "Put it on Imran's account.",
+   "ms": 568,
+   "audio_s": 2.21
+  },
+  {
+   "id": "en-h10",
+   "lang": "en",
+   "said": "how much does Imran owe",
+   "intent": "CHECK_BALANCE",
+   "heard": "How much does Imran owe?",
+   "ms": 572,
+   "audio_s": 2.02
+  },
+  {
+   "id": "en-h11",
+   "lang": "en",
+   "said": "Imran paid three hundred",
+   "intent": "RECORD_PAYMENT",
+   "heard": "Imran paid 300.",
+   "ms": 561,
+   "audio_s": 2.11
+  },
+  {
+   "id": "en-h12",
+   "lang": "en",
+   "said": "today's sales",
+   "intent": "DAILY_SUMMARY",
+   "heard": "Today's sales.",
+   "ms": 561,
+   "audio_s": 1.43
+  },
+  {
+   "id": "en-h13",
+   "lang": "en",
+   "said": "remind Imran",
+   "intent": "GENERATE_REMINDER",
+   "heard": "Remind Imran.",
+   "ms": 562,
+   "audio_s": 1.43
+  },
+  {
+   "id": "en-h14",
+   "lang": "en",
+   "said": "yes please",
+   "intent": "CONFIRM",
+   "heard": "Yes please.",
+   "ms": 556,
+   "audio_s": 1.24
+  },
+  {
+   "id": "en-h15",
+   "lang": "en",
+   "said": "undo that",
+   "intent": "UNDO",
+   "heard": "undo that",
+   "ms": 541,
+   "audio_s": 1.13
+  }
+ ]
+}

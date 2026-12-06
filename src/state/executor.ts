@@ -1227,6 +1227,15 @@ export function runText(
       text = fixed;
       command = again;
     }
+  } else if (!state.ctx?.pending) {
+    // Understood, but a word was spelled oddly ("खते" for khate, read as a quantity change): when a
+    // same-sound fix alone gives a different command, that is what was said.
+    const fixed = repairTranscript(heard, { lang: data.settings.lang, products, customers: data.customers, learned: data.learned, strict: true, phraseWords: true });
+    const again = fixed !== heard ? parseCommand(fixed, ctx) : null;
+    if (again && again.intent !== 'UNKNOWN' && again.intent !== command.intent) {
+      text = fixed;
+      command = again;
+    }
   }
   // "Sunita ka hisaab dikhao phir unke liye ek parle g jodo": two requests, run in order.
   // Only when no question is open and every part is understood; a part that asks stops the rest.

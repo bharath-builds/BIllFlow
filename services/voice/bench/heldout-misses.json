@@ -1,0 +1,194 @@
+[
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "hi-h03",
+  "intent": "ADD_ITEM",
+  "said": "pyaaz do kilo assi rupaye",
+  "heard": "दो किलो अस्सी रुपये",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "hi-h04",
+  "intent": "REMOVE_ITEM",
+  "said": "chawal hata do",
+  "heard": "चबल ह दो",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "hi-h08",
+  "intent": "SAVE_UPI_BILL",
+  "said": "phonepe se",
+  "heard": "फनीब से",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "hi-h11",
+  "intent": "RECORD_PAYMENT",
+  "said": "Imran ne teen sau diye",
+  "heard": "इमरान ने टीम सऊदी अरब",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "hi-h12",
+  "intent": "DAILY_SUMMARY",
+  "said": "aaj ka hisaab dikhao",
+  "heard": "आज का ही सब्जेक्ट है",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "hi-h13",
+  "intent": "GENERATE_REMINDER",
+  "said": "Imran ko yaad dilao",
+  "heard": "इमरान को याद डिले और",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "ta-h08",
+  "intent": "SAVE_UPI_BILL",
+  "said": "யுபிஐயில்",
+  "heard": "யூபியையில்",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "mr-h04",
+  "intent": "REMOVE_ITEM",
+  "said": "तांदूळ काढून टाका",
+  "heard": "तांडू काांधून टडाका",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "mr-h06",
+  "intent": "APPLY_DISCOUNT",
+  "said": "वीस रुपये सूट",
+  "heard": "वीस रुपये सूख",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "mr-h12",
+  "intent": "DAILY_SUMMARY",
+  "said": "आजचा हिशोब",
+  "heard": "आज काे शोध",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "bn-h06",
+  "intent": "APPLY_DISCOUNT",
+  "said": "কুড়ি টাকা ছাড়",
+  "heard": "কুড়ি তা কাছাড়",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "bn-h08",
+  "intent": "SAVE_UPI_BILL",
+  "said": "ইউপিআইতে",
+  "heard": "কউপি আইতে",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "bn-h09",
+  "intent": "SAVE_CREDIT_BILL",
+  "said": "ইমরানের খাতায় লিখুন",
+  "heard": "ইমরান এর খাতা আজ লিখুন",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "bn-h11",
+  "intent": "RECORD_PAYMENT",
+  "said": "ইমরান তিনশো দিয়েছে",
+  "heard": "ইমরান তিনশো দিজেছে",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "bn-h13",
+  "intent": "GENERATE_REMINDER",
+  "said": "ইমরানকে মনে করিয়ে দিন",
+  "heard": "ইমরান কে মনে করি যেদিন",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "indic-conformer-600m-ctc",
+  "id": "bn-h14",
+  "intent": "CONFIRM",
+  "said": "হ্যাঁ ঠিক আছে",
+  "heard": "এেন ঠিক আছে",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "hi-h04",
+  "intent": "REMOVE_ITEM",
+  "said": "chawal hata do",
+  "heard": "चबल है चदो.",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "hi-h06",
+  "intent": "APPLY_DISCOUNT",
+  "said": "bees rupaye discount",
+  "heard": "बीस रुपेख दिसकाउंट",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "hi-h07",
+  "intent": "SAVE_CASH_BILL",
+  "said": "nakad",
+  "heard": "नगगद।",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "hi-h08",
+  "intent": "SAVE_UPI_BILL",
+  "said": "phonepe se",
+  "heard": "फ़नीपसे",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "hi-h11",
+  "intent": "RECORD_PAYMENT",
+  "said": "Imran ne teen sau diye",
+  "heard": "इम्रान निक तीन साउदी आया",
+  "got": "ADD_ITEM"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "hi-h12",
+  "intent": "DAILY_SUMMARY",
+  "said": "aaj ka hisaab dikhao",
+  "heard": "आज का है सब डिक है ओखे ओखे ओखे",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "hi-h13",
+  "intent": "GENERATE_REMINDER",
+  "said": "Imran ko yaad dilao",
+  "heard": "इम्रान को याद दिलेो.",
+  "got": "RECORD_PAYMENT"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
+  "id": "en-h08",
+  "intent": "SAVE_UPI_BILL",
+  "said": "paid with phonepe",
+  "heard": "page with phony.",
+  "got": "UNKNOWN"
+ }
+]
