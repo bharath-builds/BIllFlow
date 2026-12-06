@@ -9,7 +9,13 @@ import { HEALTH_TIMEOUT_MS, OllamaProvider, type LlmProvider } from './llm';
  */
 export interface DeviceSettings {
   ai: { enabled: boolean; url: string; model: string };
-  stt: { provider: 'browser' | 'whisper'; url: string };
+  /**
+   * `indic`: Telugu is heard by IndicConformer in a voice service on this
+   * computer at `indicUrl` (services/voice run from .venv, which has
+   * onnxruntime), when it is running; otherwise `provider` is used. It is a
+   * separate address from tts.url so the demo voices (.venv-internal) keep running.
+   */
+  stt: { provider: 'browser' | 'whisper'; url: string; indic: boolean; indicUrl: string };
   /**
    * Hands-free listening (conversation mode): after each reply the app listens
    * again by itself, so the shopkeeper does not tap the microphone every time.
@@ -37,7 +43,7 @@ const KEY = 'billflow:device';
 export const DEFAULT_DEVICE: DeviceSettings = {
   // Qwen3 4B (Apache-2.0): best of the measured candidates (services/voice/bench/plans-*.json).
   ai: { enabled: false, url: 'http://localhost:11434', model: 'qwen3:4b' },
-  stt: { provider: 'browser', url: 'http://localhost:8080' },
+  stt: { provider: 'browser', url: 'http://localhost:8080', indic: true, indicUrl: 'http://127.0.0.1:8766' },
   voice: { conversation: true, selfTest: 'untested' },
   tts: { natural: false, url: 'http://127.0.0.1:8765' },
 };

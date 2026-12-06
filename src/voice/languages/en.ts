@@ -30,7 +30,7 @@ export const en: LanguagePack = {
     balance: ['balance', 'how much does', 'owes', 'outstanding', 'how much pending', 'pending'],
     payment: ['paid', 'gave', 'received', 'payment from', 'deposited', 'repaid', 'returned', 'paid back', 'gave back', 'settled'],
     credit: ['credit', 'on account', 'to account', 'account of', 'khata', 'udhaar', 'udhar', 'add to', 'put it on', 's account', 'her account', 'his account', 'their account', 'my account', 'bill it to', 'charge it to', 'charge to', 'her khata', 'his khata', 'on her name', 'on his name'],
-    cash: ['cash', 'save bill', 'cash bill', 'paid cash', 'save the bill', 'save this bill', 'bill save', 'finish the bill', 'finish bill', 'complete the bill', 'close the bill', 'bill done', 'checkout'],
+    cash: ['cash', 'save bill', 'cash bill', 'paid cash', 'save the bill', 'save this bill', 'bill save', 'finish the bill', 'finish bill', 'complete the bill', 'close the bill', 'bill done', 'checkout', 'save', 'save it', 'done with the bill'],
     createCustomer: ['new customer', 'add customer', 'create customer'],
     removeDiscount: ['remove discount', 'no discount', 'cancel discount'],
     discount: ['discount', 'less', 'reduce', 'off'],

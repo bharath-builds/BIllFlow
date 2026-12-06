@@ -129,6 +129,15 @@ export function LocalAiSettings() {
             </p>
           </form>
         )}
+        <div className="mt-3">
+          <Toggle
+            id="stt-indic"
+            checked={settings.stt.indic}
+            onChange={(on) => updateDevice({ stt: { indic: on } })}
+            label="Telugu: IndicConformer on this computer"
+            description="When the BillFlow speech service is running on this computer (port 8766), Telugu is heard by AI4Bharat’s IndicConformer (free, MIT): far more accurate for Telugu than the browser or whisper. Audio stays on this computer. If the service is not running, the choice above is used."
+          />
+        </div>
       </div>
 
       <NaturalVoiceSettings />

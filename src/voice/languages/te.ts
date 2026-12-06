@@ -35,7 +35,7 @@ export const te: LanguagePack = {
     balance: ['entha baaki', 'enta baki', 'baaki entha', 'baaki cheppandi', 'baki cheppandi', 'baaki chupinchandi', 'ఎంత బాకీ', 'బాకీ ఎంత', 'బాకీ ఉంది', 'బాకీ చెప్పండి', 'బాకీ చెప్పు', 'బాకీ చూపించండి', 'లెక్క చెప్పండి', 'లెక్క చూపించండి'],
     payment: ['ichadu', 'icchadu', 'ichaaru', 'ichindi', 'kattadu', 'ఇచ్చాడు', 'ఇచ్చారు', 'ఇచ్చింది', 'కట్టాడు', 'కట్టారు', 'చెల్లించాడు'],
     credit: ['peru meeda', 'peru mida', 'పేరు మీద', 'పేరుమీద', 'khatalo', 'khaatalo', 'khata lo', 'appu', 'ఖాతాలో', 'ఖాతా లో', 'అప్పు', 'ఖాతాలో రాయి'],
-    cash: ['nagadu', 'bill save', 'save cheyyi', 'save cheyyandi', 'save chey', 'save chei', 'నగదు', 'క్యాష్', 'బిల్లు సేవ్', 'సేవ్ చేయి', 'సేవ్ చేయండి'],
+    cash: ['nagadu', 'bill save', 'save cheyyi', 'save cheyyandi', 'save chey', 'save chei', 'నగదు', 'క్యాష్', 'బిల్లు సేవ్', 'సేవ్ చేయి', 'సేవ్ చేయండి', 'save', 'సేవ్', 'bill aipoyindi', 'బిల్లు అయిపోయింది'],
     createCustomer: ['kotha customer', 'కొత్త కస్టమర్', 'కొత్త ఖాతా'],
     removeDiscount: ['discount teeseyi', 'తగ్గింపు తీసేయి'],
     discount: ['tagginchu', 'takkuva cheyi', 'తగ్గించు', 'తగ్గించండి', 'తగ్గింపు'],

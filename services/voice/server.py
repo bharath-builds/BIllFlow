@@ -1,5 +1,6 @@
 """
-BillFlow local voice service: text-to-speech on this computer.
+BillFlow local voice service: text-to-speech, and speech-to-text for Indian
+languages, on this computer.
 
 Optional. The app works without it (the device's own voice is the fallback).
 Listens on 127.0.0.1 only. Nothing leaves the machine.
@@ -11,6 +12,9 @@ Endpoints
     GET  /voices?lang=hi         voices for a language, with licence
     POST /synth                  {"text", "lang", "voice", "rate"} -> audio/wav (24 kHz mono, 16-bit)
     POST /warm                   {"lang", "voice"}: load the model now (the app calls it when natural voice is on)
+    POST /stt?lang=te            body: audio/wav (16 kHz mono) -> {"text", "ms", "engine"}
+                                 IndicConformer 600M (AI4Bharat, MIT); hi, te, ta, mr, bn. Needs onnxruntime.
+    POST /stt/warm?lang=te       load the speech model now, so the first sentence is not a cold start
     GET  /samples/manifest.json  listening comparison (developer page)
     GET  /samples/<file>.wav
 
@@ -42,7 +46,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
@@ -226,6 +230,62 @@ if DEMO:
     ENGINES["omnivoice"] = OmniVoiceTts()
 
 
+class IndicConformerStt:
+    """
+    AI4Bharat IndicConformer 600M multilingual (MIT model card; check the
+    training-data terms before a commercial release). ONNX graphs on CPU via
+    onnxruntime. Measured on the 120-command script (synthetic speech, Apple M5):
+    Telugu 19/20 commands understood vs 8/20 for Whisper large-v3-turbo, about
+    55 ms per sentence. CTC decoding: same accuracy as RNNT there, a little faster.
+    """
+
+    id = "indic-conformer"
+    licence = "MIT"
+    REPO = "ai4bharat/indic-conformer-600m-multilingual"
+    LANGS = {"hi", "te", "ta", "mr", "bn"}
+    RATE = 16_000
+
+    def __init__(self) -> None:
+        self._model = None
+        self._lock = threading.Lock()
+        self.last_used = 0.0
+
+    @property
+    def loaded(self) -> bool:
+        return self._model is not None
+
+    @staticmethod
+    def available() -> bool:
+        import importlib.util
+
+        return all(importlib.util.find_spec(m) is not None for m in ("onnxruntime", "transformers", "torch"))
+
+    def _load(self):
+        if self._model is None:
+            from transformers import AutoModel  # imported lazily: torch is heavy
+
+            self._model = AutoModel.from_pretrained(self.REPO, trust_remote_code=True)
+            self._model.eval()
+        return self._model
+
+    def transcribe(self, audio: np.ndarray, lang: str) -> str:
+        import torch
+
+        with self._lock:
+            self.last_used = time.time()
+            model = self._load()
+            with torch.inference_mode():
+                text = model(torch.from_numpy(audio).unsqueeze(0), lang, "ctc")
+        return str(text).strip()
+
+    def unload(self) -> None:
+        with self._lock:
+            self._model = None
+
+
+STT = IndicConformerStt()
+
+
 def all_voices() -> list[Voice]:
     return [v for e in ENGINES.values() for v in e.VOICES]
 
@@ -235,7 +295,7 @@ def _reaper() -> None:
 
     while True:
         time.sleep(60)
-        for e in ENGINES.values():
+        for e in [*ENGINES.values(), STT]:
             if IDLE_UNLOAD_S > 0 and e.loaded and time.time() - e.last_used > IDLE_UNLOAD_S:
                 e.unload()
                 gc.collect()
@@ -259,7 +319,8 @@ def wav_bytes(audio: np.ndarray, rate: int) -> bytes:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "demo": DEMO, "engines": {k: {"loaded": e.loaded, "licence": e.licence} for k, e in ENGINES.items()}}
+    stt = {"engine": STT.id, "langs": sorted(STT.LANGS), "loaded": STT.loaded, "licence": STT.licence} if STT.available() else None
+    return {"ok": True, "demo": DEMO, "engines": {k: {"loaded": e.loaded, "licence": e.licence} for k, e in ENGINES.items()}, "stt": stt}
 
 
 def usable(v: Voice) -> bool:
@@ -347,3 +408,47 @@ def sample(name: str) -> FileResponse:
     if f.parent != SAMPLES.resolve() or f.suffix != ".wav" or not f.exists():
         raise HTTPException(404)
     return FileResponse(f, media_type="audio/wav")
+
+
+MAX_STT_S = 30
+
+
+def _stt_lang(lang: str) -> str:
+    if lang not in IndicConformerStt.LANGS:
+        raise HTTPException(400, f"no speech recognition for {lang} here")
+    if not STT.available():
+        raise HTTPException(503, "speech recognition needs onnxruntime in this environment")
+    return lang
+
+
+@app.post("/stt")
+async def stt(request: Request, lang: str = Query(pattern="^(hi|te|ta|mr|bn)$")) -> dict:
+    """One sentence of 16 kHz mono WAV in, its text out. The audio is not kept."""
+    _stt_lang(lang)
+    body = await request.body()
+    if not body:
+        raise HTTPException(400, "no audio")
+    try:
+        audio, rate = sf.read(io.BytesIO(body), dtype="float32")
+    except Exception as e:  # not a readable WAV
+        raise HTTPException(400, "audio must be WAV") from e
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    if rate != STT.RATE:
+        # The app sends 16 kHz; anything else is resampled linearly (enough for speech).
+        n = int(round(len(audio) * STT.RATE / rate))
+        audio = np.interp(np.linspace(0, len(audio), n, endpoint=False), np.arange(len(audio)), audio).astype(np.float32)
+    if len(audio) > MAX_STT_S * STT.RATE:
+        raise HTTPException(413, f"at most {MAX_STT_S} s of audio")
+    t = time.perf_counter()
+    text = STT.transcribe(np.ascontiguousarray(audio), lang)
+    return {"text": text, "ms": round((time.perf_counter() - t) * 1000), "engine": STT.id}
+
+
+@app.post("/stt/warm")
+def stt_warm(lang: str = Query(pattern="^(hi|te|ta|mr|bn)$")) -> dict:
+    """Load the speech model and run it once on silence."""
+    _stt_lang(lang)
+    t = time.perf_counter()
+    STT.transcribe(np.zeros(STT.RATE // 2, dtype=np.float32), lang)
+    return {"ok": True, "ms": round((time.perf_counter() - t) * 1000)}

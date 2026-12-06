@@ -47,7 +47,9 @@ export const hi: LanguagePack = {
     balance: ['udhaar kitna', 'udhar kitna', 'hisaab batao', 'hisaab dikhao', 'hisab batao', 'hisab dikhao', 'उधार कितना', 'हिसाब बताओ', 'हिसाब दिखाओ', 'kitna baaki', 'kitna baki', 'baaki kitna', 'baki kitna', 'kitna udhaar', 'kitna udhar', 'kitne baaki', 'kitna dena', 'कितना बाकी', 'कितना बाक़ी', 'बाकी कितना', 'कितना उधार', 'कितने बाकी'],
     payment: ['diye', 'diya', 'de diye', 'de gaye', 'de gaya', 'jama kiye', 'jama kiya', 'jama', 'chukaye', 'chukaya', 'lautaye', 'दिए', 'दिये', 'दिया', 'जमा', 'चुकाए', 'चुकाया'],
     credit: ['khate mein', 'khaate mein', 'khata mein', 'khate me', 'khaate me', 'khate main', 'udhaar', 'udhar', 'udhaari', 'ke naam', 'naam pe likh', 'naam par likh', 'naam pe likho', 'naam likh', 'खाते में', 'नाम पे लिख', 'नाम पर लिख', 'खाता', 'उधार', 'के नाम'],
-    cash: ['nakad', 'nagad', 'paise mil gaye', 'bill save', 'save karo', 'save kar do', 'save kro', 'save kardo', 'bill bana do', 'bill pakka karo', 'नकद', 'नगद', 'कैश', 'बिल सेव', 'सेव करो', 'सेव कर दो', 'बिल बना दो'],
+    cash: ['nakad', 'nagad', 'paise mil gaye', 'bill save', 'save karo', 'save kar do', 'save kro', 'save kardo', 'bill bana do', 'bill pakka karo', 'नकद', 'नगद', 'कैश', 'बिल सेव', 'सेव करो', 'सेव कर दो', 'बिल बना दो',
+      // Any "save" saves the open bill (credit, UPI and payment words are checked first): "save krlo", "सेव कर लो".
+      'save', 'saved', 'सेव', 'सेव्ह', 'bill pura karo', 'bill khatam karo', 'बिल पूरा करो'],
     createCustomer: ['naya customer', 'naya grahak', 'naya khata', 'नया ग्राहक', 'नया कस्टमर', 'नया खाता'],
     removeDiscount: ['discount hatao', 'discount hata do', 'chhoot hatao', 'chhut hatao', 'छूट हटाओ', 'डिस्काउंट हटाओ'],
     discount: ['kam karo', 'kam kar do', 'kam kardo', 'kam kijiye', 'kam', 'chhoot', 'chhut', 'कम करो', 'कम कर दो', 'कम', 'छूट', 'डिस्काउंट', 'discount'],

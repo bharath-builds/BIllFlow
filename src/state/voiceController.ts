@@ -7,6 +7,7 @@ import { toSpokenText } from '../voice/spoken';
 import type { CommandResult } from '../types';
 import { getDevice, setSttHealth } from '../assistant/device';
 import { vocabularyPrompt, whisperListen, whisperReachable } from '../voice/whisper';
+import { INDIC_STT_LANGS, indicListen, indicSttReachable } from '../voice/indicStt';
 import type { ListenHandlers } from '../voice/recognition';
 import { turns } from '../ai/turns';
 import { watchForBargeIn } from '../voice/bargeIn';
@@ -40,7 +41,7 @@ const ERROR_TEXT: Record<RecognitionErrorCode, string> = {
   network: 'Voice recognition needs an internet connection in this browser. Typing and manual billing still work offline.',
   language: 'Speech recognition for this language is not available in this browser. Try typing, or switch language in Settings.',
   aborted: '',
-  service: 'whisper on this computer did not answer. Tap the microphone to try again; the browser’s recognition is used if it is still down.',
+  service: 'Speech recognition on this computer did not answer. Tap the microphone to try again; the browser’s recognition is used if it is still down.',
   other: 'The microphone stopped unexpectedly. Please tap and try again.',
 };
 
@@ -110,6 +111,23 @@ export function startListening(continuing = false) {
   stopSpeaking();
   session?.abort();
   openAssistant(false);
+  const { stt } = getDevice().settings;
+  const lang = getState().data.settings.lang;
+  if (stt.indic && INDIC_STT_LANGS.includes(lang) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
+    setVoice({ status: 'listening', interim: '', error: null });
+    // Telugu: IndicConformer in the speech service on this computer, if it answers within 1.5 s.
+    void indicSttReachable(stt.indicUrl, lang).then((ok) => {
+      if (getState().voice.status !== 'listening') return;
+      if (ok) session = indicListen(stt.indicUrl, lang, handlers());
+      else otherListen();
+    });
+    return;
+  }
+  otherListen();
+}
+
+/** Whisper on this computer if chosen and answering, else the browser's recognition. */
+function otherListen() {
   const { stt } = getDevice().settings;
   if (stt.provider === 'whisper' && typeof navigator !== 'undefined' && navigator.mediaDevices) {
     setVoice({ status: 'listening', interim: '', error: null });

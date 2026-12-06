@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronRight, Keyboard, Package, ReceiptText } from 'lucide-react';
+import { ChevronRight, Keyboard, Package, PackagePlus, ReceiptText } from 'lucide-react';
+import { CurrentBillCard } from '../components/CurrentBillCard';
 import { DemoGuide } from '../components/DemoGuide';
 import { FirstBill } from '../components/FirstBill';
 import { MicButton } from '../components/MicButton';
@@ -48,6 +49,8 @@ export function Home() {
   }, [isDemo, data.products, lang, pack]);
   const example = useRotatingExample(own ?? EXAMPLES[lang]);
   const draftCount = data.draft.items.length;
+  // The current-bill card shows once there are items, or when the shopkeeper asks to add by hand.
+  const [manual, setManual] = useState(false);
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 md:px-10 md:pb-16">
@@ -91,15 +94,19 @@ export function Home() {
         <p className="mt-2 min-h-[1.75rem] text-[1.05rem] text-ink-3" aria-live="off">
           Try <span className="italic text-ink-2">“{example}”</span>
         </p>
-        <button type="button" className="btn btn-outline mt-5" onClick={() => openAssistant(true)} data-testid="type-command">
-          <Keyboard size={18} aria-hidden /> Type a command
-        </button>
-        {draftCount > 0 && (
-          <a href="#/billing" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-emerald">
-            {draftCount} item{draftCount > 1 ? 's' : ''} on the current bill <ArrowRight size={16} aria-hidden />
-          </a>
-        )}
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <button type="button" className="btn btn-outline" onClick={() => openAssistant(true)} data-testid="type-command">
+            <Keyboard size={18} aria-hidden /> Type a command
+          </button>
+          {draftCount === 0 && !manual && (
+            <button type="button" className="btn btn-outline" onClick={() => setManual(true)} data-testid="home-add-by-hand">
+              <PackagePlus size={18} aria-hidden /> Add products by hand
+            </button>
+          )}
+        </div>
       </section>
+
+      {(draftCount > 0 || manual) && <CurrentBillCard />}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.4fr_1fr]">
         {/* Today */}

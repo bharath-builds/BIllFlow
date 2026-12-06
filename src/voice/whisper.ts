@@ -131,6 +131,15 @@ export async function transcribe(
 
 /** Record from the microphone until silence (or stop), then transcribe with whisper-server. */
 export function whisperListen(url: string, lang: Lang, prompt: string, handlers: ListenHandlers): ListenSession {
+  return recordAndTranscribe((wav) => transcribe(url, wav, lang, prompt), handlers);
+}
+
+/**
+ * Record one sentence from the microphone (Silero VAD, or a loudness check if
+ * it does not load), then hand the 16 kHz WAV to `transcribeWav`. Shared by
+ * whisper-server and IndicConformer.
+ */
+export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<{ text: string; confidence?: number }>, handlers: ListenHandlers): ListenSession {
   let stopped = false;
   let aborted = false;
   let finish: () => void = () => {};
@@ -222,7 +231,7 @@ export function whisperListen(url: string, lang: Lang, prompt: string, handlers:
   async function send(audio: Float32Array, rate: number) {
     handlers.onInterim('…');
     try {
-      const r = await transcribe(url, encodeWav(audio, rate), lang, prompt);
+      const r = await transcribeWav(encodeWav(audio, rate));
       if (!r.text) return handlers.onError('no-speech');
       handlers.onFinal(r.text, r.confidence);
     } catch {
