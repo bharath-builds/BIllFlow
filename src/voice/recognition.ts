@@ -1,7 +1,8 @@
 /**
  * Thin wrapper over the browser Web Speech API (SpeechRecognition).
- * Listens for one utterance per tap — never continuously in the background —
- * and never stores audio. Availability and accuracy depend on the browser:
+ * Listens for one sentence at a time — it ends after a pause — and never
+ * stores audio. (Hands-free listening starts the next sentence itself; see
+ * voiceController.) Availability and accuracy depend on the browser:
  * Chrome on Android/desktop sends audio to its own speech service, so it
  * usually needs a network connection.
  */
@@ -11,7 +12,8 @@ export type RecognitionErrorCode = 'no-speech' | 'not-allowed' | 'unsupported' |
 export interface ListenHandlers {
   onStart?: () => void;
   onInterim: (text: string) => void;
-  onFinal: (text: string, confidence?: number) => void;
+  /** `alternatives`: the recogniser's other guesses for the same speech, best first (browser only). */
+  onFinal: (text: string, confidence?: number, alternatives?: string[]) => void;
   onError: (code: RecognitionErrorCode) => void;
   onEnd?: () => void;
 }
@@ -80,10 +82,38 @@ function mapError(code: string): RecognitionErrorCode {
   }
 }
 
-/** Silence window after which we stop and offer a retry. */
-export const SILENCE_MS = 6000;
+/** How long to wait for the shopkeeper to start speaking before offering a retry. */
+export const SILENCE_MS = 8000;
+/**
+ * A pause this long after speech ends the sentence. Long enough for "chawal do
+ * kilo… aur cheeni ek kilo" with a breath between items; the browser's own
+ * end-of-speech (about half a second) cut those off.
+ */
+export const END_PAUSE_MS = 1800;
+/** Longest single sentence, so an open microphone in a noisy shop still ends. */
+export const MAX_LISTEN_MS = 30_000;
 
-export function listen(locale: string, handlers: ListenHandlers, silenceMs = SILENCE_MS): ListenSession {
+/**
+ * Joins the finished pieces of one continuous listen. Chrome on Android
+ * sometimes repeats what it already gave, or gives the whole sentence so far
+ * again; neither is doubled.
+ */
+export function joinSegments(segments: string[]): string {
+  let acc = '';
+  for (const raw of segments) {
+    const s = raw.trim();
+    if (!s) continue;
+    const a = acc.toLowerCase();
+    const l = s.toLowerCase();
+    if (!acc) acc = s;
+    else if (l.startsWith(a)) acc = s;
+    else if (a.endsWith(l)) continue;
+    else acc = `${acc} ${s}`;
+  }
+  return acc;
+}
+
+export function listen(locale: string, handlers: ListenHandlers, silenceMs = SILENCE_MS, endPauseMs = END_PAUSE_MS): ListenSession {
   const Ctor = getRecognitionCtor();
   if (!Ctor) {
     queueMicrotask(() => handlers.onError('unsupported'));
@@ -92,65 +122,104 @@ export function listen(locale: string, handlers: ListenHandlers, silenceMs = SIL
   const rec = new Ctor();
   rec.lang = locale;
   rec.interimResults = true;
-  rec.continuous = false;
+  // Continuous, so a short breath does not end the sentence; our own pause timer ends it.
+  rec.continuous = true;
   rec.maxAlternatives = 3;
 
   let finished = false;
-  let latest = '';
-  let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+  let finals: string[] = [];
+  let firstAlternatives: string[] = [];
+  let firstConfidence: number | undefined;
+  let interim = '';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let limit: ReturnType<typeof setTimeout> | undefined;
 
-  const clearSilence = () => silenceTimer && clearTimeout(silenceTimer);
-  const armSilence = () => {
-    clearSilence();
-    silenceTimer = setTimeout(() => {
+  const heardSoFar = () => joinSegments([...finals, interim]);
+  const clearTimers = () => {
+    if (timer) clearTimeout(timer);
+    if (limit) clearTimeout(limit);
+  };
+  const deliver = () => {
+    if (finished) return;
+    finished = true;
+    clearTimers();
+    const text = heardSoFar();
+    if (!text) {
+      handlers.onError('no-speech');
+      return;
+    }
+    // Other guesses only make sense when the whole sentence came as one piece.
+    const single = finals.length <= 1 && !(finals.length === 1 && interim);
+    handlers.onFinal(text, single ? firstConfidence : undefined, single && firstAlternatives.length ? firstAlternatives : undefined);
+  };
+  const end = () => {
+    try {
+      rec.stop();
+    } catch {
+      /* already stopped */
+    }
+    deliver();
+  };
+  // Before any speech: wait silenceMs. After speech: a pause of endPauseMs ends it.
+  const arm = (ms: number) => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
       if (finished) return;
-      if (latest.trim()) {
-        rec.stop(); // onend will deliver the interim text as final
-      } else {
+      if (heardSoFar()) end();
+      else {
         finished = true;
-        rec.abort();
+        clearTimers();
+        try {
+          rec.abort();
+        } catch {
+          /* already stopped */
+        }
         handlers.onError('no-speech');
       }
-    }, silenceMs);
+    }, ms);
   };
 
   rec.onstart = () => {
     handlers.onStart?.();
-    armSilence();
+    arm(silenceMs);
+    limit = setTimeout(end, MAX_LISTEN_MS);
   };
   rec.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
+    if (finished) return;
+    // Rebuild from every result each time: Chrome may revise earlier pieces.
+    const done: string[] = [];
+    let live = '';
+    for (let i = 0; i < e.results.length; i++) {
       const result = e.results[i];
       const best = result[0];
+      if (!best) continue;
       if (result.isFinal) {
-        if (finished) return;
-        finished = true;
-        clearSilence();
-        handlers.onFinal(best.transcript.trim(), typeof best.confidence === 'number' && best.confidence > 0 ? best.confidence : undefined);
-        return;
-      }
-      interim += best.transcript;
+        done.push(best.transcript);
+        if (done.length === 1) {
+          firstConfidence = typeof best.confidence === 'number' && best.confidence > 0 ? best.confidence : undefined;
+          firstAlternatives = [];
+          for (let k = 1; k < result.length; k++) if (result[k]?.transcript?.trim()) firstAlternatives.push(result[k].transcript.trim());
+        }
+      } else live += best.transcript;
     }
-    latest = interim;
-    handlers.onInterim(interim);
-    armSilence();
+    finals = done;
+    interim = live.trim();
+    handlers.onInterim(heardSoFar());
+    arm(endPauseMs);
   };
   rec.onerror = (e) => {
     if (finished) return;
     const code = mapError(e.error);
     if (code === 'aborted') return;
+    // Speech already heard is kept: a late "no-speech" or network blip does not throw it away.
+    if (heardSoFar() && (code === 'no-speech' || code === 'network' || code === 'other')) return deliver();
     finished = true;
-    clearSilence();
+    clearTimers();
     handlers.onError(code);
   };
   rec.onend = () => {
-    clearSilence();
-    if (!finished) {
-      finished = true;
-      if (latest.trim()) handlers.onFinal(latest.trim());
-      else handlers.onError('no-speech');
-    }
+    // The browser ended by itself (its own limit): deliver what was heard.
+    deliver();
     handlers.onEnd?.();
   };
 
@@ -162,15 +231,11 @@ export function listen(locale: string, handlers: ListenHandlers, silenceMs = SIL
 
   return {
     stop() {
-      try {
-        rec.stop();
-      } catch {
-        /* already stopped */
-      }
+      end();
     },
     abort() {
       finished = true;
-      clearSilence();
+      clearTimers();
       try {
         rec.abort();
       } catch {

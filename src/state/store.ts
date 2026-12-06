@@ -164,6 +164,16 @@ export function submitText(text: string, source: CommandSource, confidence?: num
 }
 
 /**
+ * The recogniser's best guess, unless the app cannot understand it and one of
+ * its other guesses it can: then that one. Only a dry run; nothing changes.
+ */
+export function bestHeard(text: string, alternatives: string[] = []): string {
+  const understood = (t: string) => runText({ data: state.data, ctx: state.ctx }, t, { source: 'voice' }).result.intent !== 'UNKNOWN';
+  if (!alternatives.length || understood(text)) return text;
+  return alternatives.find((a) => a.trim() && understood(a)) ?? text;
+}
+
+/**
  * Same as submitText, but when the parser does not understand and local AI is
  * on, the local model gets one try (see assistant/assist.ts). Falls back to the
  * parser's answer when the model is off, slow or proposes something invalid.

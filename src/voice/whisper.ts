@@ -2,20 +2,22 @@ import { getDevice, setSttHealth, type Health } from '../assistant/device';
 import { activeProducts, productName } from '../domain/catalog';
 import { activeLearned } from '../domain/learning';
 import type { AppData, Lang } from '../types';
+import { getPack } from './languages';
 import type { ListenHandlers, ListenSession } from './recognition';
 import { appVad, COMMAND, runVad, VAD_RATE, type SileroVad } from './vad';
 
 /**
  * Speech recognition with whisper.cpp's `whisper-server` on this computer
  * (MIT licence, free). The shop's own words — product names, other names,
- * learned names and customer names — are passed as the initial prompt: a
+ * learned names, customer names and a few command words — are passed as the initial prompt: a
  * vocabulary hint, not training. If the server is not reachable within 1.5 s
  * the browser's recognition is used instead.
  */
 
 export const STT_HEALTH_TIMEOUT_MS = 1500;
-const MAX_RECORD_MS = 15_000;
-const SILENCE_STOP_MS = 1200;
+const MAX_RECORD_MS = 30_000;
+/** Loudness fallback: this much quiet after speech ends the sentence (a breath between items does not). */
+const SILENCE_STOP_MS = 1600;
 const PROMPT_CHARS = 600;
 
 /** Words of this shop, most useful first, kept short enough for whisper's prompt. */
@@ -28,6 +30,9 @@ export function vocabularyPrompt(data: Pick<AppData, 'products' | 'customers' | 
   for (const l of activeLearned(data.learned)) if (l.kind !== 'preferred_unit') add(l.phrase);
   for (const p of activeProducts(data.products)) add(productName(p, data.settings.lang));
   for (const c of data.customers) add(c.name);
+  // A few of the app's own command words ("baaki", "wapas", "hisaab"), so near misses lean toward them.
+  const pack = getPack(data.settings.lang);
+  for (const g of ['balance', 'payment', 'credit', 'cash', 'undo', 'summary', 'remove', 'discount', 'confirm', 'cancel'] as const) for (const w of pack.keywords[g].slice(0, 2)) add(w);
   for (const p of activeProducts(data.products)) for (const a of p.aliases) add(a);
   let out = '';
   for (const w of words) {
@@ -148,7 +153,7 @@ export function whisperListen(url: string, lang: Lang, prompt: string, handlers:
       handlers.onError('not-allowed');
       return;
     }
-    // Silero VAD decides when the sentence ended (a 0.7 s pause instead of 1.2 s of
+    // Silero VAD decides when the sentence ended (a 1.3 s pause instead of 1.6 s of
     // quiet), if it loads within the health budget; otherwise the loudness check below.
     const vad = await Promise.race([appVad(), new Promise<null>((r) => setTimeout(() => r(null), STT_HEALTH_TIMEOUT_MS))]);
     if (vad && !stopped) {
@@ -164,7 +169,7 @@ export function whisperListen(url: string, lang: Lang, prompt: string, handlers:
     analyser.fftSize = 1024;
     source.connect(analyser);
     const chunks: Float32Array[] = [];
-    // ScriptProcessor is deprecated but universally available and enough for a 15-second clip.
+    // ScriptProcessor is deprecated but universally available and enough for a 30-second clip.
     const proc = ctx.createScriptProcessor(4096, 1, 1);
     proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
     source.connect(proc);

@@ -76,7 +76,8 @@ describe('silero (real model)', () => {
     let o = 12;
     while (buf.toString('ascii', o, o + 4) !== 'data') o += 8 + buf.readUInt32LE(o + 4);
     const n = buf.readUInt32LE(o + 4) / 2;
-    const audio = new Float32Array(16_000 + n + 16_000);
+    // One second before the clip; two after, longer than the pause that ends a command.
+    const audio = new Float32Array(16_000 + n + 32_000);
     for (let i = 0; i < n; i++) audio[16_000 + i] = buf.readInt16LE(o + 8 + i * 2) / 32768;
     const vad = await SileroVad.load(new Uint8Array(fs.readFileSync(model)));
     const seg = new Segmenter(COMMAND);

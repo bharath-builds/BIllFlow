@@ -27,8 +27,8 @@ export interface SegmenterOptions {
   padMs: number;
 }
 
-/** For dictating a command: a natural pause ends it. */
-export const COMMAND: SegmenterOptions = { startAt: 0.5, endAt: 0.35, minSpeechMs: 96, endSilenceMs: 700, padMs: 320 };
+/** For dictating a command: a real pause ends it, a breath between items ("chawal do kilo… aur cheeni") does not. */
+export const COMMAND: SegmenterOptions = { startAt: 0.5, endAt: 0.35, minSpeechMs: 96, endSilenceMs: 1300, padMs: 320 };
 /** For barge-in while the app speaks: stricter, so only clear speech interrupts. */
 export const BARGE_IN: SegmenterOptions = { startAt: 0.7, endAt: 0.5, minSpeechMs: 256, endSilenceMs: 400, padMs: 320 };
 

@@ -58,6 +58,7 @@ import { getLexicon, getPack, type Messages } from '../voice/languages';
 import { findPhrase, normalize, tokenize } from '../voice/normalizer';
 import { MATCH_CONFIDENT, matchProduct, parseChoiceIndex, parseCommand } from '../voice/parser';
 import { splitAtJoiner, splitRequests } from '../voice/references';
+import { repairTranscript } from '../voice/repair';
 
 export const MAX_DRAFT_HISTORY = 30;
 export const LOW_CONFIDENCE = 0.6;
@@ -1201,20 +1202,32 @@ export function executeCommand(state: ExecState, cmd: VoiceCommand, now = Date.n
 /** Parse free text in the shop's language and execute it. */
 export function runText(
   state: ExecState,
-  text: string,
+  heard: string,
   opts: { source?: CommandSource; confidence?: number; now?: number } = {},
 ): ExecOutput & { command: VoiceCommand } {
   const { data } = state;
+  const products = activeProducts(data.products);
   const ctx = {
     lang: data.settings.lang,
-    products: activeProducts(data.products),
+    products,
     customers: data.customers,
     source: opts.source ?? 'text',
     confidence: opts.confidence,
     learned: data.learned,
     sales: salesCounts(data.bills),
   };
-  const command = parseCommand(text, ctx);
+  let text = heard;
+  let command = parseCommand(heard, ctx);
+  // Not understood as heard: put right near-miss words from speech recognition ("कितन" → kitna) and try once more.
+  // While a question is open, only same-sound fixes, so a new product's name is never changed.
+  if (command.intent === 'UNKNOWN') {
+    const fixed = repairTranscript(heard, { lang: data.settings.lang, products, customers: data.customers, learned: data.learned, strict: !!state.ctx?.pending });
+    const again = fixed !== heard ? parseCommand(fixed, ctx) : null;
+    if (again && again.intent !== 'UNKNOWN') {
+      text = fixed;
+      command = again;
+    }
+  }
   // "Sunita ka hisaab dikhao phir unke liye ek parle g jodo": two requests, run in order.
   // Only when no question is open and every part is understood; a part that asks stops the rest.
   let parts = state.ctx?.pending ? [] : splitRequests(normalize(text));

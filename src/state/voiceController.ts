@@ -10,20 +10,28 @@ import { vocabularyPrompt, whisperListen, whisperReachable } from '../voice/whis
 import type { ListenHandlers } from '../voice/recognition';
 import { turns } from '../ai/turns';
 import { watchForBargeIn } from '../voice/bargeIn';
-import { getState, openAssistant, setVoice, submitText, submitTextAssisted } from './store';
+import { bestHeard, getState, openAssistant, setVoice, submitText, submitTextAssisted } from './store';
 import { markSpeechEnd } from './metrics';
 
 /**
  * Orchestrates one voice turn: listen → parse/execute → speak → idle.
  * The recogniser is never open while the app is speaking, so it cannot hear
- * (and act on) the app's own voice. In conversation mode the app listens again
- * after each reply until the shopkeeper pauses; on a device that passed the
+ * (and act on) the app's own voice. With hands-free listening (conversation
+ * mode, on by default) the app listens again after each reply, and through
+ * quiet moments, until a minute passes with nothing said or the shopkeeper
+ * taps Stop; on a device that passed the
  * self-hearing test, a separate voice detector (not the recogniser) also
  * listens while the app speaks, and speech stops the app's voice (barge-in).
  */
 let session: ListenSession | null = null;
-/** True while a conversation (conversation mode, started from the mic) is running. */
+/** True while a conversation (hands-free listening, started from the mic) is running. */
 let conversing = false;
+/** Hands-free listening stops after this long with nothing said. */
+export const HANDS_FREE_IDLE_MS = 60_000;
+/** When something was last heard (or the conversation started). */
+let lastHeard = 0;
+/** The shopkeeper tapped Stop during this listen: silence then ends hands-free listening instead of listening again. */
+let stopTapped = false;
 
 const ERROR_TEXT: Record<RecognitionErrorCode, string> = {
   'no-speech': '',
@@ -94,7 +102,11 @@ export async function respond(result: CommandResult | null | undefined) {
 
 /** `continuing` is the conversation listening again by itself; otherwise the shopkeeper pressed the mic. */
 export function startListening(continuing = false) {
-  if (!continuing) conversing = getDevice().settings.voice.conversation;
+  stopTapped = false;
+  if (!continuing) {
+    conversing = getDevice().settings.voice.conversation;
+    lastHeard = Date.now();
+  }
   stopSpeaking();
   session?.abort();
   openAssistant(false);
@@ -126,17 +138,21 @@ function browserListen() {
 function handlers(): ListenHandlers {
   return {
     onInterim: (text) => setVoice({ interim: text }),
-    onFinal: (text, confidence) => {
+    onFinal: (heard, confidence, alternatives) => {
       session = null;
+      lastHeard = Date.now();
       markSpeechEnd();
+      // The browser's other guesses are used only when its best one is not understood.
+      const text = bestHeard(heard, alternatives);
       setVoice({ status: 'processing', interim: text });
-      void submitTextAssisted(text, 'voice', confidence).then(respond);
+      void submitTextAssisted(text, 'voice', text === heard ? confidence : undefined).then(respond);
     },
     onError: (code) => {
       session = null;
       if (code === 'aborted') return setVoice({ status: 'idle' });
       if (code === 'no-speech' && conversing) {
-        // A pause ends the conversation quietly.
+        // Hands-free: keep listening through quiet moments (serving a customer), up to a minute.
+        if (!stopTapped && Date.now() - lastHeard < HANDS_FREE_IDLE_MS) return startListening(true);
         conversing = false;
         return setVoice({ status: 'idle', interim: '' });
       }
@@ -151,8 +167,9 @@ function handlers(): ListenHandlers {
   };
 }
 
-/** Stop listening and process whatever was heard. */
+/** Stop listening and process whatever was heard. If nothing was heard, hands-free listening ends too. */
 export function stopListening() {
+  stopTapped = true;
   session?.stop();
 }
 

@@ -158,11 +158,11 @@ function ConversationSettings() {
         id="device-conversation"
         checked={v.conversation}
         onChange={(on) => {
-          updateDevice({ voice: { conversation: on } });
+          updateDevice({ voice: { conversation: on, conversationChosen: true } });
           if (on && v.selfTest === 'untested') void run();
         }}
-        label="Conversation mode"
-        description="After each reply the app listens again, so you can keep talking. A pause ends the conversation."
+        label="Hands-free listening"
+        description="After each reply the microphone opens again by itself, so you do not tap it every time. It stops after a minute with nothing said, or when you tap Stop."
       />
       {v.conversation && (
         <div className="space-y-2 text-sm">

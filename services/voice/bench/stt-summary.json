@@ -2,7 +2,7 @@
  {
   "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
   "lang": "hi",
-  "intent_ok": "10/20",
+  "intent_ok": "15/20",
   "parser_ceiling": "20/20",
   "median_ms": 52,
   "median_rtf": 0.038,
@@ -22,7 +22,7 @@
  {
   "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
   "lang": "ta",
-  "intent_ok": "16/20",
+  "intent_ok": "17/20",
   "parser_ceiling": "20/20",
   "median_ms": 56,
   "median_rtf": 0.039,
@@ -32,7 +32,7 @@
  {
   "model": "ai4bharat/indic-conformer-600m-multilingual (ctc)",
   "lang": "mr",
-  "intent_ok": "15/20",
+  "intent_ok": "18/20",
   "parser_ceiling": "20/20",
   "median_ms": 53,
   "median_rtf": 0.036,
@@ -52,7 +52,7 @@
  {
   "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
   "lang": "hi",
-  "intent_ok": "10/20",
+  "intent_ok": "12/20",
   "parser_ceiling": "20/20",
   "median_ms": 62,
   "median_rtf": 0.043,
@@ -72,7 +72,7 @@
  {
   "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
   "lang": "ta",
-  "intent_ok": "16/20",
+  "intent_ok": "17/20",
   "parser_ceiling": "20/20",
   "median_ms": 63,
   "median_rtf": 0.042,
@@ -82,7 +82,7 @@
  {
   "model": "ai4bharat/indic-conformer-600m-multilingual (rnnt)",
   "lang": "mr",
-  "intent_ok": "15/20",
+  "intent_ok": "17/20",
   "parser_ceiling": "20/20",
   "median_ms": 63,
   "median_rtf": 0.045,
@@ -102,7 +102,7 @@
  {
   "model": "mlx-community/whisper-large-v3-turbo",
   "lang": "hi",
-  "intent_ok": "10/20",
+  "intent_ok": "12/20",
   "parser_ceiling": "20/20",
   "median_ms": 447,
   "median_rtf": 0.326,
@@ -112,7 +112,7 @@
  {
   "model": "mlx-community/whisper-large-v3-turbo",
   "lang": "en",
-  "intent_ok": "19/20",
+  "intent_ok": "20/20",
   "parser_ceiling": "20/20",
   "median_ms": 397,
   "median_rtf": 0.233,
@@ -122,7 +122,7 @@
  {
   "model": "mlx-community/whisper-large-v3-turbo",
   "lang": "te",
-  "intent_ok": "8/20",
+  "intent_ok": "10/20",
   "parser_ceiling": "20/20",
   "median_ms": 519,
   "median_rtf": 0.286,
@@ -132,7 +132,7 @@
  {
   "model": "mlx-community/whisper-large-v3-turbo",
   "lang": "ta",
-  "intent_ok": "11/20",
+  "intent_ok": "12/20",
   "parser_ceiling": "20/20",
   "median_ms": 447,
   "median_rtf": 0.276,
@@ -142,7 +142,7 @@
  {
   "model": "mlx-community/whisper-large-v3-turbo",
   "lang": "mr",
-  "intent_ok": "11/20",
+  "intent_ok": "12/20",
   "parser_ceiling": "20/20",
   "median_ms": 450,
   "median_rtf": 0.296,
@@ -152,7 +152,7 @@
  {
   "model": "mlx-community/whisper-large-v3-turbo",
   "lang": "bn",
-  "intent_ok": "6/20",
+  "intent_ok": "9/20",
   "parser_ceiling": "20/20",
   "median_ms": 481,
   "median_rtf": 0.331,
@@ -162,7 +162,7 @@
  {
   "model": "mlx-community/whisper-small-mlx",
   "lang": "hi",
-  "intent_ok": "9/20",
+  "intent_ok": "11/20",
   "parser_ceiling": "20/20",
   "median_ms": 173,
   "median_rtf": 0.128,
@@ -192,7 +192,7 @@
  {
   "model": "mlx-community/whisper-small-mlx",
   "lang": "ta",
-  "intent_ok": "12/20",
+  "intent_ok": "16/20",
   "parser_ceiling": "20/20",
   "median_ms": 175,
   "median_rtf": 0.106,
@@ -202,7 +202,7 @@
  {
   "model": "mlx-community/whisper-small-mlx",
   "lang": "mr",
-  "intent_ok": "4/20",
+  "intent_ok": "7/20",
   "parser_ceiling": "20/20",
   "median_ms": 194,
   "median_rtf": 0.122,

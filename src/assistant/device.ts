@@ -11,12 +11,16 @@ export interface DeviceSettings {
   ai: { enabled: boolean; url: string; model: string };
   stt: { provider: 'browser' | 'whisper'; url: string };
   /**
-   * Conversation mode: after each reply the app listens again, until a pause.
+   * Hands-free listening (conversation mode): after each reply the app listens
+   * again by itself, so the shopkeeper does not tap the microphone every time.
+   * It stops after a minute with nothing said, or when the shopkeeper stops it.
+   * `conversationChosen` records that the shopkeeper set it themselves, so the
+   * new default (on) does not override their choice.
    * Barge-in (speaking over the app to interrupt it) is on in conversation mode
    * only when this device passed the self-hearing test: the app played its own
    * voice with the microphone open and did not hear itself.
    */
-  voice: { conversation: boolean; selfTest: 'untested' | 'passed' | 'failed'; selfTestDetail?: string };
+  voice: { conversation: boolean; conversationChosen?: boolean; selfTest: 'untested' | 'passed' | 'failed'; selfTestDetail?: string };
   /** Natural voice from the voice service on this computer (services/voice); the device voice is the fallback. */
   tts: { natural: boolean; url: string };
 }
@@ -34,7 +38,7 @@ export const DEFAULT_DEVICE: DeviceSettings = {
   // Qwen3 4B (Apache-2.0): best of the measured candidates (services/voice/bench/plans-*.json).
   ai: { enabled: false, url: 'http://localhost:11434', model: 'qwen3:4b' },
   stt: { provider: 'browser', url: 'http://localhost:8080' },
-  voice: { conversation: false, selfTest: 'untested' },
+  voice: { conversation: true, selfTest: 'untested' },
   tts: { natural: false, url: 'http://127.0.0.1:8765' },
 };
 
@@ -45,6 +49,8 @@ function load(): DeviceSettings {
     const v = JSON.parse(raw) as Partial<DeviceSettings>;
     // The old default, Qwen2.5 3B, is under a research-only licence; it was never chosen, only defaulted.
     if (v.ai?.model === 'qwen2.5:3b') v.ai = { ...v.ai, model: DEFAULT_DEVICE.ai.model };
+    // Hands-free listening became the default; an "off" saved before then was the old default, not a choice.
+    if (v.voice && !v.voice.conversationChosen) v.voice = { ...v.voice, conversation: true };
     return { ai: { ...DEFAULT_DEVICE.ai, ...v.ai }, stt: { ...DEFAULT_DEVICE.stt, ...v.stt }, voice: { ...DEFAULT_DEVICE.voice, ...v.voice }, tts: { ...DEFAULT_DEVICE.tts, ...v.tts } };
   } catch {
     return DEFAULT_DEVICE;
