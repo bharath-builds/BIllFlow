@@ -59,14 +59,18 @@ IDLE_UNLOAD_S = int(os.environ.get("BILLFLOW_IDLE_UNLOAD_S", "600"))  # 0: never
 
 # Telemetry off: nothing to report, and FastAPI 0.165's hook crashes with the installed opentelemetry.
 app = FastAPI(title="BillFlow voice", docs_url=None, redoc_url=None, telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False})
-# Only the app on this computer (dev and preview ports) may call the service.
+# Only the app on this computer (dev and preview ports) may call the service, also when it was opened
+# by this computer's network address (vite --host prints one). The service itself listens on 127.0.0.1 only.
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$",
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
     expose_headers=["X-Synth-Ms", "X-Audio-S", "X-Cache"],
+    # Chrome asks before a page opened by network address reaches 127.0.0.1 (Private Network Access).
+    allow_private_network=True,
 )
+
 
 
 @dataclass(frozen=True)

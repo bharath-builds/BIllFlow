@@ -224,7 +224,7 @@ function NaturalVoiceSettings() {
       <Toggle
         id="tts-natural"
         checked={settings.tts.natural}
-        onChange={(on) => updateDevice({ tts: { natural: on } })}
+        onChange={(on) => updateDevice({ tts: { natural: on, naturalChosen: true } })}
         label="Natural voice on this computer"
         description="Replies are read by a neural voice from the BillFlow voice service on this computer. If it is not running or is slow, the device voice reads the reply instead."
       />

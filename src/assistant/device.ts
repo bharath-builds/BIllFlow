@@ -27,8 +27,12 @@ export interface DeviceSettings {
    * voice with the microphone open and did not hear itself.
    */
   voice: { conversation: boolean; conversationChosen?: boolean; selfTest: 'untested' | 'passed' | 'failed'; selfTestDetail?: string };
-  /** Natural voice from the voice service on this computer (services/voice); the device voice is the fallback. */
-  tts: { natural: boolean; url: string };
+  /**
+   * Natural voice from the voice service on this computer (services/voice); the device voice is the fallback,
+   * so it is on by default: when the service is not running, the first reply falls back at once.
+   * `naturalChosen` records that the shopkeeper switched it themselves.
+   */
+  tts: { natural: boolean; naturalChosen?: boolean; url: string };
 }
 
 export type Health = 'unknown' | 'checking' | 'ok' | 'down';
@@ -45,7 +49,7 @@ export const DEFAULT_DEVICE: DeviceSettings = {
   ai: { enabled: false, url: 'http://localhost:11434', model: 'qwen3:4b' },
   stt: { provider: 'browser', url: 'http://localhost:8080', indic: true, indicUrl: 'http://127.0.0.1:8766' },
   voice: { conversation: true, selfTest: 'untested' },
-  tts: { natural: false, url: 'http://127.0.0.1:8765' },
+  tts: { natural: true, url: 'http://127.0.0.1:8765' },
 };
 
 function load(): DeviceSettings {
@@ -57,6 +61,8 @@ function load(): DeviceSettings {
     if (v.ai?.model === 'qwen2.5:3b') v.ai = { ...v.ai, model: DEFAULT_DEVICE.ai.model };
     // Hands-free listening became the default; an "off" saved before then was the old default, not a choice.
     if (v.voice && !v.voice.conversationChosen) v.voice = { ...v.voice, conversation: true };
+    // Natural voice became the default too; an "off" saved before then was the old default.
+    if (v.tts && !v.tts.naturalChosen) v.tts = { ...v.tts, natural: true };
     return { ai: { ...DEFAULT_DEVICE.ai, ...v.ai }, stt: { ...DEFAULT_DEVICE.stt, ...v.stt }, voice: { ...DEFAULT_DEVICE.voice, ...v.voice }, tts: { ...DEFAULT_DEVICE.tts, ...v.tts } };
   } catch {
     return DEFAULT_DEVICE;
