@@ -370,6 +370,17 @@ test.describe('BillFlow', () => {
     await expect(page.getByTestId('today-sales')).toHaveText('₹0');
   });
 
+  test('on a phone, the shop has a visible way back to the welcome page and back again', async ({ page }) => {
+    await enterDemo(page);
+    // From any screen, Home is one tap away in the bottom bar; the Welcome button sits at its top.
+    await page.goto('/#/customers');
+    await page.getByRole('navigation', { name: 'Primary' }).last().getByRole('link', { name: 'Home' }).click();
+    await page.getByTestId('home-welcome-top').click();
+    await expect(page.getByTestId('try-demo')).toBeVisible();
+    await page.getByTestId('back-to-shop').click();
+    await expect(page.getByTestId('mic-hero')).toBeVisible();
+  });
+
   test('stage check reports every piece and never blocks typing', async ({ page }) => {
     await enterDemo(page);
     await page.goto('/#/settings');

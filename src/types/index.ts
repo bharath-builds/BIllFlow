@@ -421,6 +421,8 @@ export type PendingAction =
   | { kind: 'price_kind'; parsed: ParsedItem; queue: ParsedItem[] }
   | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number; fingerprint: string; learn?: LearnRequest[] }
   | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none'; split?: { paidPaise: number; paidMethod: PaidMethod } }
+  /** "Naya customer banao" with no name: the next answer is the new customer's name. */
+  | { kind: 'need_customer_name'; phone: string | null }
   | { kind: 'confirm_split'; draftId: string; fingerprint: string; customerId: string | null; paidPaise: number; paidMethod: PaidMethod; restMethod: PaymentMethod; totalPaise: number; learn?: LearnRequest[] }
   | { kind: 'choose_customer'; options: string[]; command: VoiceCommand }
   | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean; learn?: LearnRequest[]; method?: PaidMethod }

@@ -60,7 +60,8 @@ import type {
 import { convertQty, formatINR, formatQty, rateFromTotal, spokenAmount } from '../utils/money';
 import { getLexicon, getPack, type Messages } from '../voice/languages';
 import { findPhrase, normalize, tokenize } from '../voice/normalizer';
-import { MATCH_CONFIDENT, matchProduct, parseChoiceIndex, parseCommand } from '../voice/parser';
+import { extractPhone, MATCH_CONFIDENT, matchProduct, parseChoiceIndex, parseCommand } from '../voice/parser';
+import { displayName, nameFromReply } from '../voice/languages/newCustomer';
 import { splitAtJoiner, splitRequests } from '../voice/references';
 import { repairTranscript } from '../voice/repair';
 
@@ -948,12 +949,29 @@ class Exec {
 
   createCustomerCmd(cmd: VoiceCommand): ExecOutput {
     const name = cmd.customer?.name;
-    if (!name) return this.out('CREATE_CUSTOMER', 'question', this.m.whichCustomer);
+    if (!name) {
+      // "Naya customer banao": ask the name, and take the next answer as it.
+      this.setPending({ kind: 'need_customer_name', phone: cmd.phone ?? null });
+      return this.out('CREATE_CUSTOMER', 'question', this.t.askCustomerName);
+    }
+    return this.openKhata(name, cmd.phone ?? null);
+  }
+
+  /**
+   * Add the customer and open their khata. With a bill on the counter, it then asks (with the
+   * usual previous / this bill / new balance) whether to put that bill on the new khata.
+   */
+  openKhata(name: string, phone: string | null): ExecOutput {
     try {
-      const r = createCustomer(this.data, name, cmd.phone ?? null, this.now);
+      const r = createCustomer(this.data, name, phone, this.now);
       this.data = r.data;
       this.remember(r.customer);
-      return this.out('CREATE_CUSTOMER', 'success', this.m.customerCreated(r.customer.name), { mutated: true });
+      const opened = this.t.khataOpened(r.customer.name);
+      if (this.data.draft.items.length) {
+        const next = this.askCreditConfirm(r.customer);
+        return { ...next, result: { ...next.result, intent: 'CREATE_CUSTOMER', message: `${this.m.customerCreated(r.customer.name)} ${next.result.message}`, mutated: true } };
+      }
+      return this.out('CREATE_CUSTOMER', 'success', opened, { mutated: true });
     } catch (e) {
       if (e instanceof LedgerError && e.code === 'DUPLICATE_CUSTOMER') return this.out('CREATE_CUSTOMER', 'info', this.m.customerExists(name));
       return this.out('CREATE_CUSTOMER', 'error', this.m.invalid);
@@ -1192,6 +1210,7 @@ class Exec {
       if (p.awaiting === 'unit') return this.m.askUnit(p.draft.name);
     }
     if (p.kind === 'choose_customer') return this.chooseCustomerQuestion('', p.options);
+    if (p.kind === 'need_customer_name') return this.t.askCustomerName;
     if (p.kind === 'price_kind') return this.m.priceKind(spokenAmount(p.parsed.pricePaise!), this.unitName(this.product(p.parsed.match.productId)?.unit ?? 'kg'));
     return this.m.nothingToConfirm;
   }
@@ -1313,6 +1332,20 @@ class Exec {
       const c = this.customer(p.options[index])!;
       this.setPending(null);
       return this.run({ ...p.command, customer: { name: c.name, customerId: c.id, score: 1 } });
+    }
+    if (p.kind === 'need_customer_name') {
+      // A new request, a cancel, or a question about the conversation is handled as itself.
+      if (cmd.intent === 'CANCEL' || cmd.intent === 'CREATE_CUSTOMER' || (KEEPS_QUESTION.has(cmd.intent) && cmd.intent !== 'UNKNOWN')) return null;
+      const phone = cmd.phone ?? extractPhone(cmd.normalized) ?? extractPhone(cmd.normalized.replace(/(\d)\s+(?=\d)/g, "$1"));
+      const withoutPhone = phone ? cmd.normalized.replace(/(\d)\s+(?=\d)/g, '$1').replace(phone, ' ') : cmd.normalized;
+      // A name is a few words with no amount in it. "Daal 2 kilo", "Ramesh ne 200 diye" are commands, not names.
+      const hasAmount = /\d/.test(withoutPhone.replace(/\+?91/, ''));
+      const nameLike = cmd.intent === 'UNKNOWN' || cmd.intent === 'CONFIRM' || ((cmd.intent === 'ADD_ITEM' || cmd.intent === 'CHECK_BALANCE') && !hasAmount);
+      if (!nameLike || hasAmount) return null;
+      const said = nameFromReply(withoutPhone);
+      if (!said) return this.out('CREATE_CUSTOMER', 'question', this.t.askCustomerName);
+      this.setPending(null);
+      return this.openKhata(displayName(said), phone ?? p.phone);
     }
     if (p.kind === 'create_product' && p.awaiting !== 'confirm') {
       if (cmd.intent === 'CANCEL' || cmd.intent === 'CREATE_PRODUCT') return null;

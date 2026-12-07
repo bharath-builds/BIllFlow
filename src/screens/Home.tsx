@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Keyboard, Package, PackagePlus, ReceiptText, Settings } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Keyboard, Package, PackagePlus, ReceiptText, Settings } from 'lucide-react';
 import { SyncBadge } from '../components/SyncBadge';
 import { CurrentBillCard } from '../components/CurrentBillCard';
 import { DemoGuide } from '../components/DemoGuide';
@@ -61,9 +61,15 @@ export function Home() {
             <Eyebrow className="truncate">{shopName}</Eyebrow>
             <SyncBadge className="mt-1 md:hidden" />
           </div>
-          <a href="#/settings" className="icon-btn -mt-2 -mr-2 shrink-0 md:hidden" aria-label="Settings" data-testid="home-settings">
-            <Settings size={22} strokeWidth={1.8} aria-hidden />
-          </a>
+          {/* Phones have no sidebar, so the way back to the welcome page sits here, next to Settings. */}
+          <div className="-mt-2 -mr-2 flex shrink-0 items-center gap-1 md:hidden">
+            <a href="#/welcome" className="chip px-3.5" aria-label="Welcome page" data-testid="home-welcome-top">
+              <ArrowLeft size={16} strokeWidth={1.8} aria-hidden /> Welcome
+            </a>
+            <a href="#/settings" className="icon-btn" aria-label="Settings" data-testid="home-settings">
+              <Settings size={22} strokeWidth={1.8} aria-hidden />
+            </a>
+          </div>
         </div>
         <h1 className="mt-3 text-display text-ink" lang={lang}>
           {pack.ui.greeting[greetingKey(now)]}.

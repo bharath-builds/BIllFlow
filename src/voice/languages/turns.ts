@@ -44,6 +44,10 @@ export interface TurnMessages {
   explainDerived(total: string, qty: string, unit: string, rate: string): string;
   /** "Ramesh ne 200 UPI se diye" — the way a repayment came in, read back in the question. */
   paymentBy(method: string): string;
+  /** "Naya customer banao" with no name: the name is asked, and the next answer is taken as it. */
+  askCustomerName: string;
+  /** A new customer's khata is open, and how to put a bill on it. */
+  khataOpened(name: string): string;
 }
 
 const hi: TurnMessages = {
@@ -81,6 +85,8 @@ const hi: TurnMessages = {
   explainAmount: (a, r, u, q) => `${a} rupaye ÷ ${r} rupaye ${u} = ${q} ${u}.`,
   explainDerived: (t, q, u, r) => `${t} rupaye ÷ ${q} ${u} = ${r} rupaye ${u}. Dukaan ka rate nahi badla.`,
   paymentBy: (m) => `(${m})`,
+  askCustomerName: 'Naye customer ka naam kya hai?',
+  khataOpened: (n) => `${n} ka naya khata khul gaya. Udhaar likhne ke liye boliye: "${n} ke khate mein daal do".`,
 };
 
 const en: TurnMessages = {
@@ -118,6 +124,8 @@ const en: TurnMessages = {
   explainAmount: (a, r, u, q) => `${a} rupees ÷ ${r} rupees a ${u} = ${q} ${u}.`,
   explainDerived: (t, q, u, r) => `${t} rupees ÷ ${q} ${u} = ${r} rupees a ${u}. The shop's rate was not changed.`,
   paymentBy: (m) => `(${m})`,
+  askCustomerName: "What is the new customer's name?",
+  khataOpened: (n) => `${n} is added, with a new khata. To put a bill on it, say "put it on ${n}'s account".`,
 };
 
 const te: TurnMessages = {
@@ -155,6 +163,8 @@ const te: TurnMessages = {
   explainAmount: (a, r, u, q) => `${a} రూపాయలు ÷ ${u}కి ${r} రూపాయలు = ${q} ${u}.`,
   explainDerived: (t, q, u, r) => `${t} రూపాయలు ÷ ${q} ${u} = ${u}కి ${r} రూపాయలు. షాపు రేటు మారలేదు.`,
   paymentBy: (m) => `(${m})`,
+  askCustomerName: 'కొత్త కస్టమర్ పేరు ఏమిటి?',
+  khataOpened: (n) => `${n} పేరుతో కొత్త ఖాతా తెరిచాను. అప్పు రాయాలంటే "${n} ఖాతాలో రాయి" అని చెప్పండి.`,
 };
 
 const ta: TurnMessages = {
@@ -171,6 +181,8 @@ const ta: TurnMessages = {
   noLastBill: 'இன்னும் பில் எதுவும் சேமிக்கப்படவில்லை.',
   methodLabel: (m) => (m === 'upi' ? 'UPI' : 'ரொக்கம்'),
   saveFailed: 'சேமிக்க முடியவில்லை. எதுவும் மாறவில்லை, மீண்டும் முயற்சிக்கவும்.',
+  askCustomerName: 'புதிய வாடிக்கையாளர் பெயர் என்ன?',
+  khataOpened: (n) => `${n} பெயரில் புதிய கணக்கு திறந்தேன்.`,
 };
 
 const mr: TurnMessages = {
@@ -187,6 +199,8 @@ const mr: TurnMessages = {
   noLastBill: 'अजून कोणतेही बिल सेव्ह झालेले नाही.',
   methodLabel: (m) => (m === 'upi' ? 'UPI' : 'रोख'),
   saveFailed: 'सेव्ह झाले नाही. काहीही बदलले नाही, पुन्हा प्रयत्न करा.',
+  askCustomerName: 'नवीन ग्राहकाचे नाव काय?',
+  khataOpened: (n) => `${n} यांचे नवीन खाते उघडले.`,
 };
 
 const bn: TurnMessages = {
@@ -203,6 +217,8 @@ const bn: TurnMessages = {
   noLastBill: 'এখনও কোনো বিল সেভ হয়নি।',
   methodLabel: (m) => (m === 'upi' ? 'UPI' : 'নগদ'),
   saveFailed: 'সেভ হয়নি। কিছুই বদলায়নি, আবার চেষ্টা করুন।',
+  askCustomerName: 'নতুন খদ্দেরের নাম কী?',
+  khataOpened: (n) => `${n}-এর নতুন খাতা খোলা হল।`,
 };
 
 const MESSAGES: Record<Lang, TurnMessages> = { hi, en, te, ta, mr, bn };

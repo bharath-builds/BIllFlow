@@ -227,6 +227,8 @@ export const answerRate = (amountPaise: number) => runCommand('CHOOSE', { amount
 export const answerQty = (count: number) => runCommand('UNKNOWN', { amountPaise: count * 100 });
 /** The finish-bill question, answered with a tap: cash ("haan") or UPI. */
 export const saveAsUpi = () => runCommand('SAVE_UPI_BILL');
+/** The new customer's name, typed into the question panel: the same path as saying "naya customer Suresh". */
+export const answerCustomerName = (name: string) => runCommand('CREATE_CUSTOMER', { customer: { name, customerId: null, score: 0 } });
 
 export function requestCredit(customerId: string) {
   const c = state.data.customers.find((x) => x.id === customerId);

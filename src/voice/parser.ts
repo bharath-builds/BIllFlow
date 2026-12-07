@@ -22,6 +22,7 @@ import { containsPhrase, findPhrase, normalize, stripPhrase, tokenize } from './
 import { foldNumbers, type Token } from './numbers';
 import { DEMONSTRATIVES, NEGATION, PRONOUNS, references } from './references';
 import { detectReport, detectSplit } from './finaleParse';
+import { displayName, nameFromReply, newCustomerRequest, notNewCustomer } from './languages/newCustomer';
 import { CONTINUE, EXPLAIN, GREETING, isRefund, isWhole, LAST_BILL, PAUSE, REPEAT, saysAny, saysMinus, THANKS, unsupportedKind } from './languages/conversation';
 
 export interface ParseContext {
@@ -608,7 +609,7 @@ function isWholeReply(words: string[], phrases: string[], lex: Lexicon): boolean
   return rest.split(' ').filter(Boolean).every((w) => NEUTRAL_REPLY_WORDS.has(w) || lex.keywords.filler.includes(w));
 }
 
-function extractPhone(normalized: string): string | undefined {
+export function extractPhone(normalized: string): string | undefined {
   const m = normalized.replace(/\s+/g, ' ').match(/(?:\+?91[\s-]?)?([6-9]\d{9})\b/);
   return m ? m[1] : undefined;
 }
@@ -663,14 +664,15 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     return make('CREATE_PRODUCT', { newProduct: parseNewProduct(rest, lex) });
   }
 
-  if (has('createCustomer')) {
-    const phrase = findPhrase(normalized, lex.keywords.createCustomer)!;
-    const rest = stripPhrase(normalized, phrase);
-    const restTokens = foldNumbers(tokenize(rest), lex).filter((t) => !(t.type === 'num' && String(t.value).length >= 10));
-    const words2 = restTokens.filter((t) => t.type === 'word' && !isStopWord(t.text, lex)).map((t) => t.text);
+  // "naya customer banao", "kotta customer ni add chesko", "Suresh naam ka naya khata kholo":
+  // a new customer, with the name if one was said (the verbs are never taken as the name).
+  const newCustomer =
+    newCustomerRequest(normalized) ?? (has('createCustomer') && !notNewCustomer(normalized) ? { name: nameFromReply(stripPhrase(normalized, findPhrase(normalized, lex.keywords.createCustomer)!)) } : null);
+  if (newCustomer) {
+    const phone = extractPhone(normalized) ?? extractPhone(normalized.replace(/(\d)\s+(?=\d)/g, '$1'));
     return make('CREATE_CUSTOMER', {
-      customer: words2.length ? { name: titleCase(words2.join(' ')), customerId: null, score: 0 } : undefined,
-      phone: extractPhone(normalized),
+      customer: newCustomer.name ? { name: displayName(newCustomer.name), customerId: null, score: 0 } : undefined,
+      ...(phone ? { phone } : {}),
     });
   }
   const refs = references(words);

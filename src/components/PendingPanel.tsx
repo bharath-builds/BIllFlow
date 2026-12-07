@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { AlertTriangle, Check, UserPlus } from 'lucide-react';
 import { productName } from '../domain/catalog';
 import { advanceOf, balanceOf } from '../domain/ledger';
-import { answerQty, answerRate, cancelPending, choosePriceKind, chooseOption, confirmPending, saveAsUpi, useStore } from '../state/store';
+import { answerCustomerName, answerQty, answerRate, cancelPending, choosePriceKind, chooseOption, confirmPending, saveAsUpi, useStore } from '../state/store';
 import { respond } from '../state/voiceController';
 import type { CommandResult } from '../types';
 import { formatINR, parseRupeeInput, spokenAmount } from '../utils/money';
@@ -23,6 +23,7 @@ export function PendingPanel() {
   const data = useStore((s) => s.data);
   const [rate, setRate] = useState('');
   const [count, setCount] = useState('');
+  const [customerName, setCustomerName] = useState('');
   if (!pending) return null;
   const lang = data.settings.lang;
   const nameOfCustomer = (id: string) => data.customers.find((c) => c.id === id)?.name ?? '';
@@ -299,6 +300,33 @@ export function PendingPanel() {
           {confirmBar('Reverse', 'amber')}
         </>,
         true,
+      );
+    }
+    case 'need_customer_name': {
+      const submit = (e: FormEvent) => {
+        e.preventDefault();
+        const name = customerName.trim().replace(/\s+/g, ' ');
+        if (!name) return;
+        setCustomerName('');
+        act(() => answerCustomerName(name));
+      };
+      return frame(
+        'New customer',
+        <form onSubmit={submit} data-testid="new-customer-name">
+          <label htmlFor="pending-customer-name" className="text-ink-2">
+            Customer's name
+          </label>
+          <div className="mt-2 flex gap-2">
+            <input id="pending-customer-name" className="field" autoComplete="off" placeholder="e.g. Suresh" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+            <button className="btn btn-primary" type="submit" data-testid="add-customer-name">
+              <UserPlus size={18} aria-hidden /> Add
+            </button>
+          </div>
+          <p className="mt-2 text-sm text-ink-3">Or say it, e.g. “Suresh” or “uska naam Suresh hai”.</p>
+          <button type="button" className="btn btn-outline mt-3 w-full" onClick={() => act(cancelPending)}>
+            Cancel
+          </button>
+        </form>,
       );
     }
     case 'need_rate': {
