@@ -18,7 +18,7 @@ export const mr: LanguagePack = {
   numberPrefixes: { saade: 0.5, 'साडे': 0.5, 'सव्वा': 0.25, 'पावणे': -0.25 },
   ambiguousNumbers: ['don', 'she', 'शे'],
   units: { 'किलो': 'kg', 'ग्राम': 'g', 'लिटर': 'l', 'पाकीट': 'packet', 'पॅकेट': 'packet', 'नग': 'piece', 'डझन': 'dozen', dazan: 'dozen' },
-  currency: ['रुपये', 'रुपया', 'rupaye'],
+  currency: ['रुपये', 'रुपया', 'rupaye', 'रुपयांचे', 'रुपयांची', 'रुपयांचा', 'रुपयाचे', 'रुपयाची', 'रुपयाचा'],
   perWords: ['प्रति', 'दर'],
   keywords: {
     confirm: ['ho', 'hoy', 'thik aahe', 'barobar', 'हो', 'होय', 'ठीक आहे', 'बरोबर', 'chalel', 'ho chalel', 'चालेल', 'हो चालेल',
@@ -34,7 +34,7 @@ export const mr: LanguagePack = {
     credit: ['khatyat', 'khatyaat', 'udhari', 'खात्यात', 'उधारी', 'उधार'],
     cash: ['rokh', 'bill save', 'save kara', 'save kar', 'रोख', 'बिल सेव', 'सेव करा',
       'bill kara', 'bill banva', 'bill karun dya', 'बिल करा', 'बिल बनवा', 'बिल करून द्या'],
-    finishBill: ['bas', 'zala', 'jhala', 'zale', 'evdhach', 'yevdhach', 'बस', 'झालं', 'झाले', 'झाला', 'एवढंच', 'एवढेच'],
+    finishBill: ['bas itkach', 'itkach', 'बस इतकंच', 'इतकंच', 'aankhi kahi nako', 'आणखी काही नको', 'bas', 'zala', 'jhala', 'zale', 'evdhach', 'yevdhach', 'बस', 'झालं', 'झाले', 'झाला', 'एवढंच', 'एवढेच'],
     createCustomer: ['navin grahak', 'नवीन ग्राहक'],
     removeDiscount: ['soot kadha', 'सूट काढा'],
     discount: ['kami kara', 'soot', 'कमी करा', 'सूट', 'कमी'],

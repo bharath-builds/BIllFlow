@@ -24,7 +24,7 @@ export const bn: LanguagePack = {
   units: {
     'কেজি': 'kg', 'কিলো': 'kg', 'গ্রাম': 'g', 'লিটার': 'l', 'প্যাকেট': 'packet', 'পিস': 'piece', 'টা': 'piece', 'ডজন': 'dozen',
   },
-  currency: ['টাকা', 'taka'],
+  currency: ['টাকা', 'taka', 'টাকার', 'takar'],
   perWords: ['প্রতি'],
   keywords: {
     confirm: ['hyan', 'haan', 'thik ache', 'হ্যাঁ', 'হাঁ', 'ঠিক আছে',
@@ -40,7 +40,7 @@ export const bn: LanguagePack = {
     credit: ['khatay', 'dhar', 'বাকিতে', 'ধারে', 'ধার', 'খাতায়', 'খাতায়'],
     cash: ['nogod', 'bill save', 'save koro', 'save korun', 'নগদ', 'ক্যাশ', 'বিল সেভ', 'সেভ করো', 'সেভ করুন',
       'bill koro', 'bill korun', 'bill banao', 'bill kore dao', 'বিল করো', 'বিল করুন', 'বিল বানাও', 'বিল করে দাও'],
-    finishBill: ['bas', 'byas', 'hoye geche', 'eituku', 'ar kichu na', 'ব্যস', 'বাস', 'হয়ে গেছে', 'এইটুকু', 'আর কিছু না'],
+    finishBill: ['ar kichu lagbe na', 'আর কিছু লাগবে না', 'eituku i', 'এইটুকুই', 'bas', 'byas', 'hoye geche', 'eituku', 'ar kichu na', 'ব্যস', 'বাস', 'হয়ে গেছে', 'এইটুকু', 'আর কিছু না'],
     createCustomer: ['notun grahok', 'নতুন গ্রাহক', 'নতুন খদ্দের'],
     removeDiscount: ['chhar baad dao', 'ছাড় বাদ দাও', 'ছাড় বাদ দাও'],
     discount: ['kom koro', 'chhar', 'কম করো', 'কমাও', 'ছাড়', 'ছাড়'],

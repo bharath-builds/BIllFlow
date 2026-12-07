@@ -1,19 +1,19 @@
 import { generateAliases } from '../domain/aliases';
 import { emptyDraft, makeItem } from '../domain/billing';
 import type { AppData, Bill, Customer, LedgerEntry, Product, ShopSettings } from '../types';
-import { PRODUCT_SEEDS } from './products';
+import { DEMO_EXTRA_SEEDS, PRODUCT_SEEDS } from './products';
 
 export const SCHEMA_VERSION = 3;
 const DAY = 86_400_000;
 
 /**
- * Demo data: 12 products with remembered rates, three customers whose udhaar
+ * Demo data: 14 products with remembered rates, three customers whose udhaar
  * is recorded as opening-balance ledger entries, and a handful of cash bills on
  * previous days so the seven-day chart has history. Nothing is seeded for
  * today, so today's figures reflect only what the evaluator does.
  */
 export function createSeedData(now: number): AppData {
-  const products: Product[] = PRODUCT_SEEDS.map((p) => {
+  const products: Product[] = [...PRODUCT_SEEDS, ...DEMO_EXTRA_SEEDS].map((p) => {
     const autoAliases = generateAliases(p);
     return {
       id: p.id,

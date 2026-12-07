@@ -1,3 +1,4 @@
+import { emitAudioStart } from './audioStart';
 /**
  * Spoken responses through the browser SpeechSynthesis API. Uses the best
  * voice the device has for the shop language (natural / neural voices first),
@@ -118,6 +119,7 @@ export function speak(text: string, locale: string, opts: SpeakOptions = {}): Pr
     const guard = setTimeout(() => finish(true), Math.min(20000, 2000 + (text.length * 90) / u.rate));
     u.onend = () => finish(true);
     u.onerror = () => finish(false);
+    u.onstart = () => emitAudioStart();
     speaking = true;
     window.speechSynthesis.speak(u);
   });

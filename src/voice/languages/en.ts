@@ -40,7 +40,7 @@ export const en: LanguagePack = {
       'pay later', 'will pay later', 'pays later', 'write it to', 'write it in'],
     cash: ['cash', 'save bill', 'cash bill', 'paid cash', 'save the bill', 'save this bill', 'bill save', 'finish the bill', 'finish bill', 'complete the bill', 'close the bill', 'bill done', 'checkout', 'save', 'save it', 'done with the bill',
       'make the bill', 'make bill', 'bill it', 'finish it', 'complete it', 'final bill'],
-    finishBill: ['finish', 'complete', 'thats all', 'that is all', 'thats it', 'that it', 'that all', 'that is it', 'nothing else', 'all done', 'im done', 'i am done', 'that will be all', 'thatll be all',
+    finishBill: ['finish', 'complete', 'im done', 'done thanks', 'thats done', 'thats all', 'that is all', 'thats it', 'that it', 'that all', 'that is it', 'nothing else', 'all done', 'im done', 'i am done', 'that will be all', 'thatll be all',
       'thats all thanks', 'that all thanks', 'thats it thanks', 'that it thanks', 'thats all for today', 'that it for today', 'thats it for today', 'no more', 'nothing more'],
     createCustomer: ['new customer', 'add customer', 'create customer'],
     removeDiscount: ['remove discount', 'no discount', 'cancel discount'],

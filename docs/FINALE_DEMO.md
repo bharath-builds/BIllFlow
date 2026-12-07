@@ -31,11 +31,14 @@ again.
 3. **App** open in Chrome. Settings shows the natural voice as ready for each
    language. The app warms all six voices at start, which takes about 40 s;
    wait for it.
-4. **Microphone:** use a quiet spot or a headset. Speak at counter pace.
-5. **Fresh state:** a new shop, not the demo shop, for scenes 1 to 4.
-6. **The catalogue file** `public/demo/medical-store.csv` is on the laptop. It
+4. **Stage check:** Settings → **Stage readiness** → **Check readiness**, then
+   **Warm up voices**. Every row should be green; the panel says what each red
+   row means and what still works without it.
+5. **Microphone:** use a quiet spot or a headset. Speak at counter pace.
+6. **Fresh state:** a new shop, not the demo shop, for scenes 1 to 4.
+7. **The catalogue file** `public/demo/medical-store.csv` is on the laptop. It
    has 30 products with English names only, as a pharmacy would type them.
-7. **Rehearsal check**, about 1 minute. Both must pass. Run:
+8. **Rehearsal check**, about 1 minute. Both must pass. Run:
 
    ```bash
    npx vitest run tests/e2e-workflow.test.ts
@@ -142,14 +145,20 @@ Other lines that passed rehearsal:
 
 ## Scene 5 (optional): the kirana demo shop
 
-Settings → Reset demo data. Use the Round 2 sentence: **"Daal 2 kilo 180,
+Open the welcome page (the plain link) and tap **Try Demo** → Next → Next →
+Finish. This opens the sample kirana shop with its catalogue and regular
+customers. (Settings → Reset demo data **empties** the shop for scene 1's
+import, so don't use it here.) Use the Round 2 sentence: **"Daal 2 kilo 180,
 chawal 5 kilo 300, cheeni 1 kilo 45, tel 1 litre 140"**, which totals ₹665.
 
 These lines also work there:
 
-- **"kapde dhone wala powder"** → Surf.
-- **"pakode banane wala aata"** → Besan.
-- **"ek litre fortune tel"** → Fortune oil.
+- **"kapde dhone wala powder"** → Surf Excel (1 packet, ₹120).
+- **"pakode banane wala aata"** → Besan (1 kg, ₹90).
+- **"ek litre fortune tel"** → Tel (1 litre, ₹140). The demo shop sells one oil,
+  so it is found by "tel"; there is no separate "Fortune oil" product.
+
+All four are checked without the AI model in `tests/demo-scene5.test.ts`.
 
 ## If something goes wrong on stage
 

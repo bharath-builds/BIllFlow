@@ -13,8 +13,13 @@ export function rememberRates(products: Product[], items: BillItem[], now: numbe
   const next = products.map((p) => ({ ...p }));
   for (const item of items) {
     if (item.uncertain) continue;
+    // "50 ka cheeni": the rate came from the catalogue (or was made up from the amount). Never a new rate.
+    if (item.rateFrom === 'amount') continue;
+    // "do kilo 180": the rate was worked out from a line total. It fills a missing rate, never changes one.
+    const derived = item.rateFrom === 'derived';
     if (item.productId) {
       const p = next.find((x) => x.id === item.productId);
+      if (derived && p && p.ratePaise !== null) continue;
       if (p && p.unit === item.unit && p.ratePaise !== item.ratePaise) {
         p.ratePaise = item.ratePaise;
         p.updatedAt = now;
@@ -28,6 +33,7 @@ export function rememberRates(products: Product[], items: BillItem[], now: numbe
     if (!name) continue;
     const exists = next.find((p) => !p.archivedAt && (p.name.toLowerCase() === name.toLowerCase() || p.aliases.includes(name.toLowerCase())));
     if (exists) {
+      if (derived && exists.ratePaise !== null) continue;
       exists.ratePaise = item.ratePaise;
       exists.updatedAt = now;
       continue;

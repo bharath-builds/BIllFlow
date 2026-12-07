@@ -37,11 +37,13 @@ export interface BillRow {
 export interface BillItemRow {
   shop_id: string; bill_id: string; line_no: number; item_id: string; product_id: string | null; name: string;
   qty_milli: number; unit: Unit; rate_paise: number; total_paise: number; uncertain: boolean;
+  rate_from?: 'derived' | 'amount' | null;
 }
-export interface PaymentRow { shop_id: string; id: string; customer_id: string; amount_paise: number; created_at: string; voided_at: string | null }
+export interface PaymentRow { shop_id: string; id: string; customer_id: string; amount_paise: number; created_at: string; voided_at: string | null; method?: 'cash' | 'upi' | null }
 export interface LedgerRow {
   shop_id: string; id: string; customer_id: string; kind: LedgerEntry['kind']; amount_paise: number;
   bill_id: string | null; payment_id: string | null; reverses_id: string | null; note: string | null; created_at: string;
+  method?: 'cash' | 'upi' | null;
 }
 
 export interface CloudRows {
@@ -98,14 +100,17 @@ export function toRows(data: AppData, shopId: string): CloudRows {
       b.items.map((i, idx) => ({
         shop_id: shopId, bill_id: b.id, line_no: idx + 1, item_id: i.id, product_id: i.productId, name: i.name,
         qty_milli: i.qtyMilli, unit: i.unit, rate_paise: i.ratePaise, total_paise: i.totalPaise, uncertain: Boolean(i.uncertain),
+        ...(i.rateFrom ? { rate_from: i.rateFrom } : {}),
       })),
     ),
     payments: data.payments.map((p) => ({
       shop_id: shopId, id: p.id, customer_id: p.customerId, amount_paise: p.amountPaise, created_at: iso(p.createdAt), voided_at: p.voidedAt ? iso(p.voidedAt) : null,
+      ...(p.method ? { method: p.method } : {}),
     })),
     ledger_entries: data.ledger.map((e) => ({
       shop_id: shopId, id: e.id, customer_id: e.customerId, kind: e.kind, amount_paise: e.amountPaise,
       bill_id: e.billId ?? null, payment_id: e.paymentId ?? null, reverses_id: e.reversesId ?? null, note: e.note ?? null, created_at: iso(e.createdAt),
+      ...(e.method ? { method: e.method } : {}),
     })),
     product_import_jobs: data.importJobs.map((j) => ({
       shop_id: shopId, id: j.id, file_name: j.fileName, total_rows: j.totalRows, created: j.created, updated: j.updated, skipped: j.skipped, failed: j.failed, empty: j.empty, created_at: iso(j.createdAt),
@@ -174,6 +179,7 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
         .map((i) => ({
           id: i.item_id, productId: i.product_id, name: i.name, qtyMilli: Number(i.qty_milli), unit: i.unit,
           ratePaise: Number(i.rate_paise), totalPaise: Number(i.total_paise), ...(i.uncertain ? { uncertain: true } : {}),
+          ...(i.rate_from ? { rateFrom: i.rate_from } : {}),
         })),
       subtotalPaise: Number(r.subtotal_paise),
       discountPaise: Number(r.discount_paise),
@@ -191,6 +197,7 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
     .sort((a, b) => a.number - b.number || a.createdAt - b.createdAt);
   const payments: Payment[] = [...rows.payments].sort((a, b) => ms(a.created_at) - ms(b.created_at)).map((r) => ({
     id: r.id, customerId: r.customer_id, amountPaise: Number(r.amount_paise), createdAt: ms(r.created_at), ...(r.voided_at ? { voidedAt: msOrUndef(r.voided_at) } : {}),
+    ...(r.method ? { method: r.method } : {}),
   }));
   const ledger: LedgerEntry[] = rows.ledger_entries
     .map((r) => ({
@@ -198,6 +205,7 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
       ...(r.bill_id ? { billId: r.bill_id } : {}),
       ...(r.payment_id ? { paymentId: r.payment_id } : {}),
       ...(r.reverses_id ? { reversesId: r.reverses_id } : {}),
+      ...(r.method ? { method: r.method } : {}),
       ...(r.note ? { note: r.note } : {}),
     }))
     .sort((a, b) => a.createdAt - b.createdAt);

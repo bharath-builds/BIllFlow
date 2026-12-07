@@ -77,3 +77,14 @@ export const PRODUCT_SEEDS: ProductSeed[] = [
     aliases: ['sabun', 'saabun', 'soap', 'साबुन', 'sabbu', 'సబ్బు', 'soppu', 'சோப்பு', 'saban', 'साबण', 'সাবান'],
   },
 ];
+
+/**
+ * Two more demo-shop products for the finale lines "kapde dhone wala powder" (Surf) and
+ * "pakode banane wala aata" (Besan). Kept out of PRODUCT_SEEDS on purpose: that list also
+ * feeds the alias dictionary, and the dictionary already knows both kinds. Their regional
+ * names come from generateAliases, like any product a shop adds itself.
+ */
+export const DEMO_EXTRA_SEEDS: ProductSeed[] = [
+  { id: 'p_surf', name: 'Surf Excel', unit: 'packet', rate: 120, names: { en: 'Surf Excel' }, aliases: [] },
+  { id: 'p_besan', name: 'Besan', unit: 'kg', rate: 90, names: { en: 'Gram flour' }, aliases: [] },
+];

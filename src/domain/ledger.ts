@@ -16,7 +16,9 @@ export type LedgerErrorCode =
   | 'DUPLICATE_CUSTOMER'
   | 'INVALID_NAME'
   | 'SAME_CUSTOMER'
-  | 'NOT_CREDIT_BILL';
+  | 'NOT_CREDIT_BILL'
+  | 'NO_ADVANCE'
+  | 'REFUND_TOO_MUCH';
 
 export class LedgerError extends Error {
   constructor(public code: LedgerErrorCode, message?: string) {
@@ -42,6 +44,18 @@ export function totalOutstanding(data: Pick<AppData, 'ledger' | 'customers'>): n
   let sum = 0;
   for (const v of allBalances(data).values()) sum += Math.max(0, v);
   return sum;
+}
+
+/** Money the shop holds for customers who paid more than they owed (after a reversal or a move). */
+export function totalAdvances(data: Pick<AppData, 'ledger' | 'customers'>): number {
+  let sum = 0;
+  for (const v of allBalances(data).values()) sum += Math.max(0, -v);
+  return sum;
+}
+
+/** The advance one customer has with the shop: what the shop owes back. Zero when they owe or are square. */
+export function advanceOf(ledger: LedgerEntry[], customerId: string): number {
+  return Math.max(0, -balanceOf(ledger, customerId));
 }
 
 export function customerEntries(ledger: LedgerEntry[], customerId: string): LedgerEntry[] {
@@ -212,24 +226,48 @@ export function commitSplitBill(data: AppData, input: SplitInput, now: number, e
 }
 
 /** Record a repayment. Overpayments are rejected; callers must cap explicitly. */
-export function recordPayment(data: AppData, customerId: string, amountPaise: number, now: number): { data: AppData; payment: Payment; balancePaise: number } {
+export function recordPayment(data: AppData, customerId: string, amountPaise: number, now: number, method: PaidMethod = 'cash'): { data: AppData; payment: Payment; balancePaise: number } {
   requireCustomer(data, customerId);
   if (!Number.isInteger(amountPaise) || amountPaise <= 0) throw new LedgerError('INVALID_AMOUNT');
   const before = balanceOf(data.ledger, customerId);
   if (before <= 0) throw new LedgerError('NOTHING_OWED');
   if (amountPaise > before) throw new LedgerError('OVERPAYMENT');
-  const payment: Payment = { id: newId('pay'), customerId, amountPaise, createdAt: now };
+  const payment: Payment = { id: newId('pay'), customerId, amountPaise, createdAt: now, method };
   const entry: LedgerEntry = {
     id: newId('led'),
     customerId,
     kind: 'payment',
     amountPaise: -amountPaise,
     paymentId: payment.id,
-    note: 'Payment received',
+    note: method === 'upi' ? 'Payment received (UPI)' : 'Payment received (cash)',
     createdAt: now,
   };
   const ledger = [...data.ledger, entry];
   return { payment, balancePaise: balanceOf(ledger, customerId), data: { ...data, payments: [...data.payments, payment], ledger } };
+}
+
+/**
+ * Hand back a customer's advance (they paid for a bill that was later reversed or moved).
+ * Appends a 'refund' ledger entry that brings the balance back towards zero; nothing is edited.
+ * Only what the shop actually holds for the customer can be refunded.
+ */
+export function refundAdvance(data: AppData, customerId: string, amountPaise: number, now: number, method: PaidMethod = 'cash'): { data: AppData; entry: LedgerEntry; balancePaise: number } {
+  requireCustomer(data, customerId);
+  if (!Number.isInteger(amountPaise) || amountPaise <= 0) throw new LedgerError('INVALID_AMOUNT');
+  const advance = advanceOf(data.ledger, customerId);
+  if (advance <= 0) throw new LedgerError('NO_ADVANCE');
+  if (amountPaise > advance) throw new LedgerError('REFUND_TOO_MUCH');
+  const entry: LedgerEntry = {
+    id: newId('led'),
+    customerId,
+    kind: 'refund',
+    amountPaise,
+    method,
+    note: method === 'upi' ? 'Advance refunded (UPI)' : 'Advance refunded (cash)',
+    createdAt: now,
+  };
+  const ledger = [...data.ledger, entry];
+  return { entry, balancePaise: balanceOf(ledger, customerId), data: { ...data, ledger } };
 }
 
 /** A payment of the same amount from the same customer within this window is flagged. */
@@ -294,7 +332,8 @@ export function moveBillToCustomer(data: AppData, billId: string, customerId: st
     number,
     items: old.items.map((i) => ({ ...i, id: newId('item') })),
     customerId,
-    createdAt: now,
+    // The sale happened when the old bill was made: reports keep it on that day.
+    createdAt: old.createdAt,
     correctionOf: old.id,
   };
   delete bill.voidedAt;

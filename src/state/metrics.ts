@@ -20,6 +20,8 @@ export interface MetricEvent {
   billMs?: number;
   /** End of speech to the answer, in ms (voice only). */
   latencyMs?: number;
+  /** End of speech to the first sound of the spoken reply, in ms (voice only, when the reply is spoken). */
+  firstAudioMs?: number;
   /** The saved bill's items were spoken (or typed to the assistant), even if the save was a tap. */
   builtByVoice?: boolean;
 }
@@ -29,12 +31,28 @@ const MAX_EVENTS = 3000;
 const SAVE_INTENTS: Intent[] = ['SAVE_CASH_BILL', 'SAVE_UPI_BILL', 'SAVE_CREDIT_BILL', 'SAVE_SPLIT_BILL'];
 
 let speechEndAt: number | null = null;
+/** Speech end of the turn whose spoken reply has not started yet. */
+let audioPendingSince: number | null = null;
 let firstItemAt: number | null = null;
 let draftByVoice = false;
 
 /** Called when the recogniser delivers a final transcript. */
 export function markSpeechEnd(at = Date.now()) {
   speechEndAt = at;
+  audioPendingSince = at;
+}
+
+/** The reply's first sound: stored on the voice command it answers. */
+export function markFirstAudio(scope: string, now = Date.now()) {
+  if (audioPendingSince === null) return;
+  const ms = now - audioPendingSince;
+  audioPendingSince = null;
+  if (ms < 0 || ms > 30_000) return;
+  const events = loadEvents(scope);
+  const last = events[events.length - 1];
+  if (!last || last.source !== 'voice' || last.firstAudioMs !== undefined) return;
+  last.firstAudioMs = ms;
+  saveEvents(scope, events);
 }
 
 export function loadEvents(scope: string): MetricEvent[] {
@@ -105,6 +123,8 @@ export interface MetricsSummary {
   p95BillSec: number | null;
   medianLatencyMs: number | null;
   p95LatencyMs: number | null;
+  medianFirstAudioMs: number | null;
+  p95FirstAudioMs: number | null;
 }
 
 /** Today's figures (shop time). Reversal state is read from the books, so a reversed bill never counts as correct. */
@@ -118,6 +138,7 @@ export function summarize(events: MetricEvent[], data: Pick<AppData, 'bills' | '
   const voiceCmds = ev.filter((e) => e.source === 'voice');
   const billTimes = saves.flatMap((e) => (e.billMs !== undefined ? [e.billMs / 1000] : []));
   const latencies = voiceCmds.flatMap((e) => (e.latencyMs !== undefined ? [e.latencyMs] : []));
+  const firstAudio = voiceCmds.flatMap((e) => (e.firstAudioMs !== undefined ? [e.firstAudioMs] : []));
   const voicePayments = ev.filter((e) => e.savedPayment && voiced(e)).length;
   return {
     correctVoiceTransactions: voiceSaves.filter((e) => !isVoided(e.savedBillId!)).length + voicePayments,
@@ -133,5 +154,7 @@ export function summarize(events: MetricEvent[], data: Pick<AppData, 'bills' | '
     p95BillSec: p95(billTimes),
     medianLatencyMs: median(latencies),
     p95LatencyMs: p95(latencies),
+    medianFirstAudioMs: median(firstAudio),
+    p95FirstAudioMs: p95(firstAudio),
   };
 }

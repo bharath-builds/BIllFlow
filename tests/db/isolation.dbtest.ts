@@ -76,7 +76,7 @@ describe.skipIf(!configured)('tenant isolation (live database, rolled back)', ()
     // Three shops with different catalogues, prices and customers.
     const data: Record<string, AppData> = {
       A: books(['Daal 2 kilo 180, chawal 5 kilo 300', 'Ramesh ke khate mein daal do', 'haan', 'Ramesh ne 200 diye', 'haan'], createSeedData(Date.now())),
-      B: books(['chawal 2 kilo 150', 'cash'], { ...createSeedData(Date.now()), customers: [], ledger: [] }),
+      B: books(['chawal 2 kilo 75 rupaye kilo', 'cash'], { ...createSeedData(Date.now()), customers: [], ledger: [] }),
       C: createEmptyData(Date.now(), { shopName: 'Shop C', lang: 'te', speak: true, onboarded: true, demoMode: false }),
     };
     // Shop C imports its catalogue: products with opening stock, first prices and an import record.
@@ -161,7 +161,7 @@ describe.skipIf(!configured)('tenant isolation (live database, rolled back)', ()
     expect(a.rows).toHaveLength(1);
     expect(b.rows).toHaveLength(1);
     expect(Number(a.rows[0].rate_paise)).toBe(6000); // 300 for 5 kg
-    expect(Number(b.rows[0].rate_paise)).toBe(7500); // 150 for 2 kg
+    expect(Number(b.rows[0].rate_paise)).toBe(7500); // ₹75 a kilo, said as a rate (a line total never changes the catalogue)
   });
 
   it('blocks reading, writing and changing another shop’s data', async () => {

@@ -3,6 +3,8 @@ import { Check, Download, Gauge, Lock, Mic, Play, RotateCcw, ShieldCheck, Sparkl
 import { AssistantKnowledge } from '../components/AssistantKnowledge';
 import { CloudBackup } from '../components/CloudBackup';
 import { LocalAiSettings } from '../components/LocalAiSettings';
+import { ShopDetails } from '../components/ShopDetails';
+import { StageCheck } from '../components/StageCheck';
 import { PageHeader, Sheet, Toggle } from '../components/ui';
 import { exportJson, parseBackup } from '../storage/persistence';
 import { hashPin, isValidPin, markUnlocked } from '../state/pin';
@@ -31,7 +33,6 @@ export function Settings() {
   const data = useStore((s) => s.data);
   const isDemo = useStore((s) => s.scope === 'demo');
   const { settings } = data;
-  const [shopName, setShopName] = useState(settings.shopName);
   const [confirmReset, setConfirmReset] = useState(false);
   const [restoreCandidate, setRestoreCandidate] = useState<AppData | null>(null);
   const [newPin, setNewPin] = useState('');
@@ -85,6 +86,7 @@ export function Settings() {
           [
             ['shop-title', 'Shop'],
             ['lang-title', 'Language & voice'],
+            ['stage-title', 'Stage check'],
             ['cloud-title', 'Backup'],
             ['data-title', 'Data'],
             ['pin-title', 'PIN lock'],
@@ -94,7 +96,7 @@ export function Settings() {
           <button
             key={id}
             type="button"
-            className="chip min-h-10 shrink-0"
+            className="chip shrink-0"
             onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
           >
             {label}
@@ -106,24 +108,7 @@ export function Settings() {
         <h2 id="shop-title" className="h-section">
           Shop
         </h2>
-        <label htmlFor="settings-shop" className="mt-4 block text-sm font-medium text-ink-2">
-          Shop name
-        </label>
-        <form
-          className="mt-1.5 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (shopName.trim()) {
-              updateSettings({ shopName: shopName.trim() });
-              toast('Shop name saved.', 'success');
-            }
-          }}
-        >
-          <input id="settings-shop" className="field" value={shopName} onChange={(e) => setShopName(e.target.value)} maxLength={40} />
-          <button className="btn btn-outline shrink-0" type="submit">
-            Save
-          </button>
-        </form>
+        <ShopDetails />
         <div className="mt-4 border-t border-line pt-4">
           <a href="#/welcome" className="link-quiet" data-testid="settings-welcome">
             <Sparkles size={16} aria-hidden /> Open the welcome page
@@ -213,6 +198,8 @@ export function Settings() {
       <AssistantKnowledge />
 
       <LocalAiSettings />
+
+      <StageCheck />
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="data-title">
         <h2 id="data-title" className="h-section">

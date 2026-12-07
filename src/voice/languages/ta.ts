@@ -23,7 +23,7 @@ export const ta: LanguagePack = {
   units: {
     'கிலோ': 'kg', 'கிராம்': 'g', 'லிட்டர்': 'l', 'பாக்கெட்': 'packet', 'துண்டு': 'piece', 'டஜன்': 'dozen',
   },
-  currency: ['ரூபாய்', 'ரூபா', 'rubai', 'roobai'],
+  currency: ['ரூபாய்', 'ரூபா', 'rubai', 'roobai', 'ரூபாய்க்கு', 'ரூபாக்கு'],
   perWords: ['ஒரு', 'க்கு'],
   keywords: {
     confirm: ['aamaa', 'aama', 'sari', 'சரி', 'ஆமா', 'ஆமாம்',
@@ -39,7 +39,7 @@ export const ta: LanguagePack = {
     credit: ['kanakkil', 'kanakkula', 'kadan', 'கணக்கில்', 'கணக்குல', 'கடன்'],
     cash: ['rokkam', 'bill save', 'save pannunga', 'save pannu', 'ரொக்கம்', 'கேஷ்', 'பில் சேவ்', 'சேவ் பண்ணுங்க', 'சேவ் பண்ணு',
       'bill podu', 'bill podunga', 'bill pottudu', 'பில் போடு', 'பில் போடுங்க', 'பில் போட்டுடு', 'பில் பண்ணு', 'பில் பண்ணுங்க'],
-    finishBill: ['avvalavu thaan', 'avlo thaan', 'avlothan', 'mudinjidhu', 'mudinjathu', 'அவ்வளவுதான்', 'அவ்வளவு தான்', 'அவ்ளோதான்', 'முடிஞ்சது', 'முடிந்தது'],
+    finishBill: ['podhum', 'pothum', 'போதும்', 'போதுங்க', 'vera onnum venaam', 'வேற ஒண்ணும் வேணாம்', 'avvalavu thaan', 'avlo thaan', 'avlothan', 'mudinjidhu', 'mudinjathu', 'அவ்வளவுதான்', 'அவ்வளவு தான்', 'அவ்ளோதான்', 'முடிஞ்சது', 'முடிந்தது'],
     createCustomer: ['puthiya customer', 'புதிய வாடிக்கையாளர்'],
     removeDiscount: ['thallupadi neekku', 'தள்ளுபடி நீக்கு'],
     discount: ['kurai', 'kuraikka', 'thallupadi', 'குறை', 'குறைக்கவும்', 'தள்ளுபடி'],

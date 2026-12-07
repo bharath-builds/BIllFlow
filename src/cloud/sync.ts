@@ -26,6 +26,8 @@ export interface CloudState {
   shopId: string | null;
   lastSyncAt: number | null;
   message: string | null;
+  /** Opened from a password-reset email: the app asks for a new password. */
+  recovering?: boolean;
 }
 
 const DEBOUNCE_MS = 2000;
@@ -59,8 +61,10 @@ export function useCloud(): CloudState {
 
 function errorText(e: unknown): string {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return 'Offline. Your books are safe on this phone and will back up when you are online.';
+  const name = e && typeof e === 'object' && 'name' in e ? String((e as { name: unknown }).name) : '';
+  if (name === 'TimeoutError' || name === 'AbortError') return 'Backup is taking too long (slow connection). Your books are safe on this phone; it will try again shortly.';
   const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : String(e);
-  return `Backup failed: ${msg}`;
+  return `Backup failed: ${msg}. Your books are safe on this phone; it will try again shortly.`;
 }
 
 // ------------------------------------------------------------- shop profile
@@ -181,11 +185,24 @@ export async function syncNow(): Promise<void> {
       set({ status: 'idle', lastSyncAt: Date.now(), message: null });
     } catch (e) {
       set({ status: 'error', message: errorText(e) });
+      retryLater();
     } finally {
       running = null;
     }
   })();
   return running;
+}
+
+/** After a failed backup, try again on its own (the 'online' event also retries at once). */
+const RETRY_MS = 30_000;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+function retryLater() {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    void syncNow();
+  }, RETRY_MS);
 }
 
 function schedule() {
@@ -309,6 +326,27 @@ export async function resendConfirmation(email: string): Promise<string | null> 
   return error ? error.message : null;
 }
 
+/** "Forgot password?": Supabase emails a link that opens this app and asks for a new password. */
+export async function sendPasswordReset(email: string): Promise<string | null> {
+  if (!supabase) return 'Accounts are not set up in this build.';
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+  return error ? error.message : null;
+}
+
+/** After the reset link: save the new password for the signed-in (recovering) account. */
+export async function updatePassword(password: string): Promise<string | null> {
+  if (!supabase) return 'Accounts are not set up in this build.';
+  if (password.length < 8) return 'Use at least 8 characters for the password.';
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return error.message;
+  set({ recovering: false });
+  return null;
+}
+
+export function cancelPasswordRecovery() {
+  set({ recovering: false });
+}
+
 export async function signOut() {
   if (!supabase) return;
   await supabase.auth.signOut();
@@ -324,6 +362,7 @@ export function initCloud() {
   if (!supabase || started) return;
   started = true;
   supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
     if (event === 'SIGNED_OUT' || !session) {
       pushed = new Map();
       set({ status: 'signed_out', email: null, fullName: null, shopId: null, message: null });

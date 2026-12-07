@@ -65,6 +65,7 @@ export function Metrics() {
         <Tile label="Asked to clarify" value={pct(m.clarificationRate)} hint={`of ${m.voiceCommands} spoken commands`} />
         <Tile label="Bill time (median)" value={sec(m.medianBillSec)} hint={`slowest 5%: ${sec(m.p95BillSec)}`} />
         <Tile label="Voice reply time" value={ms(m.medianLatencyMs)} hint={`slowest 5%: ${ms(m.p95LatencyMs)}`} />
+        <Tile label="Speech end → first sound" value={ms(m.medianFirstAudioMs)} hint={`slowest 5%: ${ms(m.p95FirstAudioMs)}`} testId="metric-first-audio" />
         <Tile label="Reversed bills" value={String(m.reversedBills)} hint="corrections after saving" />
       </div>
 

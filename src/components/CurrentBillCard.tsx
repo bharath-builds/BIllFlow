@@ -63,7 +63,7 @@ export function CurrentBillCard() {
         <h2 id="current-bill-title" className="h-section">
           Current bill
         </h2>
-        <a href="#/billing" className="inline-flex items-center gap-1 text-sm font-medium text-emerald">
+        <a href="#/billing" className="-my-2 -mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm font-medium text-emerald">
           Open full bill <ArrowRight size={16} aria-hidden />
         </a>
       </div>

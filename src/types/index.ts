@@ -117,6 +117,12 @@ export interface BillItem {
   totalPaise: number;
   /** True when recognition or matching was unsure; shown highlighted. */
   uncertain?: boolean;
+  /**
+   * Where the rate came from when it was not the catalogue's: 'derived' = worked out from a spoken
+   * line total ("daal 2 kilo 180"); 'amount' = the catalogue rate with the quantity worked out from a
+   * spoken amount ("50 ka chawal"). A derived rate never silently replaces a catalogue price.
+   */
+  rateFrom?: 'derived' | 'amount';
 }
 
 export interface DraftBill {
@@ -167,7 +173,11 @@ export interface Customer {
   note?: string | null;
 }
 
-export type LedgerKind = 'opening' | 'credit' | 'payment' | 'reversal';
+/**
+ * 'refund' = money handed back to a customer who had paid more than they owed (an advance),
+ * for example after a bill they had already paid for was reversed. It brings the balance back up to zero.
+ */
+export type LedgerKind = 'opening' | 'credit' | 'payment' | 'reversal' | 'refund';
 
 /**
  * A ledger entry changes what a customer owes. Positive amounts increase the
@@ -182,6 +192,8 @@ export interface LedgerEntry {
   paymentId?: string;
   reversesId?: string;
   note?: string;
+  /** For 'refund' entries: how the money was handed back. */
+  method?: PaidMethod;
   createdAt: number;
 }
 
@@ -191,6 +203,8 @@ export interface Payment {
   amountPaise: number;
   createdAt: number;
   voidedAt?: number;
+  /** How the repayment came in. Absent on records made before this was asked: treated as cash. */
+  method?: PaidMethod;
 }
 
 export interface ShopSettings {
@@ -210,6 +224,8 @@ export interface ShopSettings {
   address?: string | null;
   contactPhone?: string | null;
   contactEmail?: string | null;
+  /** The shop's UPI ID, added to payment reminders. Kept on this device (not part of the cloud backup yet). */
+  upiId?: string | null;
   /** Owner PIN lock on this device: salted SHA-256 of the PIN. Never synced. Absent = no lock. */
   pinHash?: string | null;
 }
@@ -270,6 +286,26 @@ export type Intent =
   | 'REPORT_QUERY'
   /** "pichla bill cancel karo": reverse the last saved bill (asks first). */
   | 'CANCEL_LAST_BILL'
+  /** "bas", "ho gaya", "that's all": items are done. Reads the total back and asks how it was paid; never saves by itself. */
+  | 'FINISH_BILL'
+  /** "dobara bolo", "repeat that": say the last reply again. Changes nothing. */
+  | 'REPEAT'
+  /** "namaste", "hello": a greeting. */
+  | 'GREETING'
+  /** "shukriya", "thank you", "theek hai": an acknowledgement. */
+  | 'THANKS'
+  /** "ruko", "ek minute", "wait": hold on; the open question stays open. */
+  | 'PAUSE'
+  /** "haan bolo", "continue", "aage": carry on with what was open. */
+  | 'CONTINUE'
+  /** "kaise hua", "explain", "samjhao": explain the last answer (how a total or balance was worked out). */
+  | 'EXPLAIN'
+  /** "pichla bill dikhao", "show last bill": read out the last saved bill. */
+  | 'SHOW_LAST_BILL'
+  /** "Ramesh ko 80 wapas diye": money handed back to a customer who has an advance. Asks first. */
+  | 'RECORD_REFUND'
+  /** A request BillFlow does not do ("gaana sunao", "Ramesh ko 500 bhej do"): said plainly, never read as a product. */
+  | 'UNSUPPORTED'
   | 'UNKNOWN';
 
 export type ReportMetric = 'sales' | 'cash' | 'upi' | 'credit' | 'repayments' | 'outstanding' | 'bills';
@@ -300,6 +336,8 @@ export interface ParsedItem {
   unit: Unit | null;
   pricePaise: number | null;
   priceKind: PriceKind | null;
+  /** A line already worked out by a follow-up answer ("kitne?" → "3"): placed as is. */
+  preset?: Omit<BillItem, 'id'>;
 }
 
 export interface CustomerRef {
@@ -365,18 +403,28 @@ export interface VoiceCommand {
   /** REPORT_QUERY */
   metric?: ReportMetric;
   period?: ReportPeriod;
+  /** A minus sign or "minus" was said with the amount: never used as a positive amount. */
+  negativeAmount?: boolean;
+  /** UNSUPPORTED: what kind of request it was, for a fitting reply. */
+  unsupported?: 'send_money' | 'entertainment' | 'delete_all' | 'other';
 }
 
 export type PendingAction =
-  | { kind: 'need_rate'; item: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'>; queue: ParsedItem[] }
+  | { kind: 'need_rate'; item: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'>; queue: ParsedItem[]; /** "50 ka dhaniya" with no known rate: once the rate is said, the quantity is this amount's worth. */ amountPaise?: number }
+  /** "15 ka biscuit" at ₹10 a packet: the amount does not buy a whole number of packets, so ask how many. */
+  | { kind: 'need_qty'; item: Omit<BillItem, 'totalPaise' | 'id' | 'qtyMilli'>; amountPaise: number; queue: ParsedItem[] }
+  /** Items are done ("bas"): the total was read back; a yes saves it as cash, "UPI" as UPI, "udhaar" puts it on an account. */
+  | { kind: 'confirm_save'; draftId: string; fingerprint: string; totalPaise: number }
+  /** Money handed back to a customer with an advance. */
+  | { kind: 'confirm_refund'; customerId: string; amountPaise: number; method: PaidMethod }
   | { kind: 'choose_product'; options: string[]; parsed: ParsedItem; queue: ParsedItem[]; learnable?: boolean; /** Asked because words were left over, not because names tie. */ doubt?: boolean }
   | { kind: 'price_kind'; parsed: ParsedItem; queue: ParsedItem[] }
   | { kind: 'confirm_credit'; draftId: string; customerId: string; totalPaise: number; fingerprint: string; learn?: LearnRequest[] }
   | { kind: 'create_customer'; name: string; phone: string | null; then: 'credit' | 'none'; split?: { paidPaise: number; paidMethod: PaidMethod } }
   | { kind: 'confirm_split'; draftId: string; fingerprint: string; customerId: string | null; paidPaise: number; paidMethod: PaidMethod; restMethod: PaymentMethod; totalPaise: number; learn?: LearnRequest[] }
   | { kind: 'choose_customer'; options: string[]; command: VoiceCommand }
-  | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean; learn?: LearnRequest[] }
-  | { kind: 'confirm_uncertain'; itemIds: string[]; learn?: LearnRequest[] }
+  | { kind: 'confirm_payment'; customerId: string; amountPaise: number; requestedPaise: number; duplicate: boolean; learn?: LearnRequest[]; method?: PaidMethod }
+  | { kind: 'confirm_uncertain'; itemIds: string[]; learn?: LearnRequest[]; /** Asked because the line is unusually large ("150 litre tel"), not because it was hard to hear. */ large?: boolean }
   | { kind: 'confirm_customer'; heard: string; customerId: string; command: VoiceCommand; learnable: boolean }
   | { kind: 'confirm_learn'; learn: LearnRequest[] }
   | { kind: 'create_product'; draft: ProductDraft; awaiting: 'name' | 'price' | 'unit' | 'confirm' }
@@ -386,6 +434,10 @@ export interface ConversationContext {
   pending: PendingAction | null;
   /** Last customer mentioned; lets "unko yaad dilao" style follow-ups work. */
   lastCustomerId: string | null;
+  /** The last reply said, for "dobara bolo" (repeat). Set by the store after each turn. */
+  lastReply?: string;
+  /** How the last answer was worked out, for "kaise?" (explain). */
+  lastExplain?: string;
 }
 
 export type ResultTone = 'success' | 'info' | 'question' | 'warning' | 'error';
@@ -409,4 +461,6 @@ export interface CommandResult {
   mutated: boolean;
   /** A bill was just saved: the UI can show its receipt. */
   receiptBillId?: string;
+  /** Internal: a repeat or explanation, so the reply remembered for "dobara bolo" stays the earlier one. */
+  keepReply?: boolean;
 }

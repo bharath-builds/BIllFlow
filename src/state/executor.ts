@@ -11,6 +11,7 @@ import {
   addItem as addDraftItem,
   makeItem,
   draftFingerprint,
+  LIMITS,
 } from '../domain/billing';
 import { activeProducts, CatalogError, ownNames, productName } from '../domain/catalog';
 import {
@@ -23,7 +24,9 @@ import {
   isLikelyDuplicatePayment,
   lastCommitted,
   LedgerError,
+  advanceOf,
   recordPayment,
+  refundAdvance,
   reverseBill,
   reversePayment,
 } from '../domain/ledger';
@@ -34,6 +37,7 @@ import { lastRateInUnit, learn, LearningError, preferredUnit, salesCounts } from
 import { buildReminder } from '../domain/reminders';
 import { periodSummary, todaySummary } from '../domain/reports';
 import { finaleMessages, type FinaleMessages } from '../voice/languages/finale';
+import { turnMessages, type TurnMessages } from '../voice/languages/turns';
 import type {
   AppData,
   BillItem,
@@ -72,6 +76,21 @@ const STRONG_MATCH = 0.95;
 /** Most products offered in one "which one?" question. */
 export const MAX_CHOICES = 4;
 
+/**
+ * A line this large is read back and needs a "haan" before it counts ("150 litre tel" is more
+ * often a mis-hearing than a sale at a kirana counter). It is never refused, only checked.
+ */
+export const LARGE_LINE = {
+  /** In milli-units of the line's own unit. */
+  qtyMilli: { kg: 50_000, g: 50_000_000, l: 50_000, ml: 50_000_000, packet: 100_000, piece: 100_000, dozen: 20_000 } as Record<Unit, number>,
+  totalPaise: 2_000_000, // ₹20,000 on one line
+};
+const COUNTED: ReadonlySet<Unit> = new Set(['packet', 'piece', 'dozen']);
+
+export function isLargeLine(line: Pick<BillItem, 'qtyMilli' | 'unit' | 'totalPaise'>): boolean {
+  return line.qtyMilli > LARGE_LINE.qtyMilli[line.unit] || line.totalPaise > LARGE_LINE.totalPaise;
+}
+
 export interface ExecState {
   data: AppData;
   ctx: ConversationContext;
@@ -96,13 +115,17 @@ class Exec {
   ctx: ConversationContext;
   readonly m: Messages;
   readonly f: FinaleMessages;
+  readonly t: TurnMessages;
   readonly now: number;
+  /** How a line's numbers were worked out, for "kaise?" / "explain". */
+  explainNote: string | null = null;
 
   constructor(state: ExecState, now: number) {
     this.data = state.data;
     this.ctx = state.ctx;
     this.m = getPack(state.data.settings.lang).messages;
     this.f = finaleMessages(state.data.settings.lang);
+    this.t = turnMessages(state.data.settings.lang);
     this.now = now;
   }
 
@@ -148,8 +171,10 @@ class Exec {
     uncertain: boolean,
   ):
     | { kind: 'ok'; item: Omit<BillItem, 'id'> }
-    | { kind: 'need_rate'; partial: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'> }
+    | { kind: 'need_rate'; partial: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'>; amountPaise?: number }
+    | { kind: 'need_qty'; partial: Omit<BillItem, 'totalPaise' | 'id' | 'qtyMilli'>; amountPaise: number }
     | { kind: 'price_kind' } {
+    if (it.preset) return { kind: 'ok', item: { ...it.preset, ...(uncertain ? { uncertain: true } : {}) } };
     const product = this.product(it.match.productId);
     // No unit said: the unit this shop taught for the product ("doodh" = packet), if any.
     const said: Unit | null = it.unit ?? (product ? preferredUnit(this.data.learned, product.id) : null);
@@ -162,6 +187,19 @@ class Exec {
       else unit = said;
     }
     const common = { productId: product?.id ?? null, name: product?.name ?? it.name, qtyMilli, unit, ...(uncertain ? { uncertain: true } : {}) };
+    // "50 ka chawal", "₹20 ka dhaniya", "fifty rupees of sugar": an amount with no quantity. The
+    // amount is what the customer pays; the quantity is worked out from the shop's rate. The
+    // catalogue rate is kept as it is.
+    if (it.qtyMilli === null && it.pricePaise !== null && it.priceKind !== 'rate') {
+      const amount = it.pricePaise;
+      const rate = !product ? null : product.unit === unit ? product.ratePaise : lastRateInUnit(this.data.bills, product.id, unit);
+      if (!product) {
+        // Not in the catalogue: one of it for that amount, as before (no rate is learned from it).
+        return { kind: 'ok', item: { ...common, qtyMilli: 1000, ratePaise: amount, totalPaise: amount, rateFrom: 'amount' } };
+      }
+      if (rate === null || rate === undefined || rate <= 0) return { kind: 'need_rate', partial: common, amountPaise: amount };
+      return this.amountLine(common, amount, rate);
+    }
     if (it.pricePaise === null) {
       // The product's rate in its own unit; in another unit, the rate it was last sold at in that unit.
       const remembered = !product ? null : product.unit === unit ? product.ratePaise : lastRateInUnit(this.data.bills, product.id, unit);
@@ -179,7 +217,27 @@ class Exec {
     if (kind === 'rate') {
       return { kind: 'ok', item: { ...common, ratePaise: it.pricePaise, totalPaise: Math.round((qtyMilli * it.pricePaise) / 1000) } };
     }
-    return { kind: 'ok', item: { ...common, ratePaise: rateFromTotal(it.pricePaise, qtyMilli), totalPaise: it.pricePaise } };
+    return { kind: 'ok', item: { ...common, ratePaise: rateFromTotal(it.pricePaise, qtyMilli), totalPaise: it.pricePaise, rateFrom: 'derived' } };
+  }
+
+  /**
+   * An amount's worth at a known rate. Loose goods (kilo, litre) get the exact quantity to the gram
+   * or millilitre; counted goods (packets, pieces) only when the amount buys a whole number,
+   * otherwise the shopkeeper is asked how many.
+   */
+  amountLine(
+    common: Omit<BillItem, 'id' | 'ratePaise' | 'totalPaise'>,
+    amountPaise: number,
+    ratePaise: number,
+    rateFrom: BillItem['rateFrom'] = 'amount',
+  ): { kind: 'ok'; item: Omit<BillItem, 'id'> } | { kind: 'need_qty'; partial: Omit<BillItem, 'totalPaise' | 'id' | 'qtyMilli'>; amountPaise: number } {
+    const { qtyMilli: _q, ...rest } = common; // eslint-disable-line @typescript-eslint/no-unused-vars
+    if (COUNTED.has(common.unit) && (amountPaise * 1000) % (ratePaise * 1000) !== 0) {
+      return { kind: 'need_qty', partial: { ...rest, ratePaise }, amountPaise };
+    }
+    const qtyMilli = Math.max(1, Math.round((amountPaise * 1000) / ratePaise));
+    this.explainNote = this.t.explainAmount(spokenAmount(amountPaise), spokenAmount(ratePaise), this.unitName(common.unit), formatQty(qtyMilli));
+    return { kind: 'ok', item: { ...rest, qtyMilli, ratePaise, totalPaise: amountPaise, ...(rateFrom ? { rateFrom } : {}) } };
   }
 
   /** Put a resolved line on the draft. Mentioning a product already on the bill corrects that line. */
@@ -227,6 +285,7 @@ class Exec {
     const units: LearnRequest[] = [];
     let replaced = 0;
     let question: string | null = null;
+    const large: Omit<BillItem, 'id'>[] = [];
     const lowConfidence = cmd.confidence !== undefined && cmd.confidence < LOW_CONFIDENCE;
     const queue = [...items];
     try {
@@ -249,14 +308,26 @@ class Exec {
         const uncertain = veryLow || (lowConfidence && !strongMatch) || (it.match.productId !== null && it.match.score < MATCH_CONFIDENT);
         const r = this.resolveItem(it, uncertain);
         if (r.kind === 'need_rate') {
-          this.setPending({ kind: 'need_rate', item: r.partial, queue });
-          question = this.m.needRate(this.itemName(r.partial));
+          this.setPending({ kind: 'need_rate', item: r.partial, queue, ...(r.amountPaise !== undefined ? { amountPaise: r.amountPaise } : {}) });
+          question = r.amountPaise !== undefined ? this.t.needRateForAmount(this.itemName(r.partial), spokenAmount(r.amountPaise)) : this.m.needRate(this.itemName(r.partial));
+          break;
+        }
+        if (r.kind === 'need_qty') {
+          this.setPending({ kind: 'need_qty', item: r.partial, amountPaise: r.amountPaise, queue });
+          question = this.t.needQty(this.itemName(r.partial), spokenAmount(r.amountPaise));
           break;
         }
         if (r.kind === 'price_kind') {
           this.setPending({ kind: 'price_kind', parsed: it, queue });
           question = this.m.priceKind(spokenAmount(it.pricePaise!), this.unitName(this.product(it.match.productId)!.unit));
           break;
+        }
+        // A derived rate: say how it was worked out if asked "kaise?".
+        if (r.item.rateFrom === 'derived') this.explainNote = this.t.explainDerived(spokenAmount(r.item.totalPaise), formatQty(r.item.qtyMilli), this.unitName(r.item.unit), spokenAmount(r.item.ratePaise));
+        // "150 litre tel": unusually large for one line, so it is checked before it counts.
+        if (!r.item.uncertain && isLargeLine(r.item)) {
+          r.item = { ...r.item, uncertain: true };
+          large.push(r.item);
         }
         const placed = this.placeItem(draft, r.item);
         draft = placed.draft;
@@ -292,8 +363,14 @@ class Exec {
       if (a.qtyMilli > onHand) parts.push(this.m.stockLow(this.itemName(a), formatQty(Math.max(0, onHand)), this.unitName(p.unit)));
     }
     const unsure = added.filter((a) => a.uncertain);
+    const big = added.filter((a) => a.uncertain && isLargeLine(a) && large.some((l) => l.productId === a.productId && l.name === a.name && l.qtyMilli === a.qtyMilli));
     if (question) parts.push(question);
-    else if (unsure.length) {
+    else if (big.length && big.length === unsure.length) {
+      // Only the size is in doubt: read the line back with its numbers.
+      const b = big[0];
+      this.setPending({ kind: 'confirm_uncertain', itemIds: unsure.map((u) => u.id), large: true });
+      parts.splice(0, parts.length, this.t.largeLine(this.itemName(b), formatQty(b.qtyMilli), this.unitName(b.unit), spokenAmount(b.totalPaise)));
+    } else if (unsure.length) {
       this.setPending({ kind: 'confirm_uncertain', itemIds: unsure.map((u) => u.id), ...(learnable.length ? { learn: learnable } : {}) });
       parts.push(this.m.uncertain(unsure.map((u) => this.itemName(u)).join(', ')));
     } else if (cmd.remember && units.length) {
@@ -452,15 +529,71 @@ class Exec {
     const gate = this.uncertainGate(intent);
     if (gate) return gate;
     try {
+      const before = this.data.products;
       const r = commitCashBill(this.data, this.now, method);
       this.data = r.data;
       this.setPending(null);
       const total = spokenAmount(r.bill.totalPaise);
-      return this.out(intent, 'success', method === 'upi' ? this.m.upiSaved(total) : this.m.cashSaved(total), { mutated: true, receiptBillId: r.bill.id });
+      const msg = method === 'upi' ? this.m.upiSaved(total) : this.m.cashSaved(total);
+      return this.out(intent, 'success', this.withRateNews(msg, before), { mutated: true, receiptBillId: r.bill.id });
     } catch (e) {
       if (e instanceof LedgerError && e.code === 'DUPLICATE_BILL') return this.out(intent, 'warning', this.m.alreadySaved);
       return this.out(intent, 'error', this.m.billEmpty);
     }
+  }
+
+  /** A catalogue rate a saved bill changed (a rate said on purpose) is said out loud, never silent. */
+  withRateNews(msg: string, before: Product[]): string {
+    const changed = this.data.products.filter((p) => {
+      const old = before.find((b) => b.id === p.id);
+      return old && old.ratePaise !== null && p.ratePaise !== null && old.ratePaise !== p.ratePaise;
+    });
+    if (!changed.length) return msg;
+    const list = changed.map((p) => `${productName(p, this.lang)} ₹${spokenAmount(p.ratePaise!)}/${this.unitName(p.unit)}`).join(', ');
+    return `${msg} ${this.t.rateRemembered(list)}`;
+  }
+
+  /**
+   * "bas", "ho gaya", "that's all": the items are done. The total is read back and nothing is saved
+   * until the shopkeeper says how it was paid ("haan" = cash, "UPI", "Ramesh ke khate mein").
+   */
+  finishBill(): ExecOutput {
+    const draft = this.data.draft;
+    if (!draft.items.length) return this.out('FINISH_BILL', 'warning', this.m.billEmpty);
+    const gate = this.uncertainGate('FINISH_BILL');
+    if (gate) return gate;
+    const totalPaise = totalsOf(draft).totalPaise;
+    this.setPending({ kind: 'confirm_save', draftId: draft.id, fingerprint: draftFingerprint(draft), totalPaise });
+    return this.out('FINISH_BILL', 'question', this.t.finishBill(spokenAmount(totalPaise), draft.items.length), { navigate: 'billing' });
+  }
+
+  /** "Ramesh ko 80 wapas diye": the shop hands back part or all of a customer's advance. Asks first. */
+  refund(cmd: VoiceCommand): ExecOutput {
+    const { customer, unknownName, suggested, candidates } = this.resolveCustomer(cmd);
+    if (candidates) return this.askChooseCustomer(cmd, unknownName ?? '', candidates);
+    if (!customer) {
+      if (suggested) return this.askWhichCustomer(cmd, unknownName!, suggested);
+      return this.out('RECORD_REFUND', 'question', this.m.whichCustomer);
+    }
+    this.remember(customer);
+    const advance = advanceOf(this.data.ledger, customer.id);
+    if (advance <= 0) return this.out('RECORD_REFUND', 'info', this.t.noAdvance(customer.name));
+    const amount = cmd.amountPaise;
+    if (amount === undefined) return this.out('RECORD_REFUND', 'question', this.m.needAmount);
+    if (!Number.isInteger(amount) || amount <= 0) return this.out('RECORD_REFUND', 'error', this.m.invalid);
+    if (amount > advance) return this.out('RECORD_REFUND', 'warning', this.t.refundTooMuch(customer.name, spokenAmount(advance)));
+    const method = cmd.paidMethod === 'upi' ? 'upi' : 'cash';
+    this.setPending({ kind: 'confirm_refund', customerId: customer.id, amountPaise: amount, method });
+    return this.out('RECORD_REFUND', 'question', this.t.confirmRefund(customer.name, spokenAmount(amount), this.t.methodLabel(method), spokenAmount(advance)));
+  }
+
+  /** "pichla bill dikhao": reads the last saved bill. Changes nothing. */
+  showLastBill(): ExecOutput {
+    const b = lastBill(this.data);
+    if (!b) return this.out('SHOW_LAST_BILL', 'info', this.t.noLastBill);
+    const method = b.method === 'credit' ? (this.customer(b.customerId ?? '')?.name ?? 'udhaar') : this.t.methodLabel(b.method === 'upi' ? 'upi' : 'cash');
+    const items = b.items.slice(0, 5).map((i) => `${this.itemName(i)} ${formatQty(i.qtyMilli)} ${this.unitName(i.unit)}`).join(', ') + (b.items.length > 5 ? ' …' : '');
+    return this.out('SHOW_LAST_BILL', 'info', this.t.lastBill(b.number, spokenAmount(b.totalPaise), method, items), { receiptBillId: b.id });
   }
 
   /** Resolve a customer reference; falls back to the last customer discussed. */
@@ -726,7 +859,7 @@ class Exec {
       sales: [s.salesPaise, s.billCount],
       bills: [s.salesPaise, s.billCount],
       cash: [s.cashReceivedPaise, s.billCount + s.repaymentCount],
-      upi: [s.upiSalesPaise, s.upiBillCount],
+      upi: [s.upiReceivedPaise, s.upiBillCount + (s.upiRepaymentsPaise ? 1 : 0)],
       credit: [s.creditSalesPaise, s.creditBillCount],
       repayments: [s.repaymentsPaise, s.repaymentCount],
       outstanding: [s.outstandingPaise, 1],
@@ -774,15 +907,17 @@ class Exec {
     const bal = balanceOf(this.data.ledger, customer.id);
     if (bal <= 0) return this.out('RECORD_PAYMENT', 'warning', this.m.noBalance(customer.name));
     if (amount > bal) {
-      this.setPending({ kind: 'confirm_payment', customerId: customer.id, amountPaise: bal, requestedPaise: amount, duplicate: false });
+      this.setPending({ kind: 'confirm_payment', customerId: customer.id, amountPaise: bal, requestedPaise: amount, duplicate: false, method: cmd.paidMethod === 'upi' ? 'upi' : 'cash' });
       return this.out('RECORD_PAYMENT', 'warning', this.m.overpayment(customer.name, spokenAmount(bal)));
     }
     const duplicate = isLikelyDuplicatePayment(this.data, customer.id, amount, this.now);
-    this.setPending({ kind: 'confirm_payment', customerId: customer.id, amountPaise: amount, requestedPaise: amount, duplicate });
+    const method = cmd.paidMethod === 'upi' ? 'upi' : 'cash';
+    this.setPending({ kind: 'confirm_payment', customerId: customer.id, amountPaise: amount, requestedPaise: amount, duplicate, method });
     const msg = duplicate
       ? this.m.duplicatePayment(customer.name, spokenAmount(amount))
       : this.m.confirmPayment(customer.name, spokenAmount(amount), spokenAmount(bal - amount));
-    return this.out('RECORD_PAYMENT', duplicate ? 'warning' : 'question', msg);
+    // The way it came in is said back, so the day's cash and UPI add up.
+    return this.out('RECORD_PAYMENT', duplicate ? 'warning' : 'question', `${msg} ${this.t.paymentBy(this.t.methodLabel(method))}`);
   }
 
   summary(): ExecOutput {
@@ -807,7 +942,7 @@ class Exec {
     const bal = balanceOf(this.data.ledger, customer.id);
     if (bal <= 0) return this.out('GENERATE_REMINDER', 'info', this.m.noBalance(customer.name));
     return this.out('GENERATE_REMINDER', 'success', this.m.reminderReady(customer.name), {
-      reminder: { customerId: customer.id, message: buildReminder(this.lang, customer.name, bal, this.data.settings.shopName) },
+      reminder: { customerId: customer.id, message: buildReminder(this.lang, customer.name, bal, this.data.settings.shopName, this.data.settings.upiId) },
     });
   }
 
@@ -855,6 +990,12 @@ class Exec {
 
   confirm(cmd: VoiceCommand): ExecOutput {
     const p = this.ctx.pending;
+    // "done", "ok", "haan" with items on the bill and nothing asked: read the total and ask how it
+    // was paid. A yes on its own never saves a bill.
+    if (!p && this.data.draft.items.length) {
+      const o = this.finishBill();
+      return { ...o, result: { ...o.result, intent: 'CONFIRM' } };
+    }
     if (!p) return this.out('CONFIRM', 'info', this.m.nothingToConfirm);
     const withLearning = (o: ExecOutput, said: string[]): ExecOutput =>
       said.length ? { ...o, data: this.data, result: { ...o.result, message: `${o.result.message} ${said.join(' ')}`, mutated: true } } : o;
@@ -874,12 +1015,13 @@ class Exec {
           return { ...again, result: { ...again.result, message: `${this.m.billChanged} ${again.result.message}` } };
         }
         try {
+          const before = this.data.products;
           const r = commitCreditBill(this.data, p.customerId, this.now, p.draftId);
           this.data = r.data;
           const c = this.customer(p.customerId)!;
           // A nickname confirmed on the way here is saved only now that the money action is confirmed.
           const said = this.applyLearning(p.learn);
-          return withLearning(this.out('SAVE_CREDIT_BILL', 'success', this.m.creditSaved(c.name, spokenAmount(r.bill.totalPaise), spokenAmount(r.balancePaise)), {
+          return withLearning(this.out('SAVE_CREDIT_BILL', 'success', this.withRateNews(this.m.creditSaved(c.name, spokenAmount(r.bill.totalPaise), spokenAmount(r.balancePaise)), before), {
             mutated: true,
             receiptBillId: r.bill.id,
           }), said);
@@ -935,7 +1077,7 @@ class Exec {
       case 'confirm_payment': {
         this.setPending(null);
         try {
-          const r = recordPayment(this.data, p.customerId, p.amountPaise, this.now);
+          const r = recordPayment(this.data, p.customerId, p.amountPaise, this.now, p.method ?? 'cash');
           this.data = r.data;
           const c = this.customer(p.customerId)!;
           const said = this.applyLearning(p.learn);
@@ -986,9 +1128,40 @@ class Exec {
         this.setPending(null);
         try {
           this.data = p.target.type === 'bill' ? reverseBill(this.data, p.target.id, this.now, p.reason) : reversePayment(this.data, p.target.id, this.now);
-          return this.out('UNDO', 'success', this.m.reversed, { mutated: true });
+          // A reversed udhaar bill that was already (partly) repaid leaves the customer with an advance: say so.
+          const bill = p.target.type === 'bill' ? this.data.bills.find((b) => b.id === p.target.id) : undefined;
+          const c = bill?.customerId ? this.customer(bill.customerId) : undefined;
+          const adv = c ? advanceOf(this.data.ledger, c.id) : 0;
+          const note = c && adv > 0 ? ` ${this.t.advanceNote(c.name, spokenAmount(adv))}` : '';
+          return this.out('UNDO', 'success', `${this.m.reversed}${note}`, { mutated: true });
         } catch {
           return this.out('UNDO', 'warning', this.m.nothingToUndo);
+        }
+      }
+      case 'confirm_save': {
+        this.setPending(null);
+        if (p.draftId !== this.data.draft.id) return this.out('CONFIRM', 'warning', this.m.alreadySaved);
+        if (p.fingerprint !== draftFingerprint(this.data.draft)) {
+          // The bill changed after the total was read: read the new total and ask again.
+          if (!this.data.draft.items.length) return this.out('CONFIRM', 'warning', this.m.billEmpty);
+          const again = this.finishBill();
+          return { ...again, result: { ...again.result, message: `${this.m.billChanged} ${again.result.message}` } };
+        }
+        return this.saveCash('cash');
+      }
+      case 'confirm_refund': {
+        this.setPending(null);
+        try {
+          const r = refundAdvance(this.data, p.customerId, p.amountPaise, this.now, p.method);
+          this.data = r.data;
+          const c = this.customer(p.customerId)!;
+          return this.out('RECORD_REFUND', 'success', this.t.refundSaved(c.name, spokenAmount(p.amountPaise), this.t.methodLabel(p.method), spokenAmount(Math.max(0, -r.balancePaise))), { mutated: true, navigate: `customers/${c.id}` });
+        } catch (e) {
+          if (e instanceof LedgerError && e.code === 'REFUND_TOO_MUCH') {
+            const c = this.customer(p.customerId);
+            return this.out('RECORD_REFUND', 'warning', this.t.refundTooMuch(c?.name ?? '', spokenAmount(advanceOf(this.data.ledger, p.customerId))));
+          }
+          return this.out('RECORD_REFUND', 'error', this.m.invalid);
         }
       }
       default:
@@ -1009,7 +1182,9 @@ class Exec {
   }
 
   repeatQuestion(p: PendingAction): string {
-    if (p.kind === 'need_rate') return this.m.needRate(this.itemName(p.item));
+    if (p.kind === 'need_rate') return p.amountPaise !== undefined ? this.t.needRateForAmount(this.itemName(p.item), spokenAmount(p.amountPaise)) : this.m.needRate(this.itemName(p.item));
+    if (p.kind === 'need_qty') return this.t.needQty(this.itemName(p.item), spokenAmount(p.amountPaise));
+    if (p.kind === 'confirm_save') return this.t.finishBill(spokenAmount(p.totalPaise), this.data.draft.items.length);
     if (p.kind === 'choose_product') return this.chooseQuestion(p.options);
     if (p.kind === 'create_product') {
       if (p.awaiting === 'name') return this.m.askProductName;
@@ -1050,6 +1225,17 @@ class Exec {
         const kind = cmd.priceKind ?? 'rate';
         const amount = cmd.amountPaise!;
         if (!amount || amount <= 0) return this.out('UPDATE_PRICE', 'error', this.m.invalid);
+        if (p.amountPaise !== undefined) {
+          // "50 ka dhaniya" → "rate?" → "200 kilo": the rate said now, the quantity is 50 rupees' worth.
+          // The rate was said on purpose, so the catalogue learns it when the bill is saved.
+          const r = this.amountLine({ ...p.item }, p.amountPaise, amount, undefined);
+          this.setPending(null);
+          if (r.kind === 'need_qty') {
+            this.setPending({ kind: 'need_qty', item: r.partial, amountPaise: r.amountPaise, queue: p.queue });
+            return this.out('ADD_ITEM', 'question', this.t.needQty(this.itemName(r.partial), spokenAmount(r.amountPaise)));
+          }
+          return this.addItems({ ...cmd, intent: 'ADD_ITEM' }, [this.presetItem(cmd, r.item), ...p.queue]);
+        }
         const parsed: ParsedItem = {
           raw: cmd.raw,
           name: p.item.name,
@@ -1063,6 +1249,23 @@ class Exec {
         return this.addItems({ ...cmd, intent: 'ADD_ITEM' }, [parsed, ...p.queue]);
       }
       return null;
+    }
+    if (p.kind === 'need_qty') {
+      // "₹25 mein kitne?" → "do" / "2" / "2 packet": that many, for the amount said.
+      const said = cmd.items?.find((i) => i.qtyMilli !== null && (!i.match.productId || i.match.productId === p.item.productId));
+      let qty = said?.qtyMilli ?? (cmd.ref === 'last' ? (cmd.target?.qtyMilli ?? null) : null);
+      if (qty === null && cmd.intent === 'UNKNOWN' && cmd.amountPaise !== undefined && cmd.amountPaise % 100 === 0) qty = (cmd.amountPaise / 100) * 1000;
+      if (qty === null) {
+        // A number word on its own ("do", "teen", "రెండు"): "do" is "give" elsewhere, but here it can only be two.
+        const lex = getLexicon(this.lang);
+        const w = tokenize(cmd.normalized);
+        if (w.length === 1 && lex.numbers.has(w[0])) qty = lex.numbers.get(w[0])! * 1000;
+      }
+      if (qty === null || cmd.negativeAmount) return null;
+      if (qty <= 0 || qty > LIMITS.maxQtyMilli) return this.out('ADD_ITEM', 'error', this.m.invalid);
+      this.setPending(null);
+      const line: Omit<BillItem, 'id'> = { ...p.item, qtyMilli: qty, ratePaise: rateFromTotal(p.amountPaise, qty), totalPaise: p.amountPaise, rateFrom: 'amount' };
+      return this.addItems({ ...cmd, intent: 'ADD_ITEM' }, [this.presetItem(cmd, line), ...p.queue]);
     }
     if (p.kind === 'choose_product') {
       // "ek vicks" while asked "Combiflam ya Crocin?": a different product is a new request, not option "ek".
@@ -1131,14 +1334,21 @@ class Exec {
     return null;
   }
 
+  /** A follow-up answer turned into a finished line, placed by addItems like any other. */
+  presetItem(cmd: VoiceCommand, line: Omit<BillItem, 'id'>): ParsedItem {
+    return { raw: cmd.raw, name: line.name, match: { productId: line.productId, score: 1, alternatives: [] }, qtyMilli: line.qtyMilli, unit: line.unit, pricePaise: line.totalPaise, priceKind: 'total', preset: line };
+  }
+
   run(cmd: VoiceCommand): ExecOutput {
+    // "-50", "minus 50": refused before anything else reads the number.
+    if (cmd.negativeAmount) return this.out('UNKNOWN', 'error', this.t.negative);
     const answered = this.followUp(cmd);
     if (answered) return answered;
     if (cmd.intent === 'CONFIRM') return this.confirm(cmd);
     if (cmd.intent === 'CANCEL') return this.cancel();
     if (cmd.intent === 'CHOOSE') return this.out('CHOOSE', 'info', this.m.nothingToConfirm);
-    // Asking for the total does not cancel a question the app is waiting on.
-    if (cmd.intent !== 'UNKNOWN' && cmd.intent !== 'BILL_TOTAL') this.setPending(null);
+    // Asking for the total, a repeat, a greeting or the last bill does not cancel a question the app is waiting on.
+    if (!KEEPS_QUESTION.has(cmd.intent)) this.setPending(null);
     switch (cmd.intent) {
       case 'ADD_ITEM':
       case 'ADD_MULTIPLE_ITEMS':
@@ -1185,6 +1395,29 @@ class Exec {
         return this.productStep(cmd.newProduct ?? { name: '', unit: null, sellPaise: null, costPaise: null, stockMilli: null });
       case 'HELP':
         return this.out('HELP', 'info', this.m.help);
+      case 'FINISH_BILL':
+        return this.finishBill();
+      case 'RECORD_REFUND':
+        return this.refund(cmd);
+      case 'SHOW_LAST_BILL':
+        return this.showLastBill();
+      case 'REPEAT':
+        return this.out('REPEAT', 'info', this.ctx.lastReply ?? this.t.nothingToRepeat, { keepReply: true });
+      case 'EXPLAIN':
+        return this.out('EXPLAIN', 'info', this.ctx.lastExplain ? this.t.explain(this.ctx.lastExplain) : this.ctx.lastReply ? this.t.explain(this.ctx.lastReply) : this.t.nothingToExplain, { keepReply: true });
+      case 'GREETING':
+        return this.out('GREETING', 'info', this.t.greeting);
+      case 'THANKS':
+        return this.out('THANKS', 'info', this.t.thanks);
+      case 'PAUSE':
+        return this.out('PAUSE', 'info', this.t.paused);
+      case 'CONTINUE': {
+        const d = this.data.draft;
+        if (this.ctx.pending) return this.out('CONTINUE', 'question', this.repeatQuestion(this.ctx.pending));
+        return this.out('CONTINUE', 'info', this.t.continued(d.items.length ? this.total() : null, d.items.length));
+      }
+      case 'UNSUPPORTED':
+        return this.out('UNSUPPORTED', 'info', this.t.unsupported(cmd.unsupported ?? 'other'));
       case 'BILL_TOTAL':
         return this.out('BILL_TOTAL', 'info', this.m.totalIs(this.total()), { navigate: 'billing' });
       default:
@@ -1196,7 +1429,18 @@ class Exec {
 
 /** Execute an already-structured command (voice, text, demo chip or manual button). */
 export function executeCommand(state: ExecState, cmd: VoiceCommand, now = Date.now()): ExecOutput {
-  return new Exec(state, now).run(cmd);
+  const exec = new Exec(state, now);
+  return remembered(exec.run(cmd), exec.explainNote);
+}
+
+/** Intents that leave an open question open. */
+const KEEPS_QUESTION: ReadonlySet<Intent> = new Set(['UNKNOWN', 'BILL_TOTAL', 'REPEAT', 'EXPLAIN', 'GREETING', 'THANKS', 'PAUSE', 'CONTINUE', 'SHOW_LAST_BILL', 'HELP', 'UNSUPPORTED']);
+
+/** Keep the reply (for "dobara bolo") and how the numbers were worked out (for "kaise?"). */
+function remembered(out: ExecOutput, explain: string | null): ExecOutput {
+  const { keepReply, ...result } = out.result;
+  if (keepReply) return { ...out, result };
+  return { ...out, result, ctx: { ...out.ctx, lastReply: result.message, ...(explain ? { lastExplain: explain } : result.mutated ? { lastExplain: undefined } : {}) } };
 }
 
 /** Parse free text in the shop's language and execute it. */
@@ -1264,7 +1508,8 @@ export function runText(
         mutated ||= out.result.mutated;
         if (out.ctx.pending || out.result.tone === 'question' || out.result.tone === 'error' || out.result.tone === 'warning') break;
       }
-      return { ...out!, result: { ...out!.result, message: said.join(' '), mutated: mutated || out!.result.mutated }, command: cmds[cmds.length - 1] };
+      const message = said.join(' ');
+      return { ...out!, ctx: { ...out!.ctx, lastReply: message }, result: { ...out!.result, message, mutated: mutated || out!.result.mutated }, command: cmds[cmds.length - 1] };
     }
   }
   return { ...executeCommand(state, command, opts.now), command };

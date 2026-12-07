@@ -13,7 +13,29 @@ import type { ListenHandlers } from '../voice/recognition';
 import { turns } from '../ai/turns';
 import { watchForBargeIn } from '../voice/bargeIn';
 import { bestHeard, getState, openAssistant, setVoice, submitText, submitTextAssisted } from './store';
-import { markSpeechEnd } from './metrics';
+import { markFirstAudio, markSpeechEnd } from './metrics';
+import { onAudioStart } from '../voice/audioStart';
+import { voiceErrors } from '../voice/languages/turns';
+
+// The reply's first sound closes the "speech end → first audio" measurement.
+onAudioStart(() => markFirstAudio(getState().scope));
+
+/**
+ * Health answers are reused for a short while, so a turn does not wait on a check the turn
+ * before already made: 30 s when the service answered, 5 s when it did not (it may be starting).
+ */
+const healthCache = new Map<string, { ok: boolean; at: number }>();
+async function cachedReachable(key: string, check: () => Promise<boolean>): Promise<boolean> {
+  const hit = healthCache.get(key);
+  if (hit && Date.now() - hit.at < (hit.ok ? 30_000 : 5_000)) return hit.ok;
+  const ok = await check();
+  healthCache.set(key, { ok, at: Date.now() });
+  return ok;
+}
+/** Forget cached health answers (after a failed turn, or from the stage check). */
+export function resetVoiceHealth() {
+  healthCache.clear();
+}
 
 /**
  * Orchestrates one voice turn: listen → parse/execute → speak → idle.
@@ -35,16 +57,8 @@ let lastHeard = 0;
 /** The shopkeeper tapped Stop during this listen: silence then ends hands-free listening instead of listening again. */
 let stopTapped = false;
 
-const ERROR_TEXT: Record<RecognitionErrorCode, string> = {
-  'no-speech': '',
-  'not-allowed': 'Microphone access is blocked. You can type commands below — everything else works the same.',
-  unsupported: 'This browser does not support speech recognition. Type commands below, or use Chrome or Edge for voice.',
-  network: 'Voice recognition needs an internet connection in this browser. Typing and manual billing still work offline.',
-  language: 'Speech recognition for this language is not available in this browser. Try typing, or switch language in Settings.',
-  aborted: '',
-  service: 'Speech recognition on this computer did not answer. Tap the microphone to try again; the browser’s recognition is used if it is still down.',
-  other: 'The microphone stopped unexpectedly. Please tap and try again.',
-};
+/** Voice errors in the shop's language (Hindi, English, Telugu written out; others in English). */
+const errorText = (code: RecognitionErrorCode): string => voiceErrors(getState().data.settings.lang)[code];
 
 function locale() {
   return getPack(getState().data.settings.lang).speechLocale;
@@ -121,7 +135,7 @@ export function startListening(continuing = false) {
   if (stt.indic && INDIC_STT_LANGS.includes(lang) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
     setVoice({ status: 'listening', interim: '', error: null });
     // Telugu: IndicConformer in the speech service on this computer, if it answers within 1.5 s.
-    void indicSttReachable(stt.indicUrl, lang).then((ok) => {
+    void cachedReachable(`indic|${stt.indicUrl}|${lang}`, () => indicSttReachable(stt.indicUrl, lang)).then((ok) => {
       if (getState().voice.status !== 'listening') return;
       if (ok) session = indicListen(stt.indicUrl, lang, handlers());
       else otherListen();
@@ -134,14 +148,18 @@ export function startListening(continuing = false) {
 /** Whisper on this computer if chosen and answering, else the browser's recognition. */
 function otherListen() {
   const { stt } = getDevice().settings;
-  if (stt.provider === 'whisper' && typeof navigator !== 'undefined' && navigator.mediaDevices) {
+  // Offline, the browser's recognition (Chrome sends audio to a server) cannot work: Whisper on
+  // this computer is tried even when it is not the chosen engine.
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if ((stt.provider === 'whisper' || offline) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
     setVoice({ status: 'listening', interim: '', error: null });
     // Decide within 1.5 s: whisper on this computer, or the browser's recognition.
-    void whisperReachable(stt.url).then((ok) => {
+    void cachedReachable(`whisper|${stt.url}`, () => whisperReachable(stt.url)).then((ok) => {
       setSttHealth(ok ? 'ok' : 'down');
       if (getState().voice.status !== 'listening') return;
       const { data } = getState();
       if (ok) session = whisperListen(stt.url, data.settings.lang, vocabularyPrompt(data), handlers());
+      else if (offline) setVoice({ status: 'error', interim: '', error: voiceErrors(data.settings.lang).offline });
       else browserListen();
     });
     return;
@@ -151,7 +169,7 @@ function otherListen() {
 
 function browserListen() {
   if (!recognitionSupported()) {
-    setVoice({ status: 'error', interim: '', error: ERROR_TEXT.unsupported });
+    setVoice({ status: 'error', interim: '', error: errorText('unsupported') });
     return;
   }
   setVoice({ status: 'listening', interim: '', error: null });
@@ -185,7 +203,9 @@ function handlers(): ListenHandlers {
         if (getState().data.settings.speak) void say(msg);
         return;
       }
-      setVoice({ status: 'error', interim: '', error: ERROR_TEXT[code] });
+      // A service that just failed is checked again next turn, not trusted from the cache.
+      if (code === 'service' || code === 'network') resetVoiceHealth();
+      setVoice({ status: 'error', interim: '', error: errorText(code) });
     },
   };
 }

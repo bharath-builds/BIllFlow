@@ -91,7 +91,7 @@ function ItemRow({ item, name, flash }: { item: BillItem; name: string; flash: b
             <Minus size={18} />
           </button>
           <NumberCell
-            className="min-w-0 flex-1 sm:w-24 sm:flex-none"
+            className="min-w-[3.25rem] flex-1 sm:w-24 sm:flex-none"
             bare
             label={`${name} quantity in ${UNIT_LABEL[item.unit]}`}
             value={formatQty(item.qtyMilli)}
@@ -208,7 +208,7 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
           {quick.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2" aria-label="Quick amounts">
               {quick.map((q) => (
-                <button key={q} type="button" className="chip num min-h-10" aria-pressed={paidPaise === q} onClick={() => setPaid(String(q / 100))}>
+                <button key={q} type="button" className="chip num" aria-pressed={paidPaise === q} onClick={() => setPaid(String(q / 100))}>
                   {q === half ? `Half ${formatINR(q)}` : formatINR(q)}
                 </button>
               ))}

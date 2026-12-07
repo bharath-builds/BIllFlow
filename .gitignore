@@ -8,3 +8,6 @@ test-results
 *.log
 .DS_Store
 .claude/
+
+# Local speech models (large binaries; see scripts/start-whisper.sh)
+models/

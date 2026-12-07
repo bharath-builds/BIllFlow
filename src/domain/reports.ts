@@ -17,8 +17,17 @@ export interface DailySummary {
   /** Collections against old udhaar. Not revenue. */
   repaymentsPaise: number;
   repaymentCount: number;
-  /** Money that actually came into the drawer: cash sales + repayments. */
+  /** Repayments by how they came in. Records from before the method was asked count as cash. */
+  cashRepaymentsPaise: number;
+  upiRepaymentsPaise: number;
+  /** Advances handed back to customers. */
+  refundsPaise: number;
+  cashRefundsPaise: number;
+  upiRefundsPaise: number;
+  /** Net cash in the drawer: cash sales + cash repayments − cash refunds. UPI never counts here. */
   cashReceivedPaise: number;
+  /** Net money into the bank: UPI sales + UPI repayments − UPI refunds. */
+  upiReceivedPaise: number;
   /** Total udhaar still pending across customers (all-time). */
   outstandingPaise: number;
 }
@@ -57,11 +66,21 @@ export function summaryForDays(data: AppData, days: Set<string>, label: string):
   }
   let repaymentsPaise = 0;
   let repaymentCount = 0;
+  let upiRepaymentsPaise = 0;
   for (const p of data.payments) {
     if (p.voidedAt || !days.has(dayKey(p.createdAt))) continue;
     repaymentsPaise += p.amountPaise;
     repaymentCount++;
+    if (p.method === 'upi') upiRepaymentsPaise += p.amountPaise;
   }
+  let cashRefundsPaise = 0;
+  let upiRefundsPaise = 0;
+  for (const e of data.ledger) {
+    if (e.kind !== 'refund' || !days.has(dayKey(e.createdAt))) continue;
+    if (e.method === 'upi') upiRefundsPaise += e.amountPaise;
+    else cashRefundsPaise += e.amountPaise;
+  }
+  const cashRepaymentsPaise = repaymentsPaise - upiRepaymentsPaise;
   return {
     day: label,
     salesPaise,
@@ -73,7 +92,13 @@ export function summaryForDays(data: AppData, days: Set<string>, label: string):
     creditBillCount,
     repaymentsPaise,
     repaymentCount,
-    cashReceivedPaise: cashSalesPaise + repaymentsPaise,
+    cashRepaymentsPaise,
+    upiRepaymentsPaise,
+    refundsPaise: cashRefundsPaise + upiRefundsPaise,
+    cashRefundsPaise,
+    upiRefundsPaise,
+    cashReceivedPaise: cashSalesPaise + cashRepaymentsPaise - cashRefundsPaise,
+    upiReceivedPaise: upiSalesPaise + upiRepaymentsPaise - upiRefundsPaise,
     outstandingPaise: totalOutstanding(data),
   };
 }
@@ -110,7 +135,7 @@ export function salesByDay(data: AppData, now: number, days = 7): DaySales[] {
   return keys.map((k) => map.get(k)!);
 }
 
-export type ActivityKind = 'bill' | 'payment' | 'opening' | 'reversal';
+export type ActivityKind = 'bill' | 'payment' | 'opening' | 'reversal' | 'refund';
 
 export interface Activity {
   id: string;
@@ -150,20 +175,20 @@ export function activityFeed(data: AppData): Activity[] {
       kind: 'payment',
       at: p.createdAt,
       amountPaise: p.amountPaise,
-      title: `Payment · ${nameOf(p.customerId)}`,
+      title: `Payment${p.method === 'upi' ? ' (UPI)' : p.method === 'cash' ? ' (cash)' : ''} · ${nameOf(p.customerId)}`,
       customerId: p.customerId,
       paymentId: p.id,
       voided: Boolean(p.voidedAt),
     });
   }
   for (const e of data.ledger) {
-    if (e.kind === 'opening' || e.kind === 'reversal') {
+    if (e.kind === 'opening' || e.kind === 'reversal' || e.kind === 'refund') {
       out.push({
         id: e.id,
         kind: e.kind,
         at: e.createdAt,
         amountPaise: e.amountPaise,
-        title: e.kind === 'opening' ? `Opening balance · ${nameOf(e.customerId)}` : `${e.note ?? 'Reversal'} · ${nameOf(e.customerId)}`,
+        title: e.kind === 'opening' ? `Opening balance · ${nameOf(e.customerId)}` : `${e.note ?? (e.kind === 'refund' ? 'Advance refunded' : 'Reversal')} · ${nameOf(e.customerId)}`,
         customerId: e.customerId,
         voided: false,
       });

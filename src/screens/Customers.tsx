@@ -1,10 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, BellRing, BookOpen, ChevronRight, HandCoins, Pencil, Phone, Plus, RotateCcw, Search, ShoppingBag, Users } from 'lucide-react';
+import { ArrowLeft, BellRing, BookOpen, ChevronRight, HandCoins, Pencil, Phone, Plus, RotateCcw, Search, ShoppingBag, Undo2, Users } from 'lucide-react';
 import { Amount, EmptyState, Eyebrow, PageHeader, Sheet } from '../components/ui';
 import { allBalances, balanceOf, customerEntries } from '../domain/ledger';
-import { addCustomer, openReminder, requestPayment, saveCustomerNote, savePhone, useStore } from '../state/store';
+import { addCustomer, openReminder, requestPayment, requestRefund, saveCustomerNote, savePhone, useStore } from '../state/store';
 import { navigate } from '../state/router';
-import type { LedgerEntry } from '../types';
+import type { LedgerEntry, PaidMethod } from '../types';
 import { formatINR, parseRupeeInput } from '../utils/money';
 import { dayKey, formatDayLabel, formatTime } from '../utils/time';
 
@@ -74,7 +74,7 @@ export function Customers() {
               <span className="flex items-center gap-2">
                 <span className="text-right">
                   <Amount paise={bal} className={`block text-[1.1rem] ${bal > 0 ? 'text-ink' : 'text-ink-3'}`} />
-                  <span className={`block text-xs ${bal > 0 ? 'text-amber' : 'text-ink-3'}`}>{bal > 0 ? 'owes you' : 'settled'}</span>
+                  <span className={`block text-xs ${bal > 0 ? 'text-amber' : 'text-ink-3'}`}>{bal > 0 ? 'owes you' : bal < 0 ? 'advance (you owe)' : 'settled'}</span>
                 </span>
                 <ChevronRight size={18} className="text-ink-3" aria-hidden />
               </span>
@@ -116,12 +116,29 @@ const ENTRY_LABEL: Record<LedgerEntry['kind'], string> = {
   credit: 'Credit purchase',
   payment: 'Payment received',
   reversal: 'Reversal',
+  refund: 'Advance refunded',
 };
+
+/** Cash or UPI: asked for every repayment and refund, so the day's cash count adds up. */
+function MethodPicker({ value, onChange, label }: { value: PaidMethod; onChange: (m: PaidMethod) => void; label: string }) {
+  return (
+    <div className="mt-2 flex gap-2" role="group" aria-label={label}>
+      {(['cash', 'upi'] as const).map((m) => (
+        <button key={m} type="button" className="chip min-h-11 px-5" aria-pressed={value === m} onClick={() => onChange(m)} data-testid={`method-${m}`}>
+          {m === 'cash' ? 'Cash' : 'UPI'}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function CustomerProfile({ id }: { id: string }) {
   const data = useStore((s) => s.data);
   const customer = data.customers.find((c) => c.id === id);
   const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<PaidMethod>('cash');
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundMethod, setRefundMethod] = useState<PaidMethod>('cash');
   const [editingPhone, setEditingPhone] = useState(false);
   const [phone, setPhone] = useState(customer?.phone ?? '');
   if (!customer) {
@@ -142,8 +159,15 @@ export function CustomerProfile({ id }: { id: string }) {
     e.preventDefault();
     const p = parseRupeeInput(amount);
     if (p === null || p <= 0) return;
-    requestPayment(id, p);
+    requestPayment(id, p, method);
     setAmount('');
+  };
+  const refund = (e: FormEvent) => {
+    e.preventDefault();
+    const p = parseRupeeInput(refundAmount);
+    if (p === null || p <= 0) return;
+    requestRefund(id, p, refundMethod);
+    setRefundAmount('');
   };
   const savePhoneNow = (e: FormEvent) => {
     e.preventDefault();
@@ -184,10 +208,31 @@ export function CustomerProfile({ id }: { id: string }) {
 
       <section className="card p-6" aria-label="Balance">
         <p className="text-sm text-ink-3">Outstanding balance</p>
-        <p className={`num mt-1 text-[2.8rem] leading-none font-[430] ${balance > 0 ? 'text-ink' : 'text-emerald'}`} data-testid="customer-balance">
-          {formatINR(balance)}
+        <p className={`num mt-1 text-[2.8rem] leading-none font-[430] ${balance > 0 ? 'text-ink' : balance < 0 ? 'text-amber' : 'text-emerald'}`} data-testid="customer-balance">
+          {formatINR(Math.abs(balance))}
         </p>
-        <p className="mt-2 text-sm text-ink-3">{balance > 0 ? `${customer.name} owes you this amount.` : 'Nothing pending. All settled.'}</p>
+        <p className="mt-2 text-sm text-ink-3" data-testid="balance-meaning">
+          {balance > 0
+            ? `${customer.name} owes you this amount.`
+            : balance < 0
+              ? `Advance: ${customer.name} paid this much more than they owe. Give it back below, or it comes off their next udhaar.`
+              : 'Nothing pending. All settled.'}
+        </p>
+        {balance < 0 && (
+          <form onSubmit={refund} className="mt-5 rounded-2xl border border-line p-4" data-testid="refund-form">
+            <label htmlFor="refund-amount" className="text-sm font-medium text-ink-2">
+              Money given back
+            </label>
+            <div className="relative mt-1.5">
+              <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg text-ink-3">₹</span>
+              <input id="refund-amount" className="field num pl-9 text-lg" inputMode="decimal" placeholder={String(-balance / 100)} value={refundAmount} onChange={(e) => setRefundAmount(e.target.value)} data-testid="refund-amount" autoComplete="off" />
+            </div>
+            <MethodPicker value={refundMethod} onChange={setRefundMethod} label="Refund paid by" />
+            <button className="btn btn-outline mt-3 min-h-12 w-full" type="submit" disabled={!refundAmount.trim()} data-testid="record-refund">
+              <Undo2 size={18} aria-hidden /> Record refund
+            </button>
+          </form>
+        )}
         <form onSubmit={pay} className="mt-6">
           <label htmlFor="pay-amount" className="text-sm font-medium text-ink-2">
             Payment received
@@ -196,10 +241,11 @@ export function CustomerProfile({ id }: { id: string }) {
             <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg text-ink-3">₹</span>
             <input id="pay-amount" className="field num pl-9 text-lg" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="pay-amount" autoComplete="off" />
           </div>
+          <MethodPicker value={method} onChange={setMethod} label="Payment received by" />
           {balance > 0 && (
             <div className="mt-2 flex flex-wrap gap-2" aria-label="Quick amounts">
               {[...new Set([balance, Math.round(balance / 200) * 100])].filter((n) => n > 0).map((n) => (
-                <button key={n} type="button" className="chip num min-h-10" aria-pressed={parseRupeeInput(amount) === n} onClick={() => setAmount(String(n / 100))}>
+                <button key={n} type="button" className="chip num" aria-pressed={parseRupeeInput(amount) === n} onClick={() => setAmount(String(n / 100))}>
                   {n === balance ? `Full ${formatINR(n)}` : `Half ${formatINR(n)}`}
                 </button>
               ))}
@@ -219,7 +265,7 @@ export function CustomerProfile({ id }: { id: string }) {
   );
 }
 
-const ENTRY_ICON = { opening: BookOpen, credit: ShoppingBag, payment: HandCoins, reversal: RotateCcw } as const;
+const ENTRY_ICON = { opening: BookOpen, credit: ShoppingBag, payment: HandCoins, reversal: RotateCcw, refund: Undo2 } as const;
 
 /**
  * The khata: every entry for this customer, newest first and grouped by day, with the balance
@@ -262,7 +308,7 @@ function Khata({ entries }: { entries: LedgerEntry[] }) {
                     <Icon size={18} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 block text-ink">{e.note && e.kind !== 'payment' ? e.note : ENTRY_LABEL[e.kind]}</span>
+                    <span className="line-clamp-2 block text-ink">{e.note || ENTRY_LABEL[e.kind]}</span>
                     <span className="num block text-sm text-ink-3">{formatTime(e.createdAt)}</span>
                   </span>
                   <span className="shrink-0 text-right">

@@ -1,3 +1,4 @@
+import { emitAudioStart } from './audioStart';
 import type { Lang } from '../types';
 
 /**
@@ -135,6 +136,7 @@ function playBlob(blob: Blob, signal: AbortSignal): Promise<void> {
     };
     signal.addEventListener('abort', onAbort, { once: true });
     audio.onended = () => done();
+    audio.onplaying = () => emitAudioStart();
     audio.onerror = () => done(new Error('audio could not be played'));
     audio.play().catch(done);
   });

@@ -102,11 +102,12 @@ export function foldNumbers(words: string[], lex: Lexicon): Token[] {
         i++;
         continue;
       }
-      const v = wordValue(word, next, lex, i > 0 ? words[i - 1] : undefined);
+      // "one and a quarter": an ambiguous number word is a number when "and a <fraction>" follows.
+      const v: number | null = last === 'none' && lex.ambiguous.has(word) && lex.numbers.has(word) && andFraction(words, i + 1, lex) ? lex.numbers.get(word)! : wordValue(word, next, lex, i > 0 ? words[i - 1] : undefined);
       if (v === null) break;
       const isDigits = DIGITS.test(word);
       // A fused word for round hundreds or thousands (एकशे, இருநூற்று, இரண்டாயிரத்து) works like a multiplier: tens may follow.
-      const round = !isDigits && v >= 100 && (v % 1000 === 0 || (v < 1000 && v % 100 === 0));
+      const round: boolean = !isDigits && v >= 100 && (v % 1000 === 0 || (v < 1000 && v % 100 === 0));
       if (last === 'none' && round && v >= 1000) {
         total += v;
         current = null;
@@ -127,7 +128,15 @@ export function foldNumbers(words: string[], lex: Lexicon): Token[] {
       i++;
     }
     if (i > start) {
-      const value = total + (current ?? 0) + prefix;
+      // "sava kilo" (1¼), "paune kilo" (¾): a quarter prefix with no number after it is a quarter on or off one.
+      const bareQuarter = prefix !== 0 && Math.abs(prefix) === 0.25 && total === 0 && current === null;
+      let value = bareQuarter ? 1 + prefix : total + (current ?? 0) + prefix;
+      // "two and a half", "one and a quarter", "do aur aadha": a fraction joined to the whole number by "and".
+      const tail = andFraction(words, i, lex);
+      if (tail && Number.isInteger(value) && value > 0) {
+        value += tail.value;
+        i += tail.length;
+      }
       out.push({ type: 'num', value, text: words.slice(start, i).join(' '), spokenWord });
       continue;
     }
@@ -139,6 +148,24 @@ export function foldNumbers(words: string[], lex: Lexicon): Token[] {
     i++;
   }
   return out;
+}
+
+// English only: in Hindi "aur" usually starts the next item ("chawal 2 aur aadha kilo cheeni"),
+// and Hindi speakers say "dhai", "saadhe teen" for these amounts.
+const AND_WORDS = new Set(['and']);
+const ARTICLES = new Set(['a', 'an']);
+
+/** "and a half" / "and half" / "and a quarter" right after a whole number: the fraction to add. */
+function andFraction(words: string[], at: number, lex: Lexicon): { value: number; length: number } | null {
+  if (!AND_WORDS.has(words[at] ?? '')) return null;
+  let j = at + 1;
+  if (ARTICLES.has(words[j] ?? '')) j++;
+  const f = words[j];
+  if (f === undefined || !lex.fractions.has(f)) return null;
+  const v = lex.fractions.get(f)!;
+  // Only true fractions ("half", "quarter", "aadha", "paav"), never "dedh" (1½) or "dhai" (2½).
+  if (v >= 1) return null;
+  return { value: v, length: j - at + 1 };
 }
 
 /** Convenience: parse a phrase that should be a single number. */

@@ -9,6 +9,8 @@ import { ReceiptSheet } from './components/ReceiptSheet';
 import { ReminderSheet } from './components/ReminderSheet';
 import { Toast } from './components/Toast';
 import { OfflineBanner } from './components/OfflineBanner';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { PasswordRecovery } from './components/PasswordRecovery';
 import { Billing } from './screens/Billing';
 import { CustomerProfile, Customers } from './screens/Customers';
 import { CatalogueSetup } from './screens/CatalogueSetup';
@@ -93,6 +95,7 @@ export function App() {
     return (
       <>
         <Onboarding />
+        <PasswordRecovery />
         <Toast />
       </>
     );
@@ -122,7 +125,9 @@ export function App() {
       <Sidebar route={route} />
       <main id="main" className="min-w-0 flex-1">
         <OfflineBanner />
-        <Screen route={route} />
+        <ErrorBoundary scope="screen" resetKey={route.name + ('id' in route ? route.id : '')}>
+          <Screen route={route} />
+        </ErrorBoundary>
       </main>
       {showFab && (
         <div className="fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 md:hidden">
@@ -132,6 +137,7 @@ export function App() {
       <BottomNav route={route} />
       <AssistantSheet />
       <ReminderSheet />
+      <PasswordRecovery />
       <ReceiptSheet />
       <Toast />
     </div>

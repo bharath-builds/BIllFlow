@@ -9,7 +9,7 @@ import { billParts } from '../domain/ledger';
 import { formatINR, formatQty, UNIT_LABEL } from '../utils/money';
 import { dayKey, formatDayLabel, formatTime } from '../utils/time';
 
-const ICON = { bill: ReceiptText, payment: ArrowDownLeft, opening: BookOpen, reversal: Undo2 };
+const ICON = { bill: ReceiptText, payment: ArrowDownLeft, opening: BookOpen, reversal: Undo2, refund: Undo2 };
 
 export function ActivityRow({ activity: a, subtitle, compact = false }: { activity: Activity; subtitle: string; compact?: boolean }) {
   const data = useStore((s) => s.data);
@@ -180,17 +180,42 @@ export function Transactions() {
             </div>
           </dl>
           <dl className="space-y-2 border-t border-line pt-5 text-[0.95rem] md:border-t-0 md:border-l md:pt-0 md:pl-6">
-            <p className="eyebrow">Cash in</p>
+            <p className="eyebrow">Cash in the drawer</p>
             <div className="flex justify-between text-ink-2">
               <dt>From cash sales</dt>
               <dd className="num">{formatINR(s.cashSalesPaise)}</dd>
             </div>
             <div className="flex justify-between text-ink-2">
-              <dt>Udhaar repayments</dt>
+              <dt>Udhaar repaid in cash</dt>
               <dd className="num" data-testid="summary-repayments">
-                {formatINR(s.repaymentsPaise)}
+                {formatINR(s.cashRepaymentsPaise)}
               </dd>
             </div>
+            {s.cashRefundsPaise > 0 && (
+              <div className="flex justify-between text-ink-2">
+                <dt>Advances given back</dt>
+                <dd className="num" data-testid="summary-refunds">−{formatINR(s.cashRefundsPaise)}</dd>
+              </div>
+            )}
+            <div className="flex justify-between border-t border-line pt-2 font-medium text-ink">
+              <dt>Cash in hand</dt>
+              <dd className="num" data-testid="summary-cash-net">{formatINR(s.cashReceivedPaise)}</dd>
+            </div>
+            <p className="eyebrow pt-3">UPI to the bank</p>
+            <div className="flex justify-between text-ink-2">
+              <dt>UPI sales</dt>
+              <dd className="num">{formatINR(s.upiSalesPaise)}</dd>
+            </div>
+            <div className="flex justify-between text-ink-2">
+              <dt>Udhaar repaid by UPI</dt>
+              <dd className="num" data-testid="summary-upi-repayments">{formatINR(s.upiRepaymentsPaise)}</dd>
+            </div>
+            {s.upiRefundsPaise > 0 && (
+              <div className="flex justify-between text-ink-2">
+                <dt>Advances given back</dt>
+                <dd className="num">−{formatINR(s.upiRefundsPaise)}</dd>
+              </div>
+            )}
           </dl>
         </div>
         <a href="#/customers" className="link-quiet mt-3">

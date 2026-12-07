@@ -33,18 +33,28 @@ describe('saving the bill, said any common way', () => {
   });
 });
 
-describe('finishing the bill: "bill kar do" and a done word, per language', () => {
+describe('finishing the bill: "bill kar do" saves; a done word only reads the total back', () => {
   it.each([
     ['hi', 'bill kar do'], ['hi', 'बिल कर दो'], ['hi', 'bill kardo'], ['hi', 'bill banao'], ['hi', 'बिल बनाओ'], ['hi', 'bill de do'],
-    ['hi', 'bill final karo'], ['hi', 'बिल काट दो'], ['hi', 'bas'], ['hi', 'बस'], ['hi', 'ho gaya'], ['hi', 'हो गया'],
-    ['hi', 'bas itna hi'], ['hi', 'बस इतना ही'], ['hi', 'और कुछ नहीं'], ['hi', 'bas bhai'],
-    ['en', 'make the bill'], ['en', 'bill it'], ['en', 'finish'], ['en', "that's all"], ['en', "that's it"], ['en', 'nothing else'],
-    ['te', 'bill cheyyi'], ['te', 'బిల్లు చేయి'], ['te', 'బిల్లు వేయండి'], ['te', 'అంతే'], ['te', 'అయిపోయింది'], ['te', 'చాలు'],
-    ['ta', 'bill podu'], ['ta', 'பில் போடுங்க'], ['ta', 'அவ்வளவுதான்'],
-    ['mr', 'bill kara'], ['mr', 'बिल करा'], ['mr', 'बस'], ['mr', 'झालं'],
-    ['bn', 'bill koro'], ['bn', 'বিল করো'], ['bn', 'ব্যস'], ['bn', 'হয়ে গেছে'],
+    ['hi', 'bill final karo'], ['hi', 'बिल काट दो'],
+    ['en', 'make the bill'], ['en', 'bill it'],
+    ['te', 'bill cheyyi'], ['te', 'బిల్లు చేయి'], ['te', 'బిల్లు వేయండి'],
+    ['ta', 'bill podu'], ['ta', 'பில் போடுங்க'],
+    ['mr', 'bill kara'], ['mr', 'बिल करा'],
+    ['bn', 'bill koro'], ['bn', 'বিল করো'],
   ] as [Lang, string][])('%s: "%s" saves the bill', (lang, text) => {
     expect(onOpenBill(lang, text)).toBe('SAVE_CASH_BILL');
+  });
+
+  // "bas", "ho gaya", "that's all" end the list; they are not a payment. The total is read back and
+  // nothing is saved until "haan" (cash), "UPI" or a customer's name.
+  it.each([
+    ['hi', 'bas'], ['hi', 'बस'], ['hi', 'ho gaya'], ['hi', 'हो गया'], ['hi', 'bas itna hi'], ['hi', 'बस इतना ही'], ['hi', 'और कुछ नहीं'], ['hi', 'bas bhai'],
+    ['en', 'finish'], ['en', "that's all"], ['en', "that's it"], ['en', 'nothing else'],
+    ['te', 'అంతే'], ['te', 'అయిపోయింది'], ['te', 'చాలు'],
+    ['ta', 'அவ்வளவுதான்'], ['mr', 'बस'], ['mr', 'झालं'], ['bn', 'ব্যস'], ['bn', 'হয়ে গেছে'],
+  ] as [Lang, string][])('%s: "%s" asks before saving', (lang, text) => {
+    expect(onOpenBill(lang, text)).toBe('FINISH_BILL');
   });
 
   it('a done word inside a longer sentence does not save the bill', () => {

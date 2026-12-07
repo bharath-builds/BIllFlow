@@ -14,8 +14,14 @@ export function normalizePhone(input: string | null | undefined): string | null 
   return /^[6-9]\d{9}$/.test(digits) ? digits : null;
 }
 
-export function buildReminder(lang: Lang, name: string, amountPaise: number, shopName: string): string {
-  return getPack(lang).reminder(name, formatINR(amountPaise, false), shopName || 'BillFlow');
+export function buildReminder(lang: Lang, name: string, amountPaise: number, shopName: string, upiId?: string | null): string {
+  const text = getPack(lang).reminder(name, formatINR(amountPaise, false), shopName || 'BillFlow');
+  return upiId ? `${text}\nUPI: ${upiId}` : text;
+}
+
+/** "shopname@okicici", "98xxxxxx10@ybl": a UPI ID (VPA). */
+export function isValidUpiId(v: string): boolean {
+  return /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/.test(v.trim());
 }
 
 /** wa.me deep link. Opening it does not send anything; the shopkeeper taps send. */

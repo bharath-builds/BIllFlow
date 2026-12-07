@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail, Mic, Sparkles, Square, Volume2 } from 'lucide-react';
 import { Landing } from './Landing';
 import { Toggle } from '../components/ui';
-import { createShop, resendConfirmation, signIn, signUp, useCloud } from '../cloud/sync';
+import { createShop, resendConfirmation, sendPasswordReset, signIn, signUp, useCloud } from '../cloud/sync';
 import { normalizePhone } from '../domain/reminders';
 import { startDemoShop, useStore } from '../state/store';
 import { navigate } from '../state/router';
@@ -267,6 +267,18 @@ function AccountStep({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  const [resetSent, setResetSent] = useState<string | null>(null);
+
+  const forgot = async () => {
+    setError(null);
+    const cleanEmail = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(cleanEmail)) return setError('Enter your email above first, then tap “Forgot password?”.');
+    setBusy(true);
+    const err = await sendPasswordReset(cleanEmail);
+    setBusy(false);
+    if (err) setError(err);
+    else setResetSent(cleanEmail);
+  };
 
   const submit = async () => {
     setError(null);
@@ -376,6 +388,16 @@ function AccountStep({ onBack }: { onBack: () => void }) {
               {showPassword ? <EyeOff size={19} aria-hidden /> : <Eye size={19} aria-hidden />}
             </button>
           </div>
+          {mode === 'signin' && (
+            <button type="button" className="link-quiet mt-1.5 min-h-11 text-sm" onClick={() => void forgot()} disabled={busy} data-testid="forgot-password">
+              Forgot password?
+            </button>
+          )}
+          {resetSent && (
+            <p className="mt-1.5 text-sm text-emerald" role="status">
+              If an account exists for {resetSent}, a reset link is on its way. Open it on this device to set a new password.
+            </p>
+          )}
           {mode === 'create' && (
             <p className={`mt-1.5 flex items-center gap-1.5 text-xs ${password.length >= 8 ? 'text-emerald' : 'text-ink-3'}`} aria-live="polite">
               <Check size={14} className={password.length >= 8 ? '' : 'opacity-30'} aria-hidden /> At least 8 characters

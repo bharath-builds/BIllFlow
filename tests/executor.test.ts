@@ -19,11 +19,18 @@ describe('product memory', () => {
     expect(payable(r.state)).toBe(18000);
     expect(r.state.ctx.pending).toBeNull();
   });
-  it('remembers newly confirmed rates only after a successful save', () => {
+  it('a line total never changes the catalogue rate; a rate said on purpose does, and is said out loud', () => {
+    // B1: "Daal 2 kilo 200" bills ₹200 but the shop's daal rate stays ₹90.
     let r = say(fresh(), 'Daal 2 kilo 200');
     expect(r.state.data.products.find((p) => p.id === 'p_daal')!.ratePaise).toBe(9000);
     r = say(r.state, 'cash');
+    expect(r.state.data.products.find((p) => p.id === 'p_daal')!.ratePaise).toBe(9000);
+    // A rate said as a rate is remembered only after a successful save, and announced.
+    r = say(fresh(), 'Daal 2 kilo 100 rupaye kilo');
+    expect(r.state.data.products.find((p) => p.id === 'p_daal')!.ratePaise).toBe(9000);
+    r = say(r.state, 'cash');
     expect(r.state.data.products.find((p) => p.id === 'p_daal')!.ratePaise).toBe(10000);
+    expect(r.last.message).toMatch(/Naya rate yaad rakha/);
   });
   it('adds unknown products with a price and learns them on save', () => {
     const r = say(fresh(), 'maggi 2 packet 30', 'cash');
@@ -65,7 +72,7 @@ describe('safety', () => {
   it('never changes records for unknown commands', () => {
     const s = fresh();
     const r = say(s, 'mausam kaisa hai');
-    expect(r.last.intent).toBe('UNKNOWN');
+    expect(r.last.intent).toBe('UNSUPPORTED');
     expect(r.state.data).toBe(s.data);
   });
   it('rejects a discount larger than the bill', () => {

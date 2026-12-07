@@ -22,6 +22,7 @@ import { containsPhrase, findPhrase, normalize, stripPhrase, tokenize } from './
 import { foldNumbers, type Token } from './numbers';
 import { DEMONSTRATIVES, NEGATION, PRONOUNS, references } from './references';
 import { detectReport, detectSplit } from './finaleParse';
+import { CONTINUE, EXPLAIN, GREETING, isRefund, isWhole, LAST_BILL, PAUSE, REPEAT, saysAny, saysMinus, THANKS, unsupportedKind } from './languages/conversation';
 
 export interface ParseContext {
   lang: Lang;
@@ -52,6 +53,16 @@ const SAME_NAME_GAP = 0.02;
 const AMBIGUITY_GAP = 0.08;
 
 /** Particles that link a unit to a rate: "kilo ka 90", "kilo ki 90". */
+/** "50 ka", "20 ki", "100 ke", Marathi "50 चा/ची/चे": joins an amount to what it buys. */
+const AMOUNT_LINKERS = new Set(['ka', 'ki', 'ke', 'का', 'की', 'के', 'cha', 'chi', 'che', 'चा', 'ची', 'चे']);
+/** "ki", "ku", "కి", "కు" are also per-words (Telugu "కిలోకి 50"); before a name, not a unit, they join an amount to it. */
+const LINKER_PER = new Set(['ki', 'ku', 'కి', 'కు']);
+/** "50 ka", "50 rupaye ki", "50 రూపాయల కు": the word after a number that makes it money's worth. */
+function isAmountLinker(tok: Token | undefined): boolean {
+  return !!tok && ((tok.type === 'word' && AMOUNT_LINKERS.has(tok.text)) || (tok.type === 'per' && LINKER_PER.has(tok.text)));
+}
+/** English "rice for 100": the number after "for" is what it costs. */
+const FOR_WORDS = new Set(['for']);
 const RATE_LINKERS = new Set(['ka', 'ki', 'ke', 'का', 'की', 'के', 'per', 'er', 'এর', 'కి', 'చొప్పున', 'க்கு', 'che', 'चे', 'ला']);
 /** Paid by UPI (any app). Brand names are the same in every language. */
 export const UPI_WORDS = ['upi', 'online', 'phonepe', 'phone pe', 'gpay', 'google pay', 'paytm', 'qr', 'यूपीआई', 'ऑनलाइन', 'యూపీఐ', 'யுபிஐ', 'ইউপিআই',
@@ -388,7 +399,8 @@ function parseSegment(tokens: Token[], lex: Lexicon, match: Matcher, segmentHasR
       price = value;
       let j = priceBefore ? i + 1 : i + 2;
       if (tokens[j]?.type === 'per') {
-        priceKind = 'rate';
+        // "50 rupaye ki cheeni": "ki" before a name joins the amount to it; "50 rupaye per kilo", "50 rupaye ki kilo" is a rate.
+        if (!(isAmountLinker(tokens[j]) && tokens[j + 1]?.type !== 'unit')) priceKind = 'rate';
         j++;
       }
       if (tokens[j]?.type === 'unit') {
@@ -396,6 +408,22 @@ function parseSegment(tokens: Token[], lex: Lexicon, match: Matcher, segmentHasR
         j++;
       }
       i = j - 1;
+      continue;
+    }
+    // "150 ka tel", "50 ki dhaniya", "dhai sau ka tel": a bare number joined to a product by
+    // "ka/ki/ke" is money's worth, never a quantity (150 litres). The amount stays the line total;
+    // the quantity is worked out from the shop's rate. Small numbers ("do ka") are left alone.
+    if (
+      qty === null && price === null && value >= 5 && isAmountLinker(next) &&
+      tokens[i + 2]?.type === 'word' && !isStopWord(tokens[i + 2].text, lex)
+    ) {
+      price = value;
+      i++;
+      continue;
+    }
+    // "rice for 100", "sugar for fifty": the price, not 100 kilos.
+    if (prev?.type === 'word' && FOR_WORDS.has(prev.text) && price === null && next?.type !== 'unit') {
+      price = value;
       continue;
     }
     if (next?.type === 'per') {
@@ -608,10 +636,22 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   const amountPaise = amountRupees === null ? undefined : rupeesToPaise(amountRupees);
 
   if (!words.length) return make(remember ? 'CONFIRM' : 'UNKNOWN');
+  // "-50", "minus 50": never read as a positive amount of money.
+  if (saysMinus(raw, normalized) && amountPaise !== undefined) return make('UNKNOWN', { negativeAmount: true });
   if (isWholeReply(words, lex.keywords.confirm, lex)) return make('CONFIRM');
   if (isWholeReply(words, lex.keywords.cancel, lex)) return make('CANCEL');
+  // "dobara bolo", "repeat that", "మళ్ళీ చెప్పు": say the last reply again. Checked before "ek aur"
+  // style references, so a repeat request never adds to the bill.
+  if (isWhole(normalized, REPEAT)) return make('REPEAT');
+  if (isWhole(normalized, GREETING)) return make('GREETING');
+  if (isWhole(normalized, THANKS)) return make('THANKS');
+  if (isWhole(normalized, PAUSE)) return make('PAUSE');
+  if (isWhole(normalized, CONTINUE)) return make('CONTINUE');
+  if (isWhole(normalized, EXPLAIN)) return make('EXPLAIN');
   // "pichla bill cancel karo", "cancel the last bill": reverse the last saved bill (asks first).
   if (has('cancelBill')) return make('CANCEL_LAST_BILL');
+  // "pichla bill dikhao", "show last bill": read it out (changes nothing).
+  if (saysAny(normalized, LAST_BILL) && amountPaise === undefined && !has('remove')) return make('SHOW_LAST_BILL');
   if (has('undo')) return make('UNDO');
   if (has('help')) return make('HELP');
 
@@ -659,17 +699,22 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   // "aaj ka hisaab" is the day's summary; "Ramesh ka hisaab" a customer's balance.
   if (has('summary')) return make('DAILY_SUMMARY');
   if (has('balance')) return make('CHECK_BALANCE', { customer: customer() });
+  // "Ramesh ko 80 wapas diye", "refund 80 to Ramesh": money handed back (asks first).
+  if (isRefund(normalized)) {
+    const c = customer();
+    if (c) return make('RECORD_REFUND', { customer: c, amountPaise, paidMethod: findPhrase(normalized, UPI_WORDS) ? 'upi' : 'cash' });
+  }
   if (findPhrase(normalized, UPI_WORDS) && !has('credit')) {
     // "Ramesh ne UPI se 200 diye" is a payment; "UPI", "PhonePe se" alone pay the open bill.
     if (has('payment')) {
       const c = customer();
-      if (c?.customerId) return make('RECORD_PAYMENT', { customer: c, amountPaise });
+      if (c?.customerId) return make('RECORD_PAYMENT', { customer: c, amountPaise, paidMethod: 'upi' });
     }
     return make('SAVE_UPI_BILL');
   }
   if (has('payment')) {
     const c = customer();
-    if (c) return make('RECORD_PAYMENT', { customer: c, amountPaise });
+    if (c) return make('RECORD_PAYMENT', { customer: c, amountPaise, paidMethod: 'cash' });
   }
   if (has('credit')) {
     // "do surf aur ek vim, sab Ramesh ke khate mein": the items go on the bill first. Only items
@@ -677,10 +722,14 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     const withQty = withoutCustomerWords(parseItems(tokens, lex, match, normalized), ctx.customers).filter((i) => i.match.productId && (i.qtyMilli !== null || lex.numbers.has(i.raw.split(' ')[0])));
     return make('SAVE_CREDIT_BILL', { customer: customer(), ...(refs.pronoun ? { byPronoun: true } : {}), ...(withQty.length ? { items: withQty } : {}) });
   }
+  // An instruction to save ("cash mila", "save karo", "bill kar do") saves the bill as cash.
   if (has('cash')) return make('SAVE_CASH_BILL');
-  // "bas", "ho gaya", "that's all", "అంతే": the shopkeeper is done, when said on its own (not "bas 2 kilo").
-  if (isWholeReply(words, lex.keywords.finishBill, lex)) return make('SAVE_CASH_BILL');
+  // "bas", "ho gaya", "that's all", "అంతే": the items are done, when said on its own (not "bas 2 kilo").
+  // This never saves by itself: the total is read back and a "haan" (or "UPI", "udhaar") decides.
+  if (isWholeReply(words, lex.keywords.finishBill, lex)) return make('FINISH_BILL');
   if (has('clear')) return make('CLEAR_BILL');
+  // "sab delete kar do", "delete everything": never by voice (one bill at a time, with a question).
+  if (unsupportedKind(normalized) === 'delete_all') return make('UNSUPPORTED', { unsupported: 'delete_all' });
   if (has('removeDiscount')) return make('REMOVE_DISCOUNT');
 
   // "crocin nahi combiflam": the negation word ends the first item even without a comma.
@@ -725,6 +774,10 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     }
     if (target.qtyMilli !== null) return make('UPDATE_QUANTITY', { target });
   }
+  // "Ramesh ko 500 bhej do", "gaana sunao", "sab delete karo": not something BillFlow does.
+  // Said plainly instead of reading the words as a product called "Ramesh" or "Mujhe".
+  const unsupported = !productItems.some((i) => i.match.score >= MATCH_CONFIDENT && i.qtyMilli !== null) ? unsupportedKind(normalized) : null;
+  if (unsupported) return make('UNSUPPORTED', { unsupported });
   if (items.length) return make(items.length > 1 ? 'ADD_MULTIPLE_ITEMS' : 'ADD_ITEM', { items });
   // Only the total word ("total", "total kitna hua", "what is the total"), no number: the bill's total.
   if (has('totalWord') && amountPaise === undefined) return make('BILL_TOTAL');

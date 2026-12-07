@@ -3,15 +3,18 @@
 **Voice-first billing and udhaar (credit) ledger for Indian shopkeepers.**
 Say *“Daal 2 kilo 180, chawal 5 kilo 300”* and the bill builds itself, reads the total back, and puts it on a customer’s khata when you say *“Ramesh ke khate mein daal do.”*
 
-> **No API keys. No accounts. No `.env`. No backend.** One command starts it.
+> **No API keys and no `.env` needed.** Billing, udhaar and reports run in the browser and work offline. Local AI, natural voices, offline speech and cloud backup are optional add-ons, all free and open-source.
 
 ```bash
-git clone <repository-url>
-cd BIllFlow
-docker compose up --build
+npm install
+npm run dev
 ```
 
-Then open **http://localhost:3000** and tap **Try Demo**.
+Then open **http://localhost:5173** in Chrome and tap **Try Demo**. The full finale setup (local AI, voices, offline speech) is in [SETUP.md](SETUP.md). Before a live demo, use **Settings → Stage readiness**.
+
+The Round 2 container still works: `docker compose up --build`, then http://localhost:3000.
+
+**Finale docs:** [fix notes](docs/FIX_NOTES.md) · [benchmark results](docs/BENCHMARK_RESULTS.md) · [limitations](docs/LIMITATIONS.md) · [cost and scale](docs/COST_AND_SCALE.md) · [jury Q&A](docs/JURY_QA.md) · [real-world test protocol](docs/REAL_WORLD_TEST_PROTOCOL.md) · [licences](docs/LICENSES.md) · [demo script](docs/FINALE_DEMO.md)
 
 <p>
   <img src="docs/screenshots/home.png" width="200" alt="Home screen with the large microphone" />
@@ -32,11 +35,13 @@ A kirana owner adds up items on a calculator or in their head, writes udhaar in 
 
 | | |
 |---|---|
-| **Voice billing** | Several items in one sentence. Trailing prices are line totals (`daal 2 kilo 180` → ₹90/kg); explicit rates work too (`90 per kilo`, `90 rupaye kilo`, `₹90/kg`, `kilo ka 90`). |
+| **Voice billing** | Several items in one sentence. Trailing prices are line totals (`daal 2 kilo 180` → ₹90/kg); explicit rates work too (`90 per kilo`, `90 rupaye kilo`, `₹90/kg`, `kilo ka 90`). An amount before a product means that much worth at the shop's rate (`50 rupaye ki cheeni` → 1.111 kg). Fractions: `sava`, `paune`, `dedh`, `dhai`, `aadha`, `two and a half`. Unusually large lines are read back and asked about. |
+| **Finish, then pay** | `bas`, `ho gaya`, `done` read the total back and ask Cash / UPI / Not yet. Nothing is saved until one is chosen. `cash`, `UPI`, `bill kar do` save directly (undo exists). |
 | **Voice corrections** | `Cheeni hata do` (remove), `Chawal 6 kilo kar do` (quantity, keeps the rate), `Daal ka rate 100 kar do`, `Das rupaye kam karo` / `10 percent discount`, `discount hatao`, `naya bill`, `undo`. The new total is read back after every change. |
 | **Digital udhaar** | `Ramesh ke khate mein daal do` shows previous balance, this bill and the new balance, and saves only after you confirm. Balances are always derived from ledger entries. |
-| **Repayments** | `Ramesh ne 200 diye` → confirm → balance updated. Overpayments and same-amount repeats within two minutes are flagged; repayments count as cash received, never as sales. |
-| **Product memory** | 12 seeded products with remembered rates. `Daal 2 kilo` uses the last confirmed rate; unknown rates trigger “Daal ka rate kya hai?”. Rates are learned only from saved bills, never from doubtful recognition. |
+| **Repayments and refunds** | `Ramesh ne 200 diye` or `200 UPI se diye` → confirm → balance updated. Cash and UPI are counted separately in reports. Overpayments and same-amount repeats within two minutes are flagged; repayments are never counted as sales. A customer in advance (after a reversal) can be refunded, by voice or on their page, as an auditable entry. |
+| **Product memory** | 14 demo products with remembered rates. `Daal 2 kilo` uses the last confirmed rate; unknown rates trigger “Daal ka rate kya hai?”. A rate is learned only when said as a rate (`100 rupaye kilo`), only after the bill is saved, and the reply says so. A line total never changes the catalogue. |
+| **Conversation** | `dobara bolo` / `repeat` says the last reply again; `namaste`, `shukriya`, `ek minute`, `chalo`, `kya kiya?`, `last bill dikhao` all get a natural answer. Requests it can't do (`Ramesh ko 500 bhej do`, `gaana sunao`) are declined plainly, with nothing changed. |
 | **Daily summary** | `Aaj kitna bika?` — sales, bill count, cash vs credit sales, repayments, total cash received, total outstanding, and a 7-day chart, all computed from stored records in Asia/Kolkata time. |
 | **Reminders** | `Ramesh ko yaad dilao` drafts a polite message in the shop’s language. Edit it, then open WhatsApp or SMS (pre-filled deep links) or copy. Nothing is ever sent automatically. |
 | **Manual mode** | Everything works without voice: product search, quantity steppers, rate edits, discount, Cash / Add to Udhaar, customer profiles, payments, reversals. Voice and manual edits share one state. |
@@ -77,7 +82,7 @@ Hindi and English are the most thoroughly covered. Telugu, Tamil, Marathi and Be
 
 ## Demo walkthrough (no microphone needed)
 
-1. Open http://localhost:3000 → **Try Demo**.
+1. Open http://localhost:5173 (or :3000 with Docker) → **Try Demo**.
 2. In **Guided demo**, tap the steps in order (or type them via **Type a command**):
    `Daal 2 kilo 180, chawal 5 kilo 300, cheeni 1 kilo 45, tel 1 litre 140` → **₹665**
    `Cheeni hata do` → **₹620** · `Chawal 6 kilo kar do` → **₹680** · `Das rupaye kam karo` → **₹670**
@@ -86,11 +91,13 @@ Hindi and English are the most thoroughly covered. Telugu, Tamil, Marathi and Be
    `Ramesh ne 200 diye` → confirm → **₹720**
    `Ramesh ko yaad dilao` → editable reminder with WhatsApp/SMS/copy
    `Aaj kitna bika?` → sales **₹670**, cash received **₹200**
-3. Refresh the page — everything is still there. **Settings → Reset demo data** restores the sample shop (asks first).
+3. Refresh the page — everything is still there. **Try Demo** on the welcome page opens a fresh sample shop; **Settings → Reset demo data** empties the demo shop (asks first), for showing a catalogue import.
 
 To try real voice, use Chrome or Edge on http://localhost:3000, allow the microphone, and tap the big button.
 
 ## Architecture
+
+Optional local services, all on the same computer and bound to `127.0.0.1` only: **Ollama** (qwen3:4b for unclear sentences, bge-m3 for product search) on :11434; **natural voices** (Kokoro, OmniVoice) on :8765; **IndicConformer** speech recognition (te, ta, mr, bn) on :8766; **whisper.cpp** offline speech on :8080 (`scripts/start-whisper.sh`). Without them the app falls back to browser speech, the device voice and the parser alone.
 
 ```
  Microphone ─▶ voice/recognition.ts ─┐                      ┌─▶ voice/synthesis.ts (spoken reply)
@@ -173,23 +180,21 @@ Runtime: React, React DOM, lucide-react, and Fontsource font packages (bundled a
 
 ## Privacy
 
-- All records live in the browser’s localStorage on the device. No server, no account, no analytics.
+- All records live in the browser’s storage on the device first. Cloud backup is optional (an account you create), and Postgres row-level security limits every row to its own shop. No analytics.
 - BillFlow never records or stores audio. The microphone opens only after a tap, for one utterance.
 - In Chrome, speech recognition is processed by the browser vendor’s speech service; that is outside BillFlow’s control and is disclosed in Settings.
 - Reminders open WhatsApp/SMS with a pre-filled message; the shopkeeper decides whether to send. Opening the app does not mean a message was delivered.
 - Seeded customers and phone numbers are fictional demo data.
 
-## Prototype limitations
+## Limitations
 
-- Recognition accuracy depends on the browser, network, accent and shop noise; it has **not** been measured in real shops.
-- The parser understands the documented patterns, not arbitrary sentences. Quantity-first multi-item phrases without separators (`2 kilo daal 3 kilo chawal`) may need commas or “aur”.
-- Data is per-device; clearing browser data erases it (use **Export JSON**). No sync, backup or multi-user support.
-- No GST invoices, inventory, or printing.
-- UI chrome is in English; spoken replies, greetings and reminders are localised.
+The full, current list is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md). In short:
 
-## Roadmap (not implemented)
-
-On-device/offline speech recognition · encrypted cloud backup and multi-device sync · inventory and low-stock alerts · GST-ready invoices and thermal printing · UPI payment reconciliation · more languages (Kannada, Gujarati, Punjabi, Malayalam, Odia) · accuracy studies with real shopkeepers.
+- **Not yet tested with real shopkeepers.** All accuracy figures come from sentences we wrote and synthetic voices ([protocol](docs/REAL_WORLD_TEST_PROTOCOL.md)).
+- Chrome speech needs internet; offline voice needs the local Whisper engine running.
+- Tamil, Marathi and Bengali are less accurate than Hindi, English and Telugu.
+- The interface text is English; spoken replies, reminders and key messages are localised.
+- No GST invoices, printing or three-way split.
 
 ## Project structure
 

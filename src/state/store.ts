@@ -13,6 +13,7 @@ import { recordCommand } from './metrics';
 import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
 import { navigate } from './router';
 import { turns } from '../ai/turns';
+import { turnMessages } from '../voice/languages/turns';
 
 export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'clarify' | 'speaking' | 'success' | 'error';
 
@@ -83,20 +84,24 @@ export function getState(): UiState {
   return state;
 }
 
-let saveFailedShown = false;
-
-function set(patch: Partial<UiState>) {
+/**
+ * Change the UI state. New books are written to this device first; if that write fails the
+ * change is rolled back (the screen keeps showing what is actually stored) and the shopkeeper is
+ * told. Returns false when a data change could not be saved.
+ */
+function set(patch: Partial<UiState>): boolean {
   const prevData = state.data;
   state = { ...state, ...patch };
+  let ok = true;
   if (patch.data && patch.data !== prevData) {
-    const ok = saveData(state.data, undefined, keyFor(state.scope));
-    if (!ok && !saveFailedShown) {
-      // Never fail silently: the shopkeeper must know this device is not keeping their books.
-      saveFailedShown = true;
-      state = { ...state, toast: { id: ++seq, message: 'This phone could not save your data (storage full or blocked). Free up space or back up now.', tone: 'error' } };
-    } else if (ok) saveFailedShown = false;
+    ok = saveData(state.data, undefined, keyFor(state.scope));
+    if (!ok) {
+      // Never fail silently and never show a bill as saved when it is not.
+      state = { ...state, data: prevData, toast: { id: ++seq, message: 'Not saved: this phone could not store the change (storage full or blocked). Nothing changed. Free up space or back up, then try again.', tone: 'error' } };
+    }
   }
   listeners.forEach((l) => l());
+  return ok;
 }
 
 /**
@@ -147,7 +152,15 @@ function apply(out: ExecOutput, heard: string, source: CommandSource): CommandRe
     patch.reminder = out.result.reminder;
     patch.assistantOpen = false;
   }
-  set(patch);
+  const prevCtx = state.ctx;
+  const prevReceipt = state.lastReceipt;
+  if (!set(patch)) {
+    // Rolled back: the reply says so (and is spoken), and the open question stays as it was, so "haan" can be said again.
+    const result: CommandResult = { ...out.result, tone: 'error', message: turnMessages(state.data.settings.lang).saveFailed, mutated: false };
+    delete result.receiptBillId;
+    set({ ctx: prevCtx, exchanges: [...state.exchanges.slice(0, -1), { ...exchange, result }], lastReceipt: prevReceipt, assistantOpen: true });
+    return result;
+  }
   const nav = out.result.navigate;
   if (nav && source !== 'manual') navigate(nav);
   return out.result;
@@ -210,6 +223,10 @@ export const cancelPending = () => runCommand('CANCEL');
 export const chooseOption = (index: number) => runCommand('CHOOSE', { index });
 export const choosePriceKind = (priceKind: PriceKind) => runCommand('CHOOSE', { priceKind });
 export const answerRate = (amountPaise: number) => runCommand('CHOOSE', { amountPaise, priceKind: 'rate' });
+/** "₹25 mein kitne?": a whole count, the same path as saying the number. */
+export const answerQty = (count: number) => runCommand('UNKNOWN', { amountPaise: count * 100 });
+/** The finish-bill question, answered with a tap: cash ("haan") or UPI. */
+export const saveAsUpi = () => runCommand('SAVE_UPI_BILL');
 
 export function requestCredit(customerId: string) {
   const c = state.data.customers.find((x) => x.id === customerId);
@@ -217,10 +234,17 @@ export function requestCredit(customerId: string) {
   runCommand('SAVE_CREDIT_BILL', { customer: { name: c.name, customerId: c.id, score: 1 } });
 }
 
-export function requestPayment(customerId: string, amountPaise: number) {
+export function requestPayment(customerId: string, amountPaise: number, method: PaidMethod = 'cash') {
   const c = state.data.customers.find((x) => x.id === customerId);
   if (!c) return;
-  runCommand('RECORD_PAYMENT', { customer: { name: c.name, customerId: c.id, score: 1 }, amountPaise });
+  runCommand('RECORD_PAYMENT', { customer: { name: c.name, customerId: c.id, score: 1 }, amountPaise, paidMethod: method });
+}
+
+/** Give back part or all of a customer's advance (asks first, like a payment). */
+export function requestRefund(customerId: string, amountPaise: number, method: PaidMethod = 'cash') {
+  const c = state.data.customers.find((x) => x.id === customerId);
+  if (!c) return;
+  runCommand('RECORD_REFUND', { customer: { name: c.name, customerId: c.id, score: 1 }, amountPaise, paidMethod: method });
 }
 
 /** Split payment from the bill screen: part paid now (cash or UPI), the rest on a customer's udhaar or by the other mode. */
@@ -238,7 +262,7 @@ export function requestSplit(paidPaise: number, paidMethod: PaidMethod, restMeth
 export function moveBill(billId: string, customerId: string): boolean {
   try {
     const r = moveBillToCustomer(state.data, billId, customerId, Date.now());
-    set({ data: r.data });
+    if (!set({ data: r.data })) return false;
     const name = state.data.customers.find((c) => c.id === customerId)?.name ?? '';
     toast(`Moved to ${name} as bill #${r.bill.number}. The old bill is kept as reversed.`, 'success');
     return true;
@@ -329,7 +353,7 @@ export function addCustomer(name: string, phoneInput: string, note?: string): st
   }
   try {
     const r = createCustomer(state.data, name, phone, Date.now(), note);
-    set({ data: r.data });
+    if (!set({ data: r.data })) return null;
     toast(`${r.customer.name} added.`, 'success');
     return r.customer.id;
   } catch (e) {
@@ -352,7 +376,7 @@ export function openReminder(customerId: string) {
   const c = state.data.customers.find((x) => x.id === customerId);
   if (!c) return;
   const bal = balanceOf(state.data.ledger, customerId);
-  set({ reminder: { customerId, message: buildReminder(state.data.settings.lang, c.name, bal, state.data.settings.shopName) } });
+  set({ reminder: { customerId, message: buildReminder(state.data.settings.lang, c.name, bal, state.data.settings.shopName, state.data.settings.upiId) } });
 }
 
 export const closeReminder = () => set({ reminder: null });
@@ -384,7 +408,7 @@ export function setImportedData(data: AppData) {
 export function saveNewProduct(input: ProductInput): string | null {
   try {
     const r = createProduct(state.data, input, Date.now());
-    set({ data: r.data });
+    if (!set({ data: r.data })) return 'Not saved: storage is full or blocked.';
     toast(`${r.product.name} added.`, 'success');
     return null;
   } catch (e) {
@@ -394,7 +418,7 @@ export function saveNewProduct(input: ProductInput): string | null {
 
 export function saveProduct(id: string, input: ProductInput): string | null {
   try {
-    set({ data: updateProduct(state.data, id, input, Date.now()) });
+    if (!set({ data: updateProduct(state.data, id, input, Date.now()) })) return 'Not saved: storage is full or blocked.';
     toast('Product saved.', 'success');
     return null;
   } catch (e) {
@@ -405,7 +429,7 @@ export function saveProduct(id: string, input: ProductInput): string | null {
 export function removeProduct(id: string): string | null {
   try {
     const name = state.data.products.find((p) => p.id === id)?.name ?? 'Product';
-    set({ data: archiveProduct(state.data, id, Date.now()) });
+    if (!set({ data: archiveProduct(state.data, id, Date.now()) })) return 'Not saved: storage is full or blocked.';
     toast(`${name} removed from your products.`, 'success');
     return null;
   } catch (e) {
@@ -434,7 +458,7 @@ export function teach(req: LearnRequest): string | null {
   try {
     const r = learn(state.data, req, Date.now(), 'manual');
     if (r.known) return 'The assistant already knows that.';
-    set({ data: r.data });
+    if (!set({ data: r.data })) return 'Not saved: storage is full or blocked.';
     toast('Saved. The assistant will use it from now on.', 'success');
     return null;
   } catch (e) {
@@ -444,7 +468,7 @@ export function teach(req: LearnRequest): string | null {
 
 export function editLearnedItem(id: string, patch: { phrase?: string; unit?: Unit }): string | null {
   try {
-    set({ data: editLearned(state.data, id, patch, Date.now()) });
+    if (!set({ data: editLearned(state.data, id, patch, Date.now()) })) return 'Not saved: storage is full or blocked.';
     toast('Saved.', 'success');
     return null;
   } catch (e) {
@@ -454,7 +478,7 @@ export function editLearnedItem(id: string, patch: { phrase?: string; unit?: Uni
 
 export function forgetLearnedItem(id: string): string | null {
   try {
-    set({ data: forgetLearned(state.data, id, Date.now()) });
+    if (!set({ data: forgetLearned(state.data, id, Date.now()) })) return 'Not saved: storage is full or blocked.';
     toast('Forgotten. It will not be matched again.', 'success');
     return null;
   } catch (e) {

@@ -2,9 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import { App } from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { initCloud } from './cloud/sync';
 
 initCloud();
+
+// Errors outside React (a failed voice request, a timer) are logged, never shown as a blank screen.
+window.addEventListener('unhandledrejection', (e) => console.error('[BillFlow] unhandled', e.reason));
+window.addEventListener('error', (e) => console.error('[BillFlow] error', e.error ?? e.message));
 
 // Installable, offline-capable app (production builds only; dev keeps hot reload simple).
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -16,6 +21,8 @@ if (!window.location.hash || window.location.hash === '#') window.history.replac
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary scope="app">
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

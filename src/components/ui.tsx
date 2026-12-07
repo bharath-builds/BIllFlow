@@ -171,7 +171,8 @@ export function Toggle({ checked, onChange, label, description, id }: { checked:
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${checked ? 'bg-emerald' : 'bg-line-strong'}`}
+        // The track stays 32 px tall; the invisible ::after area makes the tap target 48 px.
+        className={`relative h-8 w-14 shrink-0 rounded-full transition-colors after:absolute after:-inset-2 after:content-[''] ${checked ? 'bg-emerald' : 'bg-line-strong shadow-[inset_0_0_0_1.5px_var(--color-ink-3)]'}`}
       >
         <span className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-paper shadow transition-transform ${checked ? 'translate-x-6' : ''}`} />
       </button>

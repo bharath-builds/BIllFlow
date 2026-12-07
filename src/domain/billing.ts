@@ -73,6 +73,7 @@ export interface NewItem {
   /** When given (a spoken line total), it wins over qty × rate. */
   totalPaise?: number;
   uncertain?: boolean;
+  rateFrom?: BillItem['rateFrom'];
 }
 
 export function makeItem(input: NewItem): BillItem {
@@ -89,6 +90,7 @@ export function makeItem(input: NewItem): BillItem {
     ratePaise: input.ratePaise,
     totalPaise,
     ...(input.uncertain ? { uncertain: true } : {}),
+    ...(input.rateFrom ? { rateFrom: input.rateFrom } : {}),
   };
 }
 
@@ -142,7 +144,13 @@ export function updateRate(draft: DraftBill, itemId: string, ratePaise: number):
   findItem(draft, itemId);
   return settle({
     ...draft,
-    items: draft.items.map((i) => (i.id === itemId ? { ...i, ratePaise, totalPaise: lineTotal(i.qtyMilli, ratePaise) } : i)),
+    // A rate said on purpose: no longer worked out from an amount.
+    items: draft.items.map((i) => {
+      if (i.id !== itemId) return i;
+      const next = { ...i, ratePaise, totalPaise: lineTotal(i.qtyMilli, ratePaise) };
+      delete next.rateFrom;
+      return next;
+    }),
   });
 }
 

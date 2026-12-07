@@ -34,7 +34,7 @@ const response = (page: Page) => page.getByTestId('assistant-response');
 test.describe('BillFlow', () => {
   test('opens on onboarding and enters the demo', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Speak. Bill.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Speak\.\s*Bill\.\s*Done\./ })).toBeVisible();
     await expect(page.getByTestId('try-demo')).toBeVisible();
     await tryDemo(page);
     await expect(page.getByTestId('mic-hero')).toBeVisible();
@@ -319,7 +319,7 @@ test.describe('BillFlow', () => {
     const page = await context.newPage();
     await enterDemo(page);
     await page.getByTestId('mic-hero').click();
-    await expect(page.getByRole('alert')).toContainText('does not support speech recognition');
+    await expect(page.getByRole('alert')).toContainText('awaaz pehchanna nahi hai');
     await page.getByTestId('command-input').fill('Ramesh ka kitna baaki hai?');
     await page.getByTestId('command-input').press('Enter');
     await expect(page.getByTestId('assistant-response')).toHaveText('Ramesh ka 250 rupaye baaki hai.');
@@ -368,5 +368,17 @@ test.describe('BillFlow', () => {
     await page.getByTestId('confirm-reset').click();
     await page.goto('/#/');
     await expect(page.getByTestId('today-sales')).toHaveText('₹0');
+  });
+
+  test('stage check reports every piece and never blocks typing', async ({ page }) => {
+    await enterDemo(page);
+    await page.goto('/#/settings');
+    await page.getByTestId('stage-run').click();
+    const results = page.getByTestId('stage-results');
+    await expect(results.locator('li')).toHaveCount(7, { timeout: 15_000 });
+    // Saving is the one essential piece; the services may or may not be running on the test machine.
+    await expect(page.getByTestId('stage-storage')).toHaveAttribute('data-ok', 'true');
+    await say(page, 'daal 2 kilo 180');
+    await expect(response(page)).toContainText('180');
   });
 });

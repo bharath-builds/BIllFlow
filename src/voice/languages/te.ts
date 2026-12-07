@@ -23,7 +23,7 @@ export const te: LanguagePack = {
     'లీటర్': 'l', 'లీటరు': 'l', 'లీటర్లు': 'l', 'ప్యాకెట్': 'packet', 'ప్యాకెట్లు': 'packet', 'ముక్క': 'piece', 'ముక్కలు': 'piece',
     'డజన్': 'dozen',
   },
-  currency: ['రూపాయలు', 'రూపాయి', 'రూపాయల', 'rupayalu', 'rupaayalu'],
+  currency: ['రూపాయలు', 'రూపాయి', 'రూపాయల', 'rupayalu', 'rupaayalu', 'రూపాయలకు', 'రూపాయికి', 'rupayalaku'],
   perWords: ['ప్రతి', 'కు', 'ki'],
   keywords: {
     confirm: ['avunu', 'aunu', 'sare', 'అవును', 'సరే', 'ఓకే',

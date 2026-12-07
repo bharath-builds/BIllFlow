@@ -57,7 +57,8 @@ describe('intent detection', () => {
     ['haan', 'CONFIRM'],
     ['theek hai', 'CONFIRM'],
     ['nahi', 'CANCEL'],
-    ['mausam kaisa hai', 'UNKNOWN'],
+    ['mausam kaisa hai', 'UNSUPPORTED'],
+    ['xyzzy plugh', 'UNKNOWN'],
   ])('%s → %s', (text, intent) => expect(parse(text).intent).toBe(intent));
 
   it('extracts discount amounts and percentages', () => {

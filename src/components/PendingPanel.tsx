@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { AlertTriangle, Check, UserPlus } from 'lucide-react';
 import { productName } from '../domain/catalog';
-import { balanceOf } from '../domain/ledger';
-import { answerRate, cancelPending, choosePriceKind, chooseOption, confirmPending, useStore } from '../state/store';
+import { advanceOf, balanceOf } from '../domain/ledger';
+import { answerQty, answerRate, cancelPending, choosePriceKind, chooseOption, confirmPending, saveAsUpi, useStore } from '../state/store';
 import { respond } from '../state/voiceController';
 import type { CommandResult } from '../types';
 import { formatINR, parseRupeeInput, spokenAmount } from '../utils/money';
@@ -22,6 +22,7 @@ export function PendingPanel() {
   const pending = useStore((s) => s.ctx.pending);
   const data = useStore((s) => s.data);
   const [rate, setRate] = useState('');
+  const [count, setCount] = useState('');
   if (!pending) return null;
   const lang = data.settings.lang;
   const nameOfCustomer = (id: string) => data.customers.find((c) => c.id === id)?.name ?? '';
@@ -131,7 +132,7 @@ export function PendingPanel() {
           )}
           <div className="mt-2 divide-y divide-line">
             <Row label="Previous balance" value={formatINR(prev)} />
-            <Row label="Payment received" value={formatINR(pending.amountPaise)} testId="payment-amount" />
+            <Row label={`Payment received (${pending.method === 'upi' ? 'UPI' : 'cash'})`} value={formatINR(pending.amountPaise)} testId="payment-amount" />
             <Row label="Remaining balance" value={formatINR(prev - pending.amountPaise)} strong testId="payment-next" />
           </div>
           {confirmBar('Record payment', over || pending.duplicate ? 'amber' : 'primary')}
@@ -155,7 +156,7 @@ export function PendingPanel() {
       return frame(
         'Please check',
         <>
-          <p className="text-ink-2">These were hard to hear. Are they right?</p>
+          <p className="text-ink-2">{pending.large ? 'This line is much larger than usual. Is it right?' : 'These were hard to hear. Are they right?'}</p>
           <ul className="mt-2 divide-y divide-line">
             {items.map((i) => (
               <li key={i.id} className="flex justify-between py-2">
@@ -174,6 +175,65 @@ export function PendingPanel() {
           </div>
         </>,
         true,
+      );
+    }
+    case 'confirm_save':
+      return frame(
+        'How was it paid?',
+        <>
+          <p className="num font-serif text-3xl text-ink" data-testid="finish-total">{formatINR(pending.totalPaise)}</p>
+          <p className="mt-1 text-sm text-ink-3">Nothing is saved until you choose. For udhaar, say the customer’s name.</p>
+          <div className={STICKY_BAR.replace('grid-cols-2', 'grid-cols-3')}>
+            <button type="button" className="btn btn-outline" onClick={() => act(cancelPending)}>
+              Not yet
+            </button>
+            <button type="button" className="btn btn-outline" onClick={() => act(saveAsUpi)} data-testid="finish-upi">
+              UPI
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => act(confirmPending)} data-testid="confirm-pending">
+              <Check size={18} aria-hidden /> Cash
+            </button>
+          </div>
+        </>,
+      );
+    case 'confirm_refund': {
+      const adv = advanceOf(data.ledger, pending.customerId);
+      return frame(
+        'Give back advance',
+        <>
+          <p className="font-serif text-2xl text-ink">{nameOfCustomer(pending.customerId)}</p>
+          <div className="mt-2 divide-y divide-line">
+            <Row label="Advance held" value={formatINR(adv)} />
+            <Row label={`Given back (${pending.method === 'upi' ? 'UPI' : 'cash'})`} value={formatINR(pending.amountPaise)} testId="refund-amount-confirm" />
+            <Row label="Advance left" value={formatINR(adv - pending.amountPaise)} strong />
+          </div>
+          {confirmBar('Record refund', 'amber')}
+        </>,
+        true,
+      );
+    }
+    case 'need_qty': {
+      const submit = (e: FormEvent) => {
+        e.preventDefault();
+        const n = Number(count);
+        if (!Number.isInteger(n) || n <= 0) return;
+        setCount('');
+        act(() => answerQty(n));
+      };
+      const unit = getPack(lang).unitNames[pending.item.unit];
+      return frame(
+        'How many?',
+        <form onSubmit={submit}>
+          <label htmlFor="pending-qty" className="text-ink-2">
+            How many {unit} of <strong className="font-medium text-ink">{pending.item.productId ? nameOfProduct(pending.item.productId) : pending.item.name}</strong> for {formatINR(pending.amountPaise)}?
+          </label>
+          <div className="mt-2 flex gap-2">
+            <input id="pending-qty" inputMode="numeric" className="field num" placeholder="e.g. 2" value={count} onChange={(e) => setCount(e.target.value)} />
+            <button className="btn btn-primary" type="submit">
+              Add
+            </button>
+          </div>
+        </form>,
       );
     }
     case 'confirm_customer':

@@ -56,7 +56,7 @@ export function CloudBackup() {
               <button className="btn btn-primary" type="submit" disabled={busy}>
                 Sign in
               </button>
-              <a className="text-sm font-medium text-emerald underline-offset-4 hover:underline" href="#/welcome">
+              <a className="inline-flex min-h-11 items-center text-sm font-medium text-emerald underline-offset-4 hover:underline" href="#/welcome">
                 New here? Create an account
               </a>
             </div>

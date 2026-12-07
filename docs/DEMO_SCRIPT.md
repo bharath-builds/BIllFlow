@@ -1,6 +1,8 @@
 # BillFlow — Demo Video Script (≈ 2:50)
 
-Record on Chrome at `http://localhost:3000` (from `docker compose up --build`), phone-width window or a real Android phone, speaker on. Before recording: **Settings → Reset demo data**, language **Hindi**, Spoken replies **on**.
+> **Round 2 video script, kept for the record.** For the Round 3 finale use [`docs/FINALE_DEMO.md`](FINALE_DEMO.md), with the pre-stage check in **Settings → Stage readiness**. The lines below still work today; since then: the app also runs with `npm run dev` on http://localhost:5173, "bas" / "ho gaya" now read the total back and ask Cash / UPI before saving, and a local AI and natural voices are optional additions (the claim "no API keys" still holds).
+
+Record on Chrome at `http://localhost:3000` (from `docker compose up --build`), phone-width window or a real Android phone, speaker on. Before recording: open the welcome page and tap **Try Demo** (a fresh sample shop; Settings → Reset demo data now empties the shop instead), language **Hindi**, Spoken replies **on**.
 
 **Honesty rules for the recording:** use the real microphone where it works. If a phrase is misheard, show the correction flow or re-say it — do not cut in a fake result. If you switch to typed or demo-chip input, say so on camera (“this is the text fallback”).
 
