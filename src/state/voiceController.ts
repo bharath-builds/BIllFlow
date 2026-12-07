@@ -1,3 +1,4 @@
+import { haptic } from '../utils/haptic';
 import { getPack } from '../voice/languages';
 import { listen, recognitionSupported, type ListenSession, type RecognitionErrorCode } from '../voice/recognition';
 import { speak, stopSpeaking } from '../voice/synthesis';
@@ -85,6 +86,9 @@ export async function respond(result: CommandResult | null | undefined) {
     return;
   }
   const settled = result.tone === 'question' || getState().ctx.pending ? 'clarify' : result.tone === 'error' ? 'error' : 'success';
+  // Feel it before hearing it: a tick when something was done, a double buzz when it was not.
+  if (settled === 'success') haptic(12);
+  else if (settled === 'error') haptic([25, 60, 25]);
   const turn = turns.active?.id;
   if (getState().data.settings.speak) {
     setVoice({ status: 'speaking' });
@@ -105,6 +109,7 @@ export async function respond(result: CommandResult | null | undefined) {
 export function startListening(continuing = false) {
   stopTapped = false;
   if (!continuing) {
+    haptic(8);
     conversing = getDevice().settings.voice.conversation;
     lastHeard = Date.now();
   }

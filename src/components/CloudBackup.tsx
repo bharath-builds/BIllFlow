@@ -15,7 +15,7 @@ export function CloudBackup() {
   if (cloud.status === 'unconfigured') {
     return (
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="cloud-title" data-testid="cloud-backup">
-        <h2 id="cloud-title" className="flex items-center gap-2 text-[1.5rem] text-ink">
+        <h2 id="cloud-title" className="flex items-center gap-2 h-section">
           <CloudOff size={20} aria-hidden /> Account and backup
         </h2>
         <p className="mt-2 text-sm text-ink-3">Accounts are not set up in this build. Your books are saved on this phone only — export them regularly.</p>
@@ -28,7 +28,7 @@ export function CloudBackup() {
 
   return (
     <section className="card mt-5 p-5 md:p-6" aria-labelledby="cloud-title" data-testid="cloud-backup">
-      <h2 id="cloud-title" className="flex items-center gap-2 text-[1.5rem] text-ink">
+      <h2 id="cloud-title" className="flex items-center gap-2 h-section">
         <Cloud size={20} aria-hidden /> Account and backup
       </h2>
 

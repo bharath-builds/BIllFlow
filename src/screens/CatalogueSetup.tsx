@@ -5,7 +5,7 @@ import { navigate } from '../state/router';
 import { fillDemoShop, useStore } from '../state/store';
 import { formatINR, UNIT_LABEL } from '../utils/money';
 import { ImportProducts } from './ImportProducts';
-import { DemoNote } from './Onboarding';
+import { DemoNote, StepProgress } from './Onboarding';
 
 /**
  * The last setup step for a new shop: bring in the product list. Importing is
@@ -58,8 +58,8 @@ export function CatalogueSetup() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pt-10 pb-10" data-testid="catalogue-setup">
-      <p className="text-sm text-ink-3">Last step</p>
-      <h1 className="mt-1 font-serif text-[2.4rem] leading-tight text-ink">Add what {shopName || 'you'} sell{shopName ? 's' : ''}</h1>
+      <StepProgress index={3} title="Add products" />
+      <h1 className="mt-6 font-serif text-[2.1rem] leading-[1.1] text-ink">Add what {shopName || 'you'} sell{shopName ? 's' : ''}</h1>
       <p className="mt-2 text-ink-2">With your products and prices saved, “chawal 2 kilo” bills at your price straight away.</p>
       <ul className="mt-8 space-y-3">
         {options.map((o) => (
@@ -98,14 +98,9 @@ function DemoCatalogue({ shopName }: { shopName: string }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pt-10 pb-10" data-testid="catalogue-setup">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pt-10 pb-4" data-testid="catalogue-setup">
       <DemoNote />
-      <p className="text-sm text-ink-3">Step 3 of 3</p>
-      <div className="mt-3 flex gap-1.5" aria-hidden>
-        {[1, 2, 3].map((i) => (
-          <span key={i} className="h-1 flex-1 rounded-full bg-emerald" />
-        ))}
-      </div>
+      <StepProgress index={3} title="Add products" />
       <h1 className="mt-6 font-serif text-[2.1rem] leading-[1.1] text-ink">Add what {shopName || 'you'} sell{shopName ? 's' : ''}</h1>
       <p className="mt-2 text-ink-2">A sample price list and three regular customers. In a real shop you import your Excel list or add products one by one.</p>
 
@@ -114,7 +109,7 @@ function DemoCatalogue({ shopName }: { shopName: string }) {
           <span className="font-medium text-ink">Products</span>
           <span className="text-ink-3">{seed.products.length} items</span>
         </p>
-        <ul className="num max-h-[19rem] divide-y divide-line overflow-y-auto" data-testid="demo-products">
+        <ul className="num divide-y divide-line" data-testid="demo-products">
           {seed.products.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[0.95rem]">
               <span className="min-w-0 truncate text-ink">
@@ -146,10 +141,12 @@ function DemoCatalogue({ shopName }: { shopName: string }) {
         </ul>
       </section>
 
-      <button type="button" className="btn btn-primary mt-8 min-h-14 w-full text-[1.05rem]" onClick={finish} data-testid="demo-setup-finish">
-        Add these and open the shop <ArrowRight size={18} aria-hidden />
-      </button>
-      <p className="mt-3 text-center text-sm text-ink-3">The demo starts with no bills. Settings → Reset demo empties it again.</p>
+      <p className="mt-6 text-center text-sm text-ink-3">The demo starts with no bills. Settings → Reset demo empties it again.</p>
+      <div className="sticky-cta mt-2">
+        <button type="button" className="btn btn-primary min-h-14 w-full text-[1.05rem]" onClick={finish} data-testid="demo-setup-finish">
+          Add these and open the shop <ArrowRight size={18} aria-hidden />
+        </button>
+      </div>
     </main>
   );
 }

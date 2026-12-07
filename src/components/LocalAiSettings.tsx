@@ -46,7 +46,7 @@ export function LocalAiSettings() {
 
   return (
     <section className="card mt-5 p-5 md:p-6" aria-labelledby="ai-title" data-testid="local-ai">
-      <h2 id="ai-title" className="flex items-center gap-2 text-[1.5rem] text-ink">
+      <h2 id="ai-title" className="flex items-center gap-2 h-section">
         <Cpu size={22} className="text-emerald" aria-hidden /> Local AI <span className="text-sm font-normal text-ink-3">(optional, this computer only)</span>
       </h2>
       <p className="mt-1 text-sm text-ink-3">

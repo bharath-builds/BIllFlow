@@ -4,7 +4,7 @@ import { useCloud } from '../cloud/sync';
 import { useStore } from '../state/store';
 import { formatTime } from '../utils/time';
 
-function useOnline() {
+export function useOnline() {
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   useEffect(() => {
     const on = () => setOnline(true);

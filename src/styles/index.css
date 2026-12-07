@@ -42,6 +42,11 @@
   --text-title--line-height: 1.1;
 
   --radius-card: 1.25rem;
+  --radius-field: 0.9rem;
+  /* Motion: enter slower than exit; one easing family across the app. */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
   --shadow-soft: 0 1px 2px rgb(29 27 24 / 0.04), 0 8px 24px -12px rgb(29 27 24 / 0.12);
 }
 
@@ -65,6 +70,10 @@
     font-feature-settings: 'ss01' 0;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+  }
+  /* Jump links land below the sticky section bar, not under it. */
+  h2[id] {
+    scroll-margin-top: 4.5rem;
   }
   h1, h2, h3 {
     font-family: var(--font-serif);
@@ -103,6 +112,72 @@
     text-transform: uppercase;
     color: var(--color-ink-3);
   }
+  /* One heading size per level, so every screen reads with the same rhythm. */
+  .h-section {
+    font-family: var(--font-serif);
+    font-size: 1.55rem;
+    line-height: 1.15;
+    color: var(--color-ink);
+  }
+  .link-quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.75rem;
+    font-size: 0.9rem;
+    font-weight: 550;
+    color: var(--color-emerald);
+    border-radius: 0.5rem;
+  }
+  .link-quiet:hover {
+    color: var(--color-emerald-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* The one action a step asks for stays under the thumb on phones. */
+  .sticky-cta {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin-inline: -1.5rem;
+    padding: 1.5rem 1.5rem max(1rem, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--color-ivory) 70%, transparent);
+  }
+  /* A row that is itself the tap target (opens a detail or an editor). */
+  .row-link {
+    transition: background-color var(--dur-fast);
+    border-radius: 0.75rem;
+  }
+  .row-link:hover {
+    background: var(--color-ivory);
+  }
+  .row-link:active {
+    background: var(--color-sand);
+  }
+  /* Looks like text until touched: for optional inline notes. */
+  .field-quiet {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    margin-left: -0.75rem;
+    border-radius: var(--radius-field);
+    border: 1px dashed transparent;
+    background: transparent;
+    color: var(--color-ink-2);
+  }
+  .field-quiet::placeholder {
+    color: var(--color-ink-3);
+  }
+  .field-quiet:hover {
+    border-color: var(--color-line-strong);
+  }
+  .field-quiet:focus {
+    outline: none;
+    border-style: solid;
+    border-color: var(--color-emerald);
+    background: var(--color-paper);
+    box-shadow: 0 0 0 3px var(--color-emerald-tint);
+  }
   .card {
     background: var(--color-paper);
     border: 1px solid var(--color-line);
@@ -121,10 +196,16 @@
     border-radius: 999px;
     font-weight: 550;
     font-size: 0.97rem;
-    transition: background-color 150ms, border-color 150ms, color 150ms, transform 150ms;
+    cursor: pointer;
+    transition: background-color var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
   }
   .btn:active:not(:disabled) {
     transform: scale(0.98);
+  }
+  .btn-sm {
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    font-size: 0.9rem;
   }
   .btn:disabled {
     opacity: 0.45;
@@ -172,8 +253,14 @@
     color: var(--color-ink-2);
     transition: background-color 150ms;
   }
+  .icon-btn {
+    cursor: pointer;
+  }
   .icon-btn:hover:not(:disabled) {
     background: var(--color-sand);
+  }
+  .icon-btn:active:not(:disabled) {
+    background: var(--color-line);
   }
   .icon-btn:disabled {
     opacity: 0.35;
@@ -182,11 +269,12 @@
     width: 100%;
     min-height: 3rem;
     padding: 0.7rem 1rem;
-    border-radius: 0.9rem;
+    border-radius: var(--radius-field);
     border: 1px solid var(--color-line-strong);
     background: var(--color-paper);
     color: var(--color-ink);
     font-size: 1rem;
+    transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
   }
   .field::placeholder {
     color: var(--color-ink-3);
@@ -207,7 +295,9 @@
     background: var(--color-paper);
     font-size: 0.92rem;
     color: var(--color-ink-2);
-    transition: border-color 150ms, background-color 150ms;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color var(--dur-fast), background-color var(--dur-fast);
   }
   .chip:hover {
     border-color: var(--color-ink-3);
@@ -235,6 +325,10 @@
   from { transform: scaleY(0.3); }
   to { transform: scaleY(1); }
 }
+@keyframes bf-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.06); opacity: 0.9; }
+}
 @keyframes bf-flash {
   0% { background-color: var(--color-emerald-tint); }
   100% { background-color: transparent; }
@@ -258,6 +352,9 @@
 .anim-fade {
   animation: bf-fade 200ms ease both;
 }
+.anim-breathe {
+  animation: bf-breathe 1.4s ease-in-out infinite;
+}
 .anim-flash {
   animation: bf-flash 1.6s ease-out both;
 }
@@ -270,6 +367,44 @@
   }
   .anim-pulse::before, .anim-pulse::after {
     display: none;
+  }
+}
+
+/* Horizontal chip rows scroll by swipe; the bar itself is noise on a phone. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Phones on their side are too short for the two-row payable bar: it would hide the bill.
+   There the total, Split, mic and the three pay buttons share one row. */
+@media (max-height: 480px) {
+  .payable-bar > div {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+  .payable-bar > div > :first-child {
+    flex: none;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .payable-bar > div > :last-child {
+    flex: 1;
+  }
+  .payable-bar [data-testid='payable'] {
+    font-size: 1.6rem;
+  }
+  .billing-page {
+    padding-bottom: 9rem;
+  }
+}
+@media (max-height: 480px) and (min-width: 768px) {
+  .billing-page {
+    padding-bottom: 5rem;
   }
 }
 
@@ -311,12 +446,13 @@
   50% { transform: scaleY(1); }
 }
 @keyframes bf-reveal {
-  from { opacity: 0; transform: translateY(22px); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
 }
 .lp-marquee {
   animation: bf-marquee 48s linear infinite;
 }
+.lp-marquee-wrap.is-paused .lp-marquee,
 .lp-marquee-wrap:hover .lp-marquee {
   animation-play-state: paused;
 }
@@ -331,7 +467,7 @@
   opacity: 0;
 }
 .lp-reveal.is-in {
-  animation: bf-reveal 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: bf-reveal 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .lp-grain {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
@@ -347,4 +483,5 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-reveal { opacity: 1; }
   .lp-marquee { animation: none; }
+  .lp-marquee-wrap > button { display: none; } /* nothing moves, so nothing to pause */
 }

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, BookUser, Banknote, CheckCircle2, Minus, Plus, ReceiptText, Smartphone, Split, Trash2, Undo2, X } from 'lucide-react';
 import { MicButton } from '../components/MicButton';
 import { ProductAdder } from '../components/ProductAdder';
+import { SwipeToRemove } from '../components/SwipeToRemove';
 import { SyncBadge } from '../components/SyncBadge';
-import { Amount, EmptyState, PageHeader, Sheet } from '../components/ui';
+import { Amount, EmptyState, PageHeader, Segmented, Sheet } from '../components/ui';
 import { totalsOf } from '../domain/billing';
 import { productName } from '../domain/catalog';
 import { allBalances } from '../domain/ledger';
@@ -31,7 +32,7 @@ import { formatINR, formatQty, parseRupeeInput, UNIT_LABEL } from '../utils/mone
 const STEP: Record<string, number> = { kg: 500, l: 500, g: 50_000, ml: 100_000, packet: 1000, piece: 1000, dozen: 1000 };
 
 /** Commit-on-blur numeric input so typing "1." doesn't fight re-renders. */
-function NumberCell({ value, onCommit, label, prefix, testId }: { value: string; onCommit: (v: string) => boolean | void; label: string; prefix?: string; testId?: string }) {
+function NumberCell({ value, onCommit, label, prefix, suffix, className = '', bare = false, testId }: { value: string; onCommit: (v: string) => boolean | void; label: string; prefix?: string; suffix?: string; className?: string; bare?: boolean; testId?: string }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => {
     setDraft(value);
@@ -41,13 +42,14 @@ function NumberCell({ value, onCommit, label, prefix, testId }: { value: string;
     if (onCommit(draft) === false) setDraft(value);
   };
   return (
-    <span className="relative inline-flex">
-      {prefix && <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3">{prefix}</span>}
+    <span className={`relative inline-flex ${className}`}>
+      {prefix && <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-ink-3">{prefix}</span>}
+      {suffix && <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-sm text-ink-3">{suffix}</span>}
       <input
         aria-label={label}
         data-testid={testId}
         inputMode="decimal"
-        className={`num h-12 w-full rounded-xl border border-line bg-paper text-right text-[1.02rem] focus:border-emerald focus:outline-none ${prefix ? 'pr-3 pl-7' : 'px-3'}`}
+        className={`num h-11 w-full min-w-0 rounded-xl border ${bare ? 'border-transparent bg-transparent text-center' : 'border-line bg-paper text-right'} text-[1.02rem] transition-[border-color,box-shadow] focus:border-emerald focus:shadow-[0_0_0_3px_var(--color-emerald-tint)] focus:outline-none ${prefix ? 'pl-6' : bare ? 'pl-1' : 'pl-2'} ${suffix ? 'pr-9' : bare ? 'pr-1' : 'pr-2.5'}`}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
@@ -65,7 +67,7 @@ function ItemRow({ item, name, flash }: { item: BillItem; name: string; flash: b
     return setItemQty(item.id, Math.round(n * 1000));
   };
   return (
-    <li className={`py-4 ${flash ? 'anim-flash' : ''}`} data-testid="bill-item">
+    <div className={`px-5 py-4 ${flash ? 'anim-flash' : ''}`} data-testid="bill-item">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[1.15rem] font-medium text-ink">{name}</p>
@@ -82,17 +84,25 @@ function ItemRow({ item, name, flash }: { item: BillItem; name: string; flash: b
           {formatINR(item.totalPaise)}
         </p>
       </div>
-      <div className="mt-3 grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2">
-        <div className="flex items-center rounded-full border border-line bg-paper">
-          <button type="button" className="icon-btn h-11 w-11" aria-label={`Decrease ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli - step)} disabled={item.qtyMilli - step <= 0}>
+      {/* One line of controls: − qty +, rate, remove. Fits a 360px phone without clipping. */}
+      <div className="mt-3 flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center rounded-full border border-line bg-paper sm:flex-none">
+          <button type="button" className="icon-btn h-11 w-11 shrink-0" aria-label={`Decrease ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli - step)} disabled={item.qtyMilli - step <= 0}>
             <Minus size={18} />
           </button>
-          <button type="button" className="icon-btn h-11 w-11" aria-label={`Increase ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli + step)}>
+          <NumberCell
+            className="min-w-0 flex-1 sm:w-24 sm:flex-none"
+            bare
+            label={`${name} quantity in ${UNIT_LABEL[item.unit]}`}
+            value={formatQty(item.qtyMilli)}
+            onCommit={parseQty}
+          />
+          <button type="button" className="icon-btn h-11 w-11 shrink-0" aria-label={`Increase ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli + step)}>
             <Plus size={18} />
           </button>
         </div>
-        <NumberCell label={`${name} quantity in ${UNIT_LABEL[item.unit]}`} value={formatQty(item.qtyMilli)} onCommit={parseQty} />
         <NumberCell
+          className="w-[6.25rem] shrink-0 sm:w-32"
           label={`${name} rate per ${UNIT_LABEL[item.unit]}`}
           prefix="₹"
           value={String(item.ratePaise / 100)}
@@ -101,11 +111,11 @@ function ItemRow({ item, name, flash }: { item: BillItem; name: string; flash: b
             return p === null ? setItemRate(item.id, -1) : setItemRate(item.id, p);
           }}
         />
-        <button type="button" className="icon-btn text-danger" aria-label={`Remove ${name}`} onClick={() => removeDraftItem(item.id)}>
+        <button type="button" className="icon-btn h-11 w-11 shrink-0 text-danger sm:ml-auto" aria-label={`Remove ${name}`} onClick={() => removeDraftItem(item.id)}>
           <Trash2 size={19} />
         </button>
       </div>
-    </li>
+    </div>
   );
 }
 
@@ -174,31 +184,70 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
     void respond(requestSplit(paidPaise, paidMethod, rest, rest === 'credit' ? customerId : null));
   };
   const restLabel = rest === 'credit' ? 'Udhaar' : rest === 'upi' ? 'UPI' : 'Cash';
+  const choosePaid = (m: PaidMethod) => {
+    setPaidMethod(m);
+    if (rest === m) setRest('credit');
+  };
+  // Quick amounts: half the bill, and round notes smaller than it.
+  const half = Math.round(totalPaise / 200) * 100;
+  const quick = [...new Set([half, ...[10_000, 20_000, 50_000, 100_000, 200_000].filter((n) => n < totalPaise)])]
+    .filter((n) => n > 0 && n < totalPaise)
+    .sort((a, b) => a - b)
+    .slice(0, 4);
   return (
     <Sheet open={open} onClose={onClose} eyebrow="Split payment" title="Part now, rest later" testId="split-sheet">
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-5">
         <div>
-          <label htmlFor="split-paid" className="text-ink-2">Paid now</label>
-          <div className="mt-1 flex gap-2">
-            <input id="split-paid" className="field num" inputMode="decimal" placeholder="₹" value={paid} onChange={(e) => setPaid(e.target.value)} data-testid="split-paid" />
-            <select className="field w-32" aria-label="Paid by" value={paidMethod} onChange={(e) => setPaidMethod(e.target.value as PaidMethod)}>
-              <option value="cash">Cash</option>
-              <option value="upi">UPI</option>
-            </select>
+          <label htmlFor="split-paid" className="text-sm font-medium text-ink-2">
+            Paid now
+          </label>
+          <div className="relative mt-1.5">
+            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg text-ink-3">₹</span>
+            <input id="split-paid" className="field num pl-9 text-lg" inputMode="decimal" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value)} data-testid="split-paid" autoComplete="off" />
           </div>
+          {quick.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2" aria-label="Quick amounts">
+              {quick.map((q) => (
+                <button key={q} type="button" className="chip num min-h-10" aria-pressed={paidPaise === q} onClick={() => setPaid(String(q / 100))}>
+                  {q === half ? `Half ${formatINR(q)}` : formatINR(q)}
+                </button>
+              ))}
+            </div>
+          )}
+          <Segmented
+            className="mt-3"
+            label="Paid by"
+            value={paidMethod}
+            onChange={choosePaid}
+            options={[
+              { value: 'cash', label: <><Banknote size={17} aria-hidden /> Cash</> },
+              { value: 'upi', label: <><Smartphone size={17} aria-hidden /> UPI</> },
+            ]}
+          />
         </div>
         <div>
-          <label htmlFor="split-rest" className="text-ink-2">The rest goes to</label>
-          <select id="split-rest" className="field mt-1" value={rest} onChange={(e) => setRest(e.target.value as PaymentMethod)} data-testid="split-rest">
-            <option value="credit">Udhaar (customer account)</option>
-            <option value="upi" disabled={paidMethod === 'upi'}>UPI</option>
-            <option value="cash" disabled={paidMethod === 'cash'}>Cash</option>
-          </select>
+          <p id="split-rest-label" className="text-sm font-medium text-ink-2">
+            The rest goes to
+          </p>
+          <Segmented
+            className="mt-1.5"
+            label="The rest goes to"
+            testId="split-rest"
+            value={rest}
+            onChange={setRest}
+            options={[
+              { value: 'credit', label: <><BookUser size={17} aria-hidden /> Udhaar</> },
+              { value: 'upi', label: 'UPI', disabled: paidMethod === 'upi' },
+              { value: 'cash', label: 'Cash', disabled: paidMethod === 'cash' },
+            ]}
+          />
         </div>
         {rest === 'credit' && (
           <div>
-            <label htmlFor="split-customer" className="text-ink-2">Customer</label>
-            <select id="split-customer" className="field mt-1" value={customerId} onChange={(e) => setCustomerId(e.target.value)} data-testid="split-customer">
+            <label htmlFor="split-customer" className="text-sm font-medium text-ink-2">
+              Customer
+            </label>
+            <select id="split-customer" className="field mt-1.5" value={customerId} onChange={(e) => setCustomerId(e.target.value)} data-testid="split-customer">
               <option value="">Choose a customer…</option>
               {data.customers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -208,11 +257,13 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
             </select>
           </div>
         )}
-        <p className="num rounded-2xl bg-ivory p-4 text-center text-lg text-ink" data-testid="split-equation">
-          {formatINR(totalPaise)} = {formatINR(paidPaise ?? 0)} {paidMethod === 'upi' ? 'UPI' : 'cash'} + {formatINR(due)} {restLabel}
-        </p>
-        {paidPaise !== null && paidPaise > totalPaise && <p className="text-sm text-amber">Paid now cannot be more than the bill.</p>}
-        <button type="submit" className="btn btn-primary w-full" disabled={!valid} data-testid="split-save">
+        <div className="rounded-2xl bg-ivory p-4" aria-live="polite">
+          <p className="num text-center text-lg text-ink" data-testid="split-equation">
+            {formatINR(totalPaise)} = {formatINR(paidPaise ?? 0)} {paidMethod === 'upi' ? 'UPI' : 'cash'} + {formatINR(due)} {restLabel}
+          </p>
+          {paidPaise !== null && paidPaise > totalPaise && <p className="mt-1 text-center text-sm text-danger">Paid now cannot be more than the bill.</p>}
+        </div>
+        <button type="submit" className="btn btn-primary min-h-13 w-full" disabled={!valid} data-testid="split-save">
           {rest === 'credit' ? 'Review and confirm' : 'Save bill'}
         </button>
       </form>
@@ -229,6 +280,7 @@ export function Billing() {
   const [discount, setDiscount] = useState('');
   const [picker, setPicker] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState(false);
   const empty = draft.items.length === 0;
   const nameOf = (i: BillItem) => {
     const p = products.find((x) => x.id === i.productId);
@@ -245,7 +297,7 @@ export function Billing() {
   const lastBill = lastReceipt ? data.bills.find((b) => b.id === lastReceipt) : undefined;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-[19rem] md:px-10 md:pb-52">
+    <div className="billing-page mx-auto max-w-3xl px-4 pb-[19rem] md:px-10 md:pb-52">
       <PageHeader eyebrow="Current bill" title={<>Bill <span className="num">#{data.billCounter + 1}</span></>}>
         <div className="flex gap-1">
           <button type="button" className="icon-btn" onClick={() => void respond(undoDraft())} aria-label="Undo last change" disabled={!data.draftHistory.length && empty}>
@@ -289,7 +341,11 @@ export function Billing() {
         ) : (
           <ul className="divide-y divide-line">
             {draft.items.map((item) => (
-              <ItemRow key={item.id} item={item} name={nameOf(item)} flash={highlight.includes(item.id)} />
+              <li key={item.id} className="-mx-5">
+                <SwipeToRemove onRemove={() => removeDraftItem(item.id)}>
+                  <ItemRow item={item} name={nameOf(item)} flash={highlight.includes(item.id)} />
+                </SwipeToRemove>
+              </li>
             ))}
           </ul>
         )}
@@ -301,32 +357,45 @@ export function Billing() {
             <span>Subtotal</span>
             <Amount paise={totals.subtotalPaise} />
           </div>
-          <form onSubmit={applyDiscount} className="flex items-center justify-between gap-3 py-2">
-            <label htmlFor="discount" className="text-ink-2">
-              Discount {totals.discountPaise > 0 && <Amount paise={-totals.discountPaise} className="ml-1 text-emerald" />}
-            </label>
-            <div className="flex gap-2">
-              <input id="discount" className="field num h-11 min-h-0 w-28 text-right" inputMode="decimal" placeholder="₹0" value={discount} onChange={(e) => setDiscount(e.target.value)} data-testid="discount-input" />
-              <button type="submit" className="btn btn-outline min-h-11">
-                Apply
-              </button>
-            </div>
-          </form>
+          {/* Discount is rare: one quiet line until it is wanted. */}
+          {discountOpen || totals.discountPaise > 0 ? (
+            <form onSubmit={applyDiscount} className="flex items-center justify-between gap-3 py-2">
+              <label htmlFor="discount" className="text-ink-2">
+                Discount {totals.discountPaise > 0 && <Amount paise={-totals.discountPaise} className="ml-1 text-emerald" />}
+              </label>
+              <div className="flex gap-2">
+                <input id="discount" className="field num h-11 min-h-0 w-28 text-right" inputMode="decimal" placeholder="₹0" value={discount} onChange={(e) => setDiscount(e.target.value)} data-testid="discount-input" autoFocus={discountOpen && totals.discountPaise === 0} />
+                <button type="submit" className="btn btn-outline btn-sm">
+                  Apply
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" className="link-quiet -ml-1 px-1" onClick={() => setDiscountOpen(true)} data-testid="add-discount">
+              <Plus size={16} aria-hidden /> Add discount
+            </button>
+          )}
+          <div className="mt-1 flex items-baseline justify-between border-t border-line py-2.5 font-medium text-ink">
+            <span>Total</span>
+            <Amount paise={totals.totalPaise} className="text-lg" />
+          </div>
         </section>
       )}
 
       {/* Sticky payable bar */}
-      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-paper/95 backdrop-blur md:bottom-0 md:left-64">
-        <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-4 md:px-10">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="text-sm text-ink-3">Payable</p>
+      <div className="payable-bar fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-paper/95 backdrop-blur md:bottom-0 md:left-64">
+        <div className="mx-auto flex max-w-3xl flex-col gap-2.5 px-4 pt-3 pb-3.5 md:px-10 md:py-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+            <div className="min-w-0">
+              <p className="text-sm text-ink-3">
+                Payable{totals.discountPaise > 0 && <span className="num"> · {formatINR(totals.discountPaise)} off</span>}
+              </p>
               <p className="num text-[2.2rem] leading-none font-[450] text-ink" data-testid="payable">
                 {formatINR(totals.totalPaise)}
               </p>
             </div>
-            <div className="flex items-end gap-2">
-              <button type="button" className="btn btn-outline min-h-11 px-3 text-sm" onClick={() => setSplitOpen(true)} disabled={empty} data-testid="save-split">
+            <div className="ml-auto flex items-end gap-2">
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setSplitOpen(true)} disabled={empty} data-testid="save-split">
                 <Split size={17} aria-hidden /> Split
               </button>
               <MicButton size="inline" />

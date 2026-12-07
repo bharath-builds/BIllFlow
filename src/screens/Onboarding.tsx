@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, Mail, Mic, Sparkles, Square, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail, Mic, Sparkles, Square, Volume2 } from 'lucide-react';
 import { Landing } from './Landing';
 import { Toggle } from '../components/ui';
 import { createShop, resendConfirmation, signIn, signUp, useCloud } from '../cloud/sync';
@@ -159,7 +159,7 @@ export function Onboarding() {
     );
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pt-10 pb-10">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-6 pt-10 pb-4">
       {step === 'account' ? (
         <AccountStep onBack={() => go('welcome')} />
       ) : step === 'language' ? (
@@ -216,23 +216,41 @@ export function Onboarding() {
 
 // ------------------------------------------------------------------ pieces
 
+/** "Step n of 3" with its bar, shared by every setup screen; also names the browser tab. */
+export function StepProgress({ index, title, onBack }: { index: number; title: string; onBack?: () => void }) {
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `Step ${index} of 3 · ${title} — BillFlow`;
+    return () => {
+      document.title = previous;
+    };
+  }, [index, title]);
+  return (
+    <>
+      <div className="flex min-h-12 items-center justify-between">
+        {onBack ? (
+          <button type="button" className="icon-btn -ml-2" onClick={onBack} aria-label="Back">
+            <ArrowLeft size={20} aria-hidden />
+          </button>
+        ) : (
+          <span />
+        )}
+        <p className="text-sm text-ink-3">Step {index} of 3</p>
+      </div>
+      <div className="mt-3 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={index} aria-label={`Setup step ${index} of 3`}>
+        {[1, 2, 3].map((i) => (
+          <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 ${i <= index ? 'bg-emerald' : 'bg-line'}`} />
+        ))}
+      </div>
+    </>
+  );
+}
+
 function StepHeader({ index, title, subtitle, onBack, demo = false }: { index: number; title: string; subtitle?: string; onBack: () => void; demo?: boolean }) {
   return (
     <header>
       {demo && <DemoNote />}
-      <div className="flex items-center justify-between">
-        <button type="button" className="icon-btn -ml-2" onClick={onBack} aria-label="Back">
-          <ArrowLeft size={20} aria-hidden />
-        </button>
-        <p className="text-sm text-ink-3" aria-label={`Step ${index} of 3`}>
-          Step {index} of 3
-        </p>
-      </div>
-      <div className="mt-3 flex gap-1.5" aria-hidden>
-        {[1, 2, 3].map((i) => (
-          <span key={i} className={`h-1 flex-1 rounded-full ${i <= index ? 'bg-emerald' : 'bg-line'}`} />
-        ))}
-      </div>
+      <StepProgress index={index} title={title} onBack={onBack} />
       <h1 className="mt-6 font-serif text-[2.1rem] leading-[1.1] text-ink">{title}</h1>
       {subtitle && <p className="mt-2 text-[1.02rem] text-ink-2">{subtitle}</p>}
     </header>
@@ -244,6 +262,7 @@ function AccountStep({ onBack }: { onBack: () => void }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -337,15 +356,31 @@ function AccountStep({ onBack }: { onBack: () => void }) {
         <Field id="acc-email" label="Email" hint="Sign-in by mobile number needs a paid SMS service, so it is not available yet.">
           <input id="acc-email" className="field" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
-        <Field id="acc-password" label="Password" hint={mode === 'create' ? 'At least 8 characters.' : undefined}>
-          <input
-            id="acc-password"
-            className="field"
-            type="password"
-            autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+        <Field id="acc-password" label="Password">
+          <div className="relative">
+            <input
+              id="acc-password"
+              className="field pr-14"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={mode === 'create' ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className="icon-btn absolute top-1/2 right-1 h-11 w-11 -translate-y-1/2"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? <EyeOff size={19} aria-hidden /> : <Eye size={19} aria-hidden />}
+            </button>
+          </div>
+          {mode === 'create' && (
+            <p className={`mt-1.5 flex items-center gap-1.5 text-xs ${password.length >= 8 ? 'text-emerald' : 'text-ink-3'}`} aria-live="polite">
+              <Check size={14} className={password.length >= 8 ? '' : 'opacity-30'} aria-hidden /> At least 8 characters
+            </p>
+          )}
         </Field>
         {error && (
           <p className="text-sm text-danger" role="alert">
@@ -402,9 +437,9 @@ function LanguageStep({ demo = false, lang, onChange, onBack, onNext }: { demo?:
           return (
             <div
               key={code}
-              className={`relative rounded-[1.25rem] border p-4 transition-colors ${selected ? 'border-emerald bg-emerald-wash' : 'border-line bg-paper hover:border-line-strong'}`}
+              className={`relative flex rounded-[1.25rem] border p-4 transition-colors ${selected ? 'border-emerald bg-emerald-wash' : 'border-line bg-paper hover:border-line-strong'}`}
             >
-              <button type="button" role="radio" aria-checked={selected} onClick={() => onChange(code)} className="block w-full text-left" data-testid={`lang-${code}`}>
+              <button type="button" role="radio" aria-checked={selected} onClick={() => onChange(code)} className="block w-full pr-8 text-left" data-testid={`lang-${code}`}>
                 <span className="block text-[1.35rem] leading-tight text-ink" lang={code}>
                   {LANGUAGES[code].nativeLabel}
                 </span>
@@ -414,7 +449,7 @@ function LanguageStep({ demo = false, lang, onChange, onBack, onNext }: { demo?:
               {hasVoice && (
                 <button
                   type="button"
-                  className="icon-btn absolute top-3 right-3"
+                  className="icon-btn absolute top-2 right-2 h-11 w-11"
                   onClick={() => void preview(code)}
                   aria-label={playing === code ? `Stop ${LANGUAGES[code].label} preview` : `Hear ${LANGUAGES[code].label} voice`}
                 >
@@ -426,9 +461,11 @@ function LanguageStep({ demo = false, lang, onChange, onBack, onNext }: { demo?:
           );
         })}
       </div>
-      <button type="button" className="btn btn-primary mt-8 w-full" onClick={onNext} data-testid="language-next">
-        Continue <ArrowRight size={18} aria-hidden />
-      </button>
+      <div className="sticky-cta mt-4">
+        <button type="button" className="btn btn-primary min-h-14 w-full text-[1.05rem]" onClick={onNext} data-testid="language-next">
+          Continue <ArrowRight size={18} aria-hidden />
+        </button>
+      </div>
     </>
   );
 }
@@ -542,9 +579,11 @@ function ShopStep(props: {
             {submitError}
           </p>
         )}
-        <button type="submit" className="btn btn-primary w-full" disabled={busy} data-testid="shop-submit">
-          {busy ? 'Setting up your shop…' : props.demo ? 'Continue to products' : 'Open my shop'} <ArrowRight size={18} aria-hidden />
-        </button>
+        <div className="sticky-cta">
+          <button type="submit" className="btn btn-primary min-h-14 w-full text-[1.05rem]" disabled={busy} data-testid="shop-submit">
+            {busy ? 'Setting up your shop…' : props.demo ? 'Continue to products' : 'Open my shop'} <ArrowRight size={18} aria-hidden />
+          </button>
+        </div>
       </form>
     </>
   );

@@ -100,7 +100,6 @@ function ExchangeView({ ex, latest, speaking }: { ex: Exchange; latest: boolean;
 function ListeningCard({ interim, label }: { interim: string; label: string }) {
   return (
     <div className="anim-rise relative mt-4 overflow-hidden rounded-[1.5rem] bg-emerald-deep px-5 pt-5 pb-4 text-paper" aria-live="polite">
-      <span className="pointer-events-none absolute -top-16 -right-16 h-44 w-44 rounded-full bg-emerald/50 blur-2xl" aria-hidden />
       <p className="relative flex items-center gap-2 text-[0.7rem] font-semibold tracking-[0.16em] text-emerald-tint/80 uppercase">
         <span className="relative flex h-2 w-2">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-tint opacity-70" />

@@ -36,7 +36,7 @@ export function AssistantKnowledge() {
     <section className="card mt-5 p-5 md:p-6" aria-labelledby="knows-title" data-testid="assistant-knows">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="knows-title" className="text-[1.5rem] text-ink">
+          <h2 id="knows-title" className="h-section">
             What your assistant knows
           </h2>
           <p className="mt-1 text-sm text-ink-3">

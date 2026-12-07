@@ -17,6 +17,8 @@ import {
   Split,
   Square,
   Store,
+  Pause,
+  Play,
 } from 'lucide-react';
 import { Wordmark } from '../components/Wordmark';
 import { createSeedData } from '../data/seed';
@@ -64,7 +66,8 @@ function useReveal() {
             io.unobserve(e.target);
           }
         }),
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+      // Start just before an element reaches the screen, so nothing is ever blank on arrival.
+      { rootMargin: '0px 0px 12% 0px', threshold: 0 },
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
@@ -123,6 +126,18 @@ export function Landing(props: LandingProps) {
       <HowItWorks />
       <TryIt />
       <Features />
+      {/* Phones scroll a long way past the hero: offer the demo again right after the features. */}
+      <div className="px-5 pb-16 md:hidden">
+        <button
+          type="button"
+          onClick={props.onDemo}
+          data-testid="try-demo-features"
+          className="inline-flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-emerald px-7 text-[1.04rem] font-semibold text-white active:scale-[0.98]"
+        >
+          <Sparkles size={19} aria-hidden /> Try the demo shop
+        </button>
+        <p className="mt-2 text-center text-sm text-ink-3">No sign-up. A sample shop, kept apart from your books.</p>
+      </div>
       <Languages />
       <Principles />
       <FinalCta {...props} />
@@ -133,7 +148,29 @@ export function Landing(props: LandingProps) {
 
 // ------------------------------------------------------------------ header
 
+const SECTIONS = ['how', 'try', 'features', 'languages'] as const;
+
+/** Which page section is in the middle of the screen, for the header's current-section state. */
+function useActiveSection() {
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    // The hero is watched too, so scrolling back up clears the current section.
+    ['top', ...SECTIONS].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+  return active;
+}
+
 function Header(props: LandingProps & { scrolled: boolean }) {
+  const active = useActiveSection();
   return (
     <header
       className={`fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-300 ${
@@ -169,7 +206,8 @@ function Header(props: LandingProps & { scrolled: boolean }) {
                 e.preventDefault();
                 document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
-              className="transition-colors hover:text-ink"
+              aria-current={active === id ? 'location' : undefined}
+              className={`relative py-1 transition-colors hover:text-ink ${active === id ? 'font-medium text-ink after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-emerald' : ''}`}
             >
               {label}
             </a>
@@ -199,9 +237,9 @@ function Header(props: LandingProps & { scrolled: boolean }) {
 
 function Hero(props: LandingProps) {
   return (
-    <section className="relative isolate" aria-labelledby="hero-title">
+    <section id="top" className="relative isolate" aria-labelledby="hero-title">
       {/* Full-bleed photograph on wide screens; its warm left side carries the copy. */}
-      <div className="absolute inset-0 -z-10 hidden md:block" aria-hidden>
+      <div className="absolute inset-0 -z-10 hidden lg:block" aria-hidden>
         <img src={HERO_IMG} alt="" className="h-full w-full object-cover object-[72%_center] anim-fade" fetchPriority="high" />
         <div
           className="absolute inset-0"
@@ -214,7 +252,7 @@ function Hero(props: LandingProps) {
         <div className="lp-grain absolute inset-0" />
       </div>
 
-      <div className="mx-auto max-w-7xl px-5 pt-28 pb-14 md:flex md:min-h-[min(100dvh,52rem)] md:items-center md:px-8 md:pt-32 md:pb-28">
+      <div className="mx-auto max-w-7xl px-5 pt-28 pb-14 md:px-8 md:pt-32 lg:flex lg:min-h-[min(100dvh,52rem)] lg:items-center lg:pb-28">
         <div className="max-w-[37rem]">
           <div className="anim-rise inline-flex items-center gap-2.5 rounded-full border border-emerald/15 bg-paper/70 py-1.5 pr-4 pl-2 text-[0.82rem] text-ink-2 shadow-soft backdrop-blur">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald text-white">
@@ -225,24 +263,24 @@ function Hero(props: LandingProps) {
           </div>
 
           <h1 id="hero-title" className="lp-display mt-7 text-[clamp(4rem,10.5vw,8.25rem)] text-ink">
-            <span className="anim-rise block" style={{ animationDelay: '60ms' }}>
+            <span className="anim-rise block" style={{ animationDelay: '0ms' }}>
               Speak.
             </span>{' '}
-            <span className="anim-rise block" style={{ animationDelay: '140ms' }}>
+            <span className="anim-rise block" style={{ animationDelay: '60ms' }}>
               Bill.
             </span>{' '}
-            <span className="anim-rise block italic text-emerald" style={{ animationDelay: '220ms' }}>
+            <span className="anim-rise block italic text-emerald" style={{ animationDelay: '120ms' }}>
               Done.
             </span>
           </h1>
 
-          <p className="anim-rise mt-7 max-w-[32rem] text-[1.14rem] leading-relaxed text-ink-2" style={{ animationDelay: '320ms' }}>
+          <p className="anim-rise mt-7 max-w-[32rem] text-[1.14rem] leading-relaxed text-ink-2" style={{ animationDelay: '180ms' }}>
             Say the bill the way you talk. BillFlow writes it down, adds it up, keeps the udhaar khata and answers{' '}
             <span className="font-serif text-[1.25rem] text-ink italic">“aaj kitna bika?”</span> — and nothing is saved until you say{' '}
             <span className="font-medium text-emerald">haan</span>.
           </p>
 
-          <div className="anim-rise mt-9 flex flex-col gap-3 sm:flex-row sm:items-center" style={{ animationDelay: '420ms' }}>
+          <div className="anim-rise mt-9 flex flex-col gap-3 sm:flex-row sm:items-center" style={{ animationDelay: '240ms' }}>
             {!props.hasOwnShop && (
               <button
                 type="button"
@@ -273,16 +311,16 @@ function Hero(props: LandingProps) {
               onClick={props.onSignIn}
               data-testid="welcome-sign-in"
               className="anim-rise mt-4 text-[0.95rem] text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink-3"
-              style={{ animationDelay: '480ms' }}
+              style={{ animationDelay: '270ms' }}
             >
               I already have an account — sign in
             </button>
           )}
-          <p className="anim-rise mt-3 text-sm text-ink-3" style={{ animationDelay: '520ms' }}>
+          <p className="anim-rise mt-3 text-sm text-ink-3" style={{ animationDelay: '300ms' }}>
             The demo is a sample shop with a guided walkthrough, kept apart from your own books.
           </p>
 
-          <ul className="anim-rise mt-10 flex flex-wrap gap-x-6 gap-y-2.5 text-[0.9rem] text-ink-2" style={{ animationDelay: '600ms' }}>
+          <ul className="anim-rise mt-10 flex flex-wrap gap-x-6 gap-y-2.5 text-[0.9rem] text-ink-2" style={{ animationDelay: '340ms' }}>
             {['Installs like an app', 'Books stay on your phone', 'Voice or touch, your choice'].map((t) => (
               <li key={t} className="inline-flex items-center gap-2">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-tint text-emerald">
@@ -295,58 +333,10 @@ function Hero(props: LandingProps) {
         </div>
       </div>
 
-      {/* Floating product moments over the photograph. */}
-      <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden>
-        <div className="lp-float absolute top-[19%] right-[27%] hidden xl:block">
-          <div className="anim-rise w-[19rem] rounded-[1.4rem] border border-white/60 bg-paper/85 p-4 shadow-[0_24px_60px_-24px_rgb(29_27_24/0.45)] backdrop-blur-xl" style={{ animationDelay: '700ms' }}>
-            <div className="flex items-center gap-2 text-[0.72rem] font-semibold tracking-[0.12em] text-emerald uppercase">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald" />
-              </span>
-              Listening · हिंदी
-              <Wave className="ml-auto text-emerald" />
-            </div>
-            <p className="mt-2.5 font-serif text-[1.45rem] leading-snug text-ink">“Daal 2 kilo 180, chawal 5 kilo 300…”</p>
-          </div>
-        </div>
-
-        <div className="lp-float absolute right-[3%] bottom-[9%] hidden lg:block" style={{ animationDelay: '-3s' }}>
-          <div className="anim-rise w-[17.5rem] rounded-[1.4rem] border border-white/60 bg-paper/90 p-5 shadow-[0_30px_70px_-28px_rgb(29_27_24/0.5)] backdrop-blur-xl" style={{ animationDelay: '900ms' }}>
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-ink">Bill #12</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-tint px-2 py-0.5 text-xs font-semibold text-emerald">
-                <Check size={12} strokeWidth={3} /> Saved
-              </span>
-            </div>
-            <div className="num mt-3 space-y-1.5 text-[0.92rem]">
-              <div className="flex justify-between text-ink-2">
-                <span>Daal · 2 kg</span>
-                <span>₹180</span>
-              </div>
-              <div className="flex justify-between text-ink-2">
-                <span>Chawal · 5 kg</span>
-                <span>₹300</span>
-              </div>
-            </div>
-            <div className="mt-3 flex items-end justify-between border-t border-dashed border-line-strong pt-3">
-              <span className="text-xs text-ink-3">Cash ₹100 + Udhaar ₹380</span>
-              <span className="num text-[1.6rem] leading-none text-ink">₹480</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Phones: the photograph as its own card under the copy. */}
-      <div className="px-5 pb-6 md:hidden">
-        <div className="relative overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-30px_rgb(29_27_24/0.5)]">
-          <img src={HERO_IMG} alt="A shopkeeper speaking a bill into his phone at his kirana counter" className="aspect-[4/3.2] w-full object-cover object-[80%_center]" />
-          <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-white/60 bg-paper/90 px-4 py-3 backdrop-blur-xl">
-            <div className="flex items-center gap-2 text-[0.68rem] font-semibold tracking-[0.12em] text-emerald uppercase">
-              <Wave bars={4} className="h-3 text-emerald" /> Listening · हिंदी
-            </div>
-            <p className="mt-1 font-serif text-[1.15rem] leading-snug text-ink">“Daal 2 kilo 180, chawal 5 kilo 300”</p>
-          </div>
+      {/* Phones and tablets: the photograph as its own card under the copy. */}
+      <div className="px-5 pb-6 md:px-8 lg:hidden">
+        <div className="overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-30px_rgb(29_27_24/0.5)]">
+          <img src={HERO_IMG} alt="A shopkeeper speaking a bill into his phone at his kirana counter" className="aspect-[4/3.2] w-full object-cover object-[80%_center] md:aspect-[16/9]" />
         </div>
       </div>
     </section>
@@ -370,8 +360,18 @@ const PHRASES: { text: string; lang: string; code: Lang }[] = [
 
 function PhraseMarquee() {
   const row = [...PHRASES, ...PHRASES];
+  const [paused, setPaused] = useState(false);
   return (
-    <section aria-label="Things you can say" className="lp-marquee-wrap relative overflow-hidden border-y border-line bg-paper py-5">
+    <section aria-label="Things you can say" className={`lp-marquee-wrap relative overflow-hidden border-y border-line bg-paper py-5 ${paused ? 'is-paused' : ''}`}>
+      <button
+        type="button"
+        onClick={() => setPaused((v) => !v)}
+        aria-pressed={paused}
+        aria-label={paused ? 'Play the moving phrases' : 'Pause the moving phrases'}
+        className="absolute top-1/2 right-2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-paper text-ink-3 hover:text-ink"
+      >
+        {paused ? <Play size={15} aria-hidden /> : <Pause size={15} aria-hidden />}
+      </button>
       <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-paper to-transparent" />
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-paper to-transparent" />
       <ul className="lp-marquee flex w-max gap-3">
@@ -448,7 +448,7 @@ function HowItWorks() {
     },
   ];
   return (
-    <section id="how" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-24 md:px-8 md:py-32">
+    <section id="how" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-16 md:px-8 md:py-32">
       <Reveal>
         <Eyebrow>How it works</Eyebrow>
         <h2 className="mt-4 max-w-3xl text-[clamp(2.4rem,5vw,4rem)] leading-[1.02] text-ink">
@@ -562,7 +562,7 @@ function TryIt() {
   const used = new Set(turns.map((t) => t.you));
 
   return (
-    <section id="try" className="scroll-mt-20 bg-sand/60 py-24 md:py-32" aria-labelledby="try-title">
+    <section id="try" className="scroll-mt-20 bg-sand/60 py-16 md:py-32" aria-labelledby="try-title">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <Reveal>
@@ -624,8 +624,8 @@ function TryIt() {
                   <span className="h-2.5 w-2.5 rounded-full bg-line-strong" />
                 </span>
                 <span className="min-w-0 truncate text-sm font-medium text-ink-2">{state.data.settings.shopName}</span>
-                <span className="shrink-0 rounded-full bg-amber-tint px-2 py-0.5 text-[0.7rem] font-semibold whitespace-nowrap text-amber">Sample shop</span>
-                <button type="button" onClick={() => reset()} className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-ink-3 hover:bg-sand hover:text-ink">
+                <span className="hidden shrink-0 rounded-full bg-amber-tint px-2 py-0.5 text-[0.7rem] font-semibold whitespace-nowrap text-amber sm:inline">Sample shop</span>
+                <button type="button" onClick={() => reset()} className="ml-auto inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm text-ink-3 hover:bg-sand hover:text-ink">
                   <RotateCcw size={14} aria-hidden /> Reset
                 </button>
               </div>
@@ -639,7 +639,7 @@ function TryIt() {
                         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-tint text-emerald">
                           <Mic size={24} aria-hidden />
                         </span>
-                        <p className="mt-4 max-w-[15rem] text-sm text-ink-3">Tap line 1 on the left to start a bill, or say anything a customer would buy.</p>
+                        <p className="mt-4 max-w-[15rem] text-sm text-ink-3">Tap line 1 to start a bill, or type anything a customer would buy.</p>
                       </div>
                     ) : (
                       turns.map((t, i) => (
@@ -779,9 +779,9 @@ function TryIt() {
 
 function Feature({ icon, title, body, className = '', children, delay = 0 }: { icon: ReactNode; title: string; body: string; className?: string; children?: ReactNode; delay?: number }) {
   return (
-    <Reveal delay={delay} className={`group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-line bg-paper p-7 transition-shadow hover:shadow-soft ${className}`}>
+    <Reveal delay={delay} className={`group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-line bg-paper p-5 transition-shadow hover:shadow-soft md:p-7 ${className}`}>
       <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-tint text-emerald transition-transform group-hover:scale-105">{icon}</span>
-      <h3 className="mt-5 text-[1.6rem] leading-tight text-ink">{title}</h3>
+      <h3 className="mt-4 text-[1.45rem] leading-tight text-ink md:mt-5 md:text-[1.6rem]">{title}</h3>
       <p className="mt-2 text-ink-2">{body}</p>
       {children && <div className="mt-6 flex-1">{children}</div>}
     </Reveal>
@@ -790,7 +790,7 @@ function Feature({ icon, title, body, className = '', children, delay = 0 }: { i
 
 function Features() {
   return (
-    <section id="features" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-24 md:px-8 md:py-32">
+    <section id="features" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-16 md:px-8 md:py-32">
       <Reveal>
         <Eyebrow>Everything the counter needs</Eyebrow>
         <h2 className="mt-4 max-w-3xl text-[clamp(2.4rem,5vw,4rem)] leading-[1.02] text-ink">
@@ -946,7 +946,7 @@ function Principles() {
     { icon: <Smartphone size={20} aria-hidden />, title: 'Your shop, your phone.', body: 'Your books live on your device. Cloud backup is optional and private to your shop — other shops can never see it.' },
   ];
   return (
-    <section className="mx-auto max-w-7xl px-5 py-24 md:px-8 md:py-32" aria-labelledby="principles-title">
+    <section className="mx-auto max-w-7xl px-5 py-16 md:px-8 md:py-32" aria-labelledby="principles-title">
       <div className="grid grid-cols-1 gap-14 lg:grid-cols-[0.8fr_1.2fr]">
         <Reveal className="lg:sticky lg:top-28 lg:self-start">
           <Eyebrow>Trust, by design</Eyebrow>
@@ -1025,7 +1025,10 @@ function Footer() {
         <span className="hidden h-5 w-px bg-line md:block" />
         <span>Made for India’s neighbourhood shops.</span>
       </div>
-      <p>Bills, udhaar and today’s sales — by voice or by touch.</p>
+      <div className="flex flex-col gap-1 md:items-end">
+        <p>Bills, udhaar and today’s sales — by voice or by touch.</p>
+        <p className="text-xs">Hindi · English · తెలుగు · தமிழ் · मराठी · বাংলা</p>
+      </div>
     </footer>
   );
 }

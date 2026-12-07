@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Keyboard, Package, PackagePlus, ReceiptText } from 'lucide-react';
+import { ChevronRight, Keyboard, Package, PackagePlus, ReceiptText, Settings } from 'lucide-react';
+import { SyncBadge } from '../components/SyncBadge';
 import { CurrentBillCard } from '../components/CurrentBillCard';
 import { DemoGuide } from '../components/DemoGuide';
 import { FirstBill } from '../components/FirstBill';
@@ -55,17 +56,16 @@ export function Home() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-32 md:px-10 md:pb-16">
       <header className="pt-8 md:pt-12">
-        <div className="flex items-center justify-between gap-3">
-          <Eyebrow>{shopName}</Eyebrow>
-          <a
-            href="#/welcome"
-            data-testid="home-welcome"
-            className="inline-flex min-h-10 items-center rounded-full border border-line bg-paper px-3.5 text-sm font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-          >
-            Welcome page
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <Eyebrow className="truncate">{shopName}</Eyebrow>
+            <SyncBadge className="mt-1 md:hidden" />
+          </div>
+          <a href="#/settings" className="icon-btn -mt-2 -mr-2 shrink-0 md:hidden" aria-label="Settings" data-testid="home-settings">
+            <Settings size={22} strokeWidth={1.8} aria-hidden />
           </a>
         </div>
-        <h1 className="mt-2 text-display text-ink" lang={lang}>
+        <h1 className="mt-3 text-display text-ink" lang={lang}>
           {pack.ui.greeting[greetingKey(now)]}.
         </h1>
       </header>
@@ -86,12 +86,16 @@ export function Home() {
       {!isDemo && <FirstBill />}
 
       {/* Voice hero */}
-      <section aria-label="Voice billing" className="flex flex-col items-center pt-10 pb-8 text-center">
-        <MicButton size="hero" />
-        <p className="mt-6 font-serif text-[1.9rem] text-ink" lang={lang}>
-          {status === 'listening' ? pack.ui.listening : pack.ui.tapAndSpeak}
+      <section aria-label="Voice billing" className="flex flex-col items-center pt-8 pb-8 text-center md:pt-10">
+        <div className="relative flex items-center justify-center p-4">
+          {/* A quiet halo gives the microphone presence without another card. */}
+          <span className={`absolute inset-0 rounded-full bg-emerald-tint ${status === 'listening' || status === 'processing' || status === 'speaking' ? 'anim-breathe' : ''}`} aria-hidden />
+          <MicButton size="hero" />
+        </div>
+        <p className="mt-5 font-serif text-[1.9rem] text-ink" lang={status === 'processing' || status === 'speaking' ? undefined : lang} aria-live="polite">
+          {status === 'listening' ? pack.ui.listening : status === 'processing' ? 'Working it out…' : status === 'speaking' ? 'Speaking — tap to stop' : pack.ui.tapAndSpeak}
         </p>
-        <p className="mt-2 min-h-[1.75rem] text-[1.05rem] text-ink-3" aria-live="off">
+        <p className="mt-1.5 min-h-[1.75rem] text-[1.05rem] text-ink-3" aria-live="off">
           Try <span className="italic text-ink-2">“{example}”</span>
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -112,11 +116,11 @@ export function Home() {
         {/* Today */}
         <section aria-labelledby="today-title" className="card p-5 md:p-7">
           <div className="flex items-baseline justify-between">
-            <h2 id="today-title" className="text-[1.6rem] text-ink">
+            <h2 id="today-title" className="h-section">
               Today
             </h2>
-            <a href="#/transactions" className="text-sm font-medium text-emerald">
-              Full report
+            <a href="#/transactions" className="link-quiet">
+              Full report <ChevronRight size={16} aria-hidden />
             </a>
           </div>
           <div className="mt-4">
@@ -147,11 +151,11 @@ export function Home() {
         {/* Udhaar */}
         <section aria-labelledby="udhaar-title" className="card p-5 md:p-7">
           <div className="flex items-baseline justify-between">
-            <h2 id="udhaar-title" className="text-[1.6rem] text-ink">
+            <h2 id="udhaar-title" className="h-section">
               Udhaar
             </h2>
-            <a href="#/customers" className="text-sm font-medium text-emerald">
-              All customers
+            <a href="#/customers" className="link-quiet">
+              All customers <ChevronRight size={16} aria-hidden />
             </a>
           </div>
           <p className="mt-4 text-sm text-ink-3">Total outstanding</p>
@@ -161,7 +165,7 @@ export function Home() {
           <ul className="mt-5 divide-y divide-line border-t border-line">
             {owing.slice(0, 4).map(({ c, bal }) => (
               <li key={c.id}>
-                <a href={`#/customers/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                <a href={`#/customers/${c.id}`} className="row-link -mx-2 flex min-h-12 items-center justify-between gap-3 px-2 py-2">
                   <span className="text-ink">{c.name}</span>
                   <span className="flex items-center gap-1">
                     <Amount paise={bal} className="text-ink-2" />
@@ -183,11 +187,11 @@ export function Home() {
 
       <section aria-labelledby="recent-title" className="mt-6">
         <div className="flex items-baseline justify-between px-1">
-          <h2 id="recent-title" className="text-[1.6rem] text-ink">
+          <h2 id="recent-title" className="h-section">
             Recent
           </h2>
-          <a href="#/transactions" className="text-sm font-medium text-emerald">
-            View all
+          <a href="#/transactions" className="link-quiet">
+            View all <ChevronRight size={16} aria-hidden />
           </a>
         </div>
         <ul className="card mt-3 divide-y divide-line px-5">
@@ -201,6 +205,12 @@ export function Home() {
           )}
         </ul>
       </section>
+
+      <p className="mt-10 text-center">
+        <a href="#/welcome" data-testid="home-welcome" className="text-sm text-ink-3 underline-offset-4 hover:text-ink hover:underline">
+          About BillFlow · Welcome page
+        </a>
+      </p>
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function MicButton({ size = 'compact', className = '' }: { size?: 'hero' 
     else startListening();
   };
 
-  const label = listening ? 'Stop listening' : speaking ? 'Stop speaking' : 'Tap and speak a command';
+  const label = listening ? 'Stop listening' : speaking ? 'Stop speaking' : processing ? 'Working on your command' : 'Tap and speak a command';
   const dims =
     size === 'hero'
       ? 'h-[min(40vw,11rem)] w-[min(40vw,11rem)]'
@@ -35,6 +35,7 @@ export function MicButton({ size = 'compact', className = '' }: { size?: 'hero' 
       onClick={onClick}
       aria-label={label}
       aria-pressed={listening}
+      aria-busy={processing || undefined}
       data-testid={size === 'hero' ? 'mic-hero' : 'mic'}
       className={`relative isolate inline-flex shrink-0 items-center justify-center rounded-full text-white transition-[background-color,transform] duration-200 active:scale-95 ${
         listening ? 'anim-pulse bg-emerald-deep' : 'bg-emerald hover:bg-emerald-deep'

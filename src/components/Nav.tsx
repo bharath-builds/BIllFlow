@@ -9,22 +9,25 @@ const ITEMS = [
   { name: 'home', href: '#/', label: 'Home', short: 'Home', icon: Home },
   { name: 'billing', href: '#/billing', label: 'Billing', short: 'Bill', icon: ReceiptText },
   { name: 'products', href: '#/products', label: 'Products', short: 'Products', icon: Package },
-  { name: 'customers', href: '#/customers', label: 'Customers', short: 'Udhaar', icon: Users },
-  { name: 'transactions', href: '#/transactions', label: 'Transactions', short: 'Sales', icon: WalletCards },
+  { name: 'customers', href: '#/customers', label: 'Udhaar & customers', short: 'Udhaar', icon: Users },
+  { name: 'transactions', href: '#/transactions', label: 'Sales & payments', short: 'Sales', icon: WalletCards },
   { name: 'settings', href: '#/settings', label: 'Settings', short: 'Settings', icon: Settings },
 ] as const;
+
+/** Five on the phone bar (more crowds the labels); Settings is the gear on Home. */
+const PHONE_ITEMS = ITEMS.filter((i) => i.name !== 'settings');
 
 function isActive(route: Route, name: string) {
   return route.name === name || (name === 'customers' && route.name === 'customer') || (name === 'products' && route.name === 'import');
 }
 
-/** Phone navigation: six sections with short labels, always one thumb away. */
+/** Phone navigation: five sections with short labels, always one thumb away. */
 export function BottomNav({ route }: { route: Route }) {
   const count = useStore((s) => s.data.draft.items.length);
   return (
     <nav aria-label="Primary" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur md:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-6">
-        {ITEMS.map(({ name, href, label, short, icon: Icon }) => {
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
+        {PHONE_ITEMS.map(({ name, href, label, short, icon: Icon }) => {
           const active = isActive(route, name);
           return (
             <li key={name}>
@@ -32,12 +35,14 @@ export function BottomNav({ route }: { route: Route }) {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 aria-label={label}
-                className={`relative flex min-h-[3.75rem] flex-col items-center justify-center gap-0.5 text-[0.7rem] font-medium ${active ? 'text-emerald' : 'text-ink-3'}`}
+                className={`relative flex min-h-[3.75rem] flex-col items-center justify-center gap-1 text-[0.75rem] font-medium transition-colors ${active ? 'text-emerald-deep' : 'text-ink-3 hover:text-ink-2'}`}
               >
-                <Icon size={22} strokeWidth={active ? 2.1 : 1.7} aria-hidden />
+                <span className={`flex h-7 w-14 max-w-[calc(100%-0.5rem)] items-center justify-center rounded-full transition-colors ${active ? 'bg-emerald-tint' : ''}`} aria-hidden>
+                  <Icon size={21} strokeWidth={active ? 2.1 : 1.7} />
+                </span>
                 {short}
                 {name === 'billing' && count > 0 && (
-                  <span className="num absolute top-1.5 right-[calc(50%-1.4rem)] min-w-5 rounded-full bg-amber px-1 text-center text-[0.68rem] leading-5 text-white" aria-label={`${count} items on bill`}>
+                  <span className="num absolute top-1.5 right-[calc(50%-1.6rem)] min-w-5 rounded-full bg-amber px-1 text-center text-[0.68rem] leading-5 text-white" aria-label={`${count} items on bill`}>
                     {count}
                   </span>
                 )}
@@ -54,7 +59,7 @@ export function BottomNav({ route }: { route: Route }) {
 export function Sidebar({ route }: { route: Route }) {
   const shop = useStore((s) => s.data.settings.shopName);
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-paper/60 px-5 py-7 md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-paper/60 px-5 py-7 md:flex">
       <a
         href="#/welcome"
         aria-label="BillFlow — Welcome page"

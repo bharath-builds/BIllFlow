@@ -9,6 +9,7 @@ import { formatINR, parseRupeeInput, spokenAmount } from '../utils/money';
 import { getPack } from '../voice/languages';
 import { Row } from './ui';
 
+const STICKY_BAR = 'sticky bottom-0 z-10 -mx-5 -mb-5 mt-4 grid grid-cols-2 gap-3 rounded-b-[1.25rem] bg-inherit px-5 pt-3 pb-5';
 const act = (fn: () => CommandResult) => void respond(fn());
 const p_balance = (data: { ledger: Parameters<typeof balanceOf>[0] }, id: string | null) => (id ? balanceOf(data.ledger, id) : 0);
 
@@ -30,7 +31,8 @@ export function PendingPanel() {
   };
 
   const confirmBar = (confirmLabel: string, tone: 'primary' | 'amber' = 'primary') => (
-    <div className="mt-4 grid grid-cols-2 gap-3">
+    // Pinned to the bottom of the sheet while the panel is on screen, so the decision never scrolls away.
+    <div className={STICKY_BAR}>
       <button type="button" className="btn btn-outline" onClick={() => act(cancelPending)}>
         Cancel
       </button>
@@ -41,7 +43,7 @@ export function PendingPanel() {
   );
 
   const frame = (title: string, body: React.ReactNode, warn = false) => (
-    <section aria-label={title} className={`anim-rise mt-4 rounded-[1.25rem] border p-5 ${warn ? 'border-amber/40 bg-amber-tint/60' : 'border-line bg-emerald-wash'}`} data-testid="pending-panel">
+    <section aria-label={title} className={`anim-rise mt-4 rounded-[1.25rem] border p-5 ${warn ? 'border-amber/40 bg-amber-tint' : 'border-line bg-emerald-wash'}`} data-testid="pending-panel">
       <p className="eyebrow mb-2">{title}</p>
       {body}
     </section>
@@ -162,7 +164,7 @@ export function PendingPanel() {
               </li>
             ))}
           </ul>
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className={STICKY_BAR}>
             <button type="button" className="btn btn-outline" onClick={() => act(cancelPending)}>
               Remove
             </button>

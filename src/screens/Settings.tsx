@@ -80,13 +80,37 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-2xl px-4 pb-32 md:px-10">
       <PageHeader eyebrow="Preferences" title="Settings" />
+      <nav aria-label="Settings sections" className="sticky top-0 z-10 -mx-4 mb-4 no-scrollbar flex gap-2 overflow-x-auto bg-ivory/95 px-4 py-2 backdrop-blur md:-mx-10 md:px-10">
+        {(
+          [
+            ['shop-title', 'Shop'],
+            ['lang-title', 'Language & voice'],
+            ['cloud-title', 'Backup'],
+            ['data-title', 'Data'],
+            ['pin-title', 'PIN lock'],
+            ['privacy-title', 'Privacy'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className="chip min-h-10 shrink-0"
+            onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
 
       <section className="card p-5 md:p-6" aria-labelledby="shop-title">
-        <h2 id="shop-title" className="text-[1.5rem] text-ink">
+        <h2 id="shop-title" className="h-section">
           Shop
         </h2>
+        <label htmlFor="settings-shop" className="mt-4 block text-sm font-medium text-ink-2">
+          Shop name
+        </label>
         <form
-          className="mt-4 flex gap-2"
+          className="mt-1.5 flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (shopName.trim()) {
@@ -95,17 +119,14 @@ export function Settings() {
             }
           }}
         >
-          <label htmlFor="settings-shop" className="sr-only">
-            Shop name
-          </label>
           <input id="settings-shop" className="field" value={shopName} onChange={(e) => setShopName(e.target.value)} maxLength={40} />
           <button className="btn btn-outline shrink-0" type="submit">
             Save
           </button>
         </form>
         <div className="mt-4 border-t border-line pt-4">
-          <a href="#/welcome" className="btn btn-outline w-full sm:w-auto" data-testid="settings-welcome">
-            <Sparkles size={18} aria-hidden /> Open welcome page
+          <a href="#/welcome" className="link-quiet" data-testid="settings-welcome">
+            <Sparkles size={16} aria-hidden /> Open the welcome page
           </a>
         </div>
       </section>
@@ -113,7 +134,7 @@ export function Settings() {
       <CloudBackup />
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="lang-title">
-        <h2 id="lang-title" className="text-[1.5rem] text-ink">
+        <h2 id="lang-title" className="h-section">
           Language & voice
         </h2>
         <label htmlFor="settings-lang" className="mt-4 block text-sm font-medium text-ink-2">
@@ -194,7 +215,7 @@ export function Settings() {
       <LocalAiSettings />
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="data-title">
-        <h2 id="data-title" className="text-[1.5rem] text-ink">
+        <h2 id="data-title" className="h-section">
           Your data
         </h2>
         <p className="mt-2 flex gap-2 text-sm text-ink-2">
@@ -233,7 +254,7 @@ export function Settings() {
       )}
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="pin-title">
-        <h2 id="pin-title" className="flex items-center gap-2 text-[1.5rem] text-ink">
+        <h2 id="pin-title" className="flex items-center gap-2 h-section">
           <Lock size={20} aria-hidden /> Owner PIN
         </h2>
         <p className="mt-2 text-sm text-ink-2">
@@ -252,7 +273,7 @@ export function Settings() {
       </section>
 
       <section className="card mt-5 p-5 md:p-6" aria-labelledby="privacy-title" data-testid="privacy">
-        <h2 id="privacy-title" className="flex items-center gap-2 text-[1.5rem] text-ink">
+        <h2 id="privacy-title" className="flex items-center gap-2 h-section">
           <Mic size={20} aria-hidden /> Microphone and privacy
         </h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-ink-2">

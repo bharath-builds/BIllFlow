@@ -60,7 +60,7 @@ export function CurrentBillCard() {
   return (
     <section aria-labelledby="current-bill-title" className="card mb-6 p-5 md:p-7" data-testid="home-current-bill">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="current-bill-title" className="font-serif text-[1.5rem] text-ink">
+        <h2 id="current-bill-title" className="h-section">
           Current bill
         </h2>
         <a href="#/billing" className="inline-flex items-center gap-1 text-sm font-medium text-emerald">

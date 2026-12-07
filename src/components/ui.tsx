@@ -14,12 +14,13 @@ export function Eyebrow({ children, className = '' }: { children: ReactNode; cla
 
 export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <header className="flex items-end justify-between gap-4 pt-8 pb-6">
+    // Actions wrap under the title on narrow phones instead of covering it.
+    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-8 pb-6 md:pt-10">
       <div className="min-w-0">
-        {eyebrow && <Eyebrow className="mb-2">{eyebrow}</Eyebrow>}
+        {eyebrow && <Eyebrow className="mb-2 whitespace-nowrap">{eyebrow}</Eyebrow>}
         <h1 className="text-title text-ink md:text-[2.5rem]">{title}</h1>
       </div>
-      {children}
+      {children && <div className="flex max-w-full flex-wrap items-center gap-2">{children}</div>}
     </header>
   );
 }
@@ -177,3 +178,68 @@ export function Toggle({ checked, onChange, label, description, id }: { checked:
     </div>
   );
 }
+
+/**
+ * Pick one of a few options (Cash / UPI / Udhaar). A real radio group: arrow keys move the
+ * choice, and each option is a 44px target. Use instead of a <select> for 2–4 choices.
+ */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+  testId,
+  className = '',
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: readonly { value: T; label: ReactNode; disabled?: boolean }[];
+  label: string;
+  testId?: string;
+  className?: string;
+}) {
+  const enabled = options.filter((o) => !o.disabled);
+  const move = (dir: 1 | -1) => {
+    const i = enabled.findIndex((o) => o.value === value);
+    const next = enabled[(i + dir + enabled.length) % enabled.length];
+    if (next) onChange(next.value);
+  };
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      data-testid={testId}
+      className={`grid gap-1 rounded-full border border-line bg-ivory p-1 ${className}`}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      onKeyDown={(e) => {
+        const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        move(dir);
+        const group = e.currentTarget;
+        requestAnimationFrame(() => group.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+      }}
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on ? 0 : -1}
+            disabled={o.disabled}
+            onClick={() => onChange(o.value)}
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.95rem] font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-35 ${
+              on ? 'bg-paper text-ink shadow-[0_1px_2px_rgb(29_27_24/0.08),0_0_0_1px_var(--color-line-strong)]' : 'text-ink-3 hover:text-ink'
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+

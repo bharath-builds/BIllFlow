@@ -30,7 +30,7 @@ export function FirstBill() {
   return (
     <section aria-labelledby="first-bill-title" className="card mt-6 p-5 md:p-6" data-testid="first-bill">
       <p className="eyebrow">Your first bill</p>
-      <h2 id="first-bill-title" className="mt-1 text-[1.5rem] text-ink">
+      <h2 id="first-bill-title" className="mt-1 h-section">
         {firstBill ? 'Done — your first bill is saved.' : 'Make your first real bill'}
       </h2>
       <ol className="mt-3 space-y-3">

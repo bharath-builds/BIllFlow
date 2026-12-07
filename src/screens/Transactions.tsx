@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowRightLeft, BookOpen, ChevronDown, ReceiptText, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ReceiptText, RotateCcw, Undo2 } from 'lucide-react';
 import { SalesChart } from '../components/SalesChart';
 import { Amount, EmptyState, PageHeader } from '../components/ui';
 import { productName } from '../domain/catalog';
@@ -27,7 +27,7 @@ export function ActivityRow({ activity: a, subtitle, compact = false }: { activi
           <Icon size={18} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-ink ${a.voided ? 'line-through decoration-ink-3' : ''}`}>{a.title}</span>
+          <span className={`line-clamp-2 block break-words text-ink ${a.voided ? 'line-through decoration-ink-3' : ''}`}>{a.title}</span>
           <span className="num block text-sm text-ink-3">
             {subtitle}
             {a.voided && ' · reversed'}
@@ -132,69 +132,79 @@ export function Transactions() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 pb-32 md:px-10">
-      <PageHeader eyebrow="Reports" title="Transactions" />
+      <PageHeader eyebrow="Reports" title="Sales & payments" />
 
-      <section aria-labelledby="summary-title" className="card p-5 md:p-7" data-testid="daily-summary">
-        <h2 id="summary-title" className="text-[1.6rem] text-ink">
-          Today’s summary
-        </h2>
-        <p className="mt-1 text-sm text-ink-3">India Standard Time. Revenue, collections and udhaar are kept separate.</p>
-
-        <div className="mt-6 grid gap-6 md:grid-cols-3">
-          <div>
-            <p className="eyebrow">Revenue</p>
-            <p className="num mt-2 text-[2.2rem] leading-none text-ink" data-testid="summary-sales">
+      {/* Today's three numbers stay pinned while the history scrolls. */}
+      <section aria-label="Today" className="sticky top-0 z-10 -mx-4 bg-ivory/95 px-4 py-2 backdrop-blur md:-mx-10 md:px-10" data-testid="daily-summary">
+        <dl className="card grid grid-cols-3 divide-x divide-line py-3">
+          <div className="min-w-0 px-3 md:px-5">
+            <dt className="truncate text-xs font-medium text-ink-3">Sales today</dt>
+            <dd className="num mt-0.5 truncate text-[1.35rem] leading-tight text-ink md:text-[1.8rem]" data-testid="summary-sales">
               {formatINR(s.salesPaise)}
-            </p>
-            <p className="mt-1 text-sm text-ink-3">
-              Total sales · <span className="num">{s.billCount}</span> bill{s.billCount === 1 ? '' : 's'}
-            </p>
-            <dl className="mt-4 space-y-1 text-sm">
-              <div className="flex justify-between text-ink-2">
-                <dt>Cash sales</dt>
-                <dd className="num">{formatINR(s.cashSalesPaise)}</dd>
-              </div>
-              <div className="flex justify-between text-ink-2">
-                <dt>Credit sales</dt>
-                <dd className="num">{formatINR(s.creditSalesPaise)}</dd>
-              </div>
-            </dl>
+            </dd>
           </div>
-          <div className="md:border-l md:border-line md:pl-6">
-            <p className="eyebrow">Collections</p>
-            <p className="num mt-2 text-[2.2rem] leading-none text-emerald" data-testid="summary-cash">
+          <div className="min-w-0 px-3 md:px-5">
+            <dt className="truncate text-xs font-medium text-ink-3">Cash in</dt>
+            <dd className="num mt-0.5 truncate text-[1.35rem] leading-tight text-emerald md:text-[1.8rem]" data-testid="summary-cash">
               {formatINR(s.cashReceivedPaise)}
-            </p>
-            <p className="mt-1 text-sm text-ink-3">Total cash received</p>
-            <dl className="mt-4 space-y-1 text-sm">
-              <div className="flex justify-between text-ink-2">
-                <dt>From cash sales</dt>
-                <dd className="num">{formatINR(s.cashSalesPaise)}</dd>
-              </div>
-              <div className="flex justify-between text-ink-2">
-                <dt>Udhaar repayments</dt>
-                <dd className="num" data-testid="summary-repayments">
-                  {formatINR(s.repaymentsPaise)}
-                </dd>
-              </div>
-            </dl>
+            </dd>
           </div>
-          <div className="md:border-l md:border-line md:pl-6">
-            <p className="eyebrow">Outstanding</p>
-            <p className="num mt-2 text-[2.2rem] leading-none text-amber" data-testid="summary-outstanding">
+          <div className="min-w-0 px-3 md:px-5">
+            <dt className="truncate text-xs font-medium text-ink-3">Udhaar due</dt>
+            <dd className="num mt-0.5 truncate text-[1.35rem] leading-tight text-amber md:text-[1.8rem]" data-testid="summary-outstanding">
               {formatINR(s.outstandingPaise)}
-            </p>
-            <p className="mt-1 text-sm text-ink-3">Udhaar pending across all customers (all time)</p>
+            </dd>
           </div>
-        </div>
+        </dl>
+      </section>
 
-        <div className="mt-8 border-t border-line pt-6">
+      <section aria-labelledby="summary-title" className="card mt-3 p-5 md:p-7">
+        <h2 id="summary-title" className="h-section">
+          Today’s breakdown
+        </h2>
+        <p className="mt-1 text-sm text-ink-3">India time. Sales, cash in hand and udhaar are counted separately; UPI goes to the bank.</p>
+        <div className="mt-5 grid gap-6 md:grid-cols-2">
+          <dl className="space-y-2 text-[0.95rem]">
+            <p className="eyebrow">Sales · <span className="num">{s.billCount}</span> bill{s.billCount === 1 ? '' : 's'}</p>
+            <div className="flex justify-between text-ink-2">
+              <dt>Cash sales</dt>
+              <dd className="num">{formatINR(s.cashSalesPaise)}</dd>
+            </div>
+            <div className="flex justify-between text-ink-2">
+              <dt>UPI sales</dt>
+              <dd className="num">{formatINR(s.upiSalesPaise)}</dd>
+            </div>
+            <div className="flex justify-between text-ink-2">
+              <dt>Udhaar sales</dt>
+              <dd className="num">{formatINR(s.creditSalesPaise)}</dd>
+            </div>
+          </dl>
+          <dl className="space-y-2 border-t border-line pt-5 text-[0.95rem] md:border-t-0 md:border-l md:pt-0 md:pl-6">
+            <p className="eyebrow">Cash in</p>
+            <div className="flex justify-between text-ink-2">
+              <dt>From cash sales</dt>
+              <dd className="num">{formatINR(s.cashSalesPaise)}</dd>
+            </div>
+            <div className="flex justify-between text-ink-2">
+              <dt>Udhaar repayments</dt>
+              <dd className="num" data-testid="summary-repayments">
+                {formatINR(s.repaymentsPaise)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <a href="#/customers" className="link-quiet mt-3">
+          See who owes <ChevronRight size={16} aria-hidden />
+        </a>
+
+        <div className="mt-6 border-t border-line pt-6">
           <p className="eyebrow mb-4">Sales · last 7 days</p>
           <SalesChart days={week} />
         </div>
       </section>
 
-      <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter transactions">
+      <h2 className="h-section mt-10 px-1">History</h2>
+      <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto" role="group" aria-label="Filter transactions">
         {(
           [
             ['all', 'All'],

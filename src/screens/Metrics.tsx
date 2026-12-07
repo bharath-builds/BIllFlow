@@ -68,16 +68,41 @@ export function Metrics() {
         <Tile label="Reversed bills" value={String(m.reversedBills)} hint="corrections after saving" />
       </div>
 
+      <section className="card mt-5 p-5" aria-label="Voice share against target">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="min-w-0 font-medium text-ink">By voice today</p>
+          <p className="num shrink-0 text-sm whitespace-nowrap text-ink-3">
+            <span className={m.voiceShare !== null && m.voiceShare >= 0.7 ? 'text-emerald' : 'text-ink'}>{pct(m.voiceShare)}</span> · target 70%
+          </p>
+        </div>
+        {/* Bullet bar: the fill is today, the dark tick is the pilot target. */}
+        <div
+          className="relative mt-3 h-3 rounded-full bg-sand"
+          role="meter"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={m.voiceShare === null ? undefined : Math.round(m.voiceShare * 100)}
+          aria-label={`Voice share ${pct(m.voiceShare)}, target 70%`}
+        >
+          <span
+            className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ${m.voiceShare !== null && m.voiceShare >= 0.7 ? 'bg-emerald' : 'bg-amber'}`}
+            style={{ width: `${Math.round((m.voiceShare ?? 0) * 100)}%` }}
+          />
+          <span className="absolute -top-1 -bottom-1 left-[70%] w-0.5 rounded-full bg-ink" aria-hidden />
+        </div>
+        <p className="mt-2 text-xs text-ink-3">{m.voiceShare === null ? 'No bills saved today yet.' : m.voiceShare >= 0.7 ? 'At or above the pilot target.' : 'Below the pilot target so far today.'}</p>
+      </section>
+
       <section className="card mt-5 p-5" aria-label="Pilot targets">
-        <h2 className="flex items-center gap-2 text-[1.3rem] text-ink">
+        <h2 className="flex items-center gap-2 h-section">
           <Activity size={20} aria-hidden /> Pilot targets
         </h2>
         <p className="mt-1 text-sm text-ink-3">Proposed gates for a 2-week, 5-shop pilot. Not achieved results.</p>
         <ul className="mt-3 divide-y divide-line">
           {targets.map((t) => (
-            <li key={t.label} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+            <li key={t.label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm">
               <span className="text-ink-2">{t.label}</span>
-              <span className="num shrink-0 text-right">
+              <span className="num ml-auto text-right">
                 <span className={t.met === true ? 'text-emerald' : t.met === false ? 'text-amber' : 'text-ink'}>{t.now}</span>
                 <span className="text-ink-3"> · target {t.target}</span>
               </span>

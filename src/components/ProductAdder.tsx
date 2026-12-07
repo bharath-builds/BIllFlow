@@ -9,7 +9,7 @@ import { formatINR, parseRupeeInput, UNIT_LABEL } from '../utils/money';
  * Add a product to the current bill by hand: search, pick, set quantity and
  * rate, Add. Used on the Billing screen and on Home's current-bill card.
  */
-export function ProductAdder({ products, lang, inputId = 'product-search', placeholder = 'Add by typing a product — daal, atta…' }: { products: Product[]; lang: Lang; inputId?: string; placeholder?: string }) {
+export function ProductAdder({ products, lang, inputId = 'product-search', placeholder = 'Add a product — daal, atta…' }: { products: Product[]; lang: Lang; inputId?: string; placeholder?: string }) {
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Product | null>(null);
   const [qty, setQty] = useState('1');

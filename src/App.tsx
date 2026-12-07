@@ -8,6 +8,7 @@ import { BottomNav, Sidebar } from './components/Nav';
 import { ReceiptSheet } from './components/ReceiptSheet';
 import { ReminderSheet } from './components/ReminderSheet';
 import { Toast } from './components/Toast';
+import { OfflineBanner } from './components/OfflineBanner';
 import { Billing } from './screens/Billing';
 import { CustomerProfile, Customers } from './screens/Customers';
 import { CatalogueSetup } from './screens/CatalogueSetup';
@@ -120,6 +121,7 @@ export function App() {
       </a>
       <Sidebar route={route} />
       <main id="main" className="min-w-0 flex-1">
+        <OfflineBanner />
         <Screen route={route} />
       </main>
       {showFab && (

@@ -114,6 +114,7 @@ test.describe('BillFlow', () => {
     await expect(response(page).last()).toContainText('120');
     await page.keyboard.press('Escape');
     await page.goto('/#/products');
+    await page.getByRole('button', { name: 'Edit Sona Masoori Rice' }).click();
     await page.getByRole('button', { name: 'Remove Sona Masoori Rice' }).click();
     await page.getByTestId('confirm-remove-product').click();
     await expect(page.getByText('No products yet')).toBeVisible();
@@ -235,6 +236,7 @@ test.describe('BillFlow', () => {
     await page.getByTestId('add-qty').fill('3');
     await page.getByTestId('add-item').click();
     await expect(page.getByTestId('payable')).toHaveText('₹120');
+    await page.getByTestId('add-discount').click();
     await page.getByTestId('discount-input').fill('20');
     await page.getByRole('button', { name: 'Apply' }).click();
     await expect(page.getByTestId('payable')).toHaveText('₹100');
