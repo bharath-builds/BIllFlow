@@ -56,9 +56,14 @@ const RATE_LINKERS = new Set(['ka', 'ki', 'ke', 'का', 'की', 'के', 'p
 /** Paid by UPI (any app). Brand names are the same in every language. */
 export const UPI_WORDS = ['upi', 'online', 'phonepe', 'phone pe', 'gpay', 'google pay', 'paytm', 'qr', 'यूपीआई', 'ऑनलाइन', 'యూపీఐ', 'யுபிஐ', 'ইউপিআই',
   // with case endings: Marathi -ने/-वर, Telugu -తో/-లో, Tamil -இல், Bengali -তে/-এ
-  'यूपीआय', 'यूपीआयने', 'यूपीआयवर', 'यूपीआईसे', 'యూపీఐతో', 'యూపీఐలో', 'யுபிஐயில்', 'யுபிஐல', 'ইউপিআইতে', 'ইউপিআইয়ে'];
+  'यूपीआय', 'यूपीआयने', 'यूपीआयवर', 'यूपीआईसे', 'యూపీఐతో', 'యూపీఐలో', 'யுபிஐயில்', 'யுபிஐல', 'ইউপিআইতে', 'ইউপিআইয়ে',
+  // App names and "scanned", in each script.
+  'scan', 'scanned', 'scan kiya', 'scan kar liya', 'g pay', 'pe pe', 'bhim', 'स्कैन', 'फोनपे', 'फ़ोनपे', 'फोन पे', 'फ़ोन पे', 'गूगल पे', 'जीपे', 'पेटीएम', 'भीम',
+  'ఫోన్ పే', 'ఫోన్పే', 'గూగుల్ పే', 'జీపే', 'ఆన్లైన్', 'స్కాన్', 'పేటీఎం', 'போன் பே', 'கூகுள் பே', 'ஸ்கேன்', 'ফোন পে', 'গুগল পে', 'স্ক্যান', 'পেটিএম'];
 const PERCENT_WORDS = new Set(['percent', 'pratishat', 'प्रतिशत', 'परसेंट', 'శాతం', 'சதவீதம்', 'टक्के', 'শতাংশ']);
-const NEUTRAL_REPLY_WORDS = new Set(['kar', 'do', 'karo', 'please', 'ji', 'ok', 'okay', 'save', 'bhai', 'wahi', 'vahi', 'that', 'one', 'हाँ', 'जी', 'दो', 'कर', 'करो', 'वही', ',']);
+const NEUTRAL_REPLY_WORDS = new Set(['kar', 'do', 'karo', 'please', 'ji', 'ok', 'okay', 'save', 'bhai', 'wahi', 'vahi', 'that', 'one', 'हाँ', 'जी', 'दो', 'कर', 'करो', 'वही', ',',
+  // "nahi chahiye", "bas itna hi chahiye": "want" adds nothing to a short reply (kept out of the phrases so "noodles chahiye" still finds noodles).
+  'chahiye', 'chaiye', 'चाहिए', 'andi', 'అండి', 'thanks', 'thank you']);
 
 /**
  * Product retrieval, in levels:
@@ -673,6 +678,8 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     return make('SAVE_CREDIT_BILL', { customer: customer(), ...(refs.pronoun ? { byPronoun: true } : {}), ...(withQty.length ? { items: withQty } : {}) });
   }
   if (has('cash')) return make('SAVE_CASH_BILL');
+  // "bas", "ho gaya", "that's all", "అంతే": the shopkeeper is done, when said on its own (not "bas 2 kilo").
+  if (isWholeReply(words, lex.keywords.finishBill, lex)) return make('SAVE_CASH_BILL');
   if (has('clear')) return make('CLEAR_BILL');
   if (has('removeDiscount')) return make('REMOVE_DISCOUNT');
 

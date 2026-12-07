@@ -37,7 +37,7 @@ export interface RepairContext {
 type Kind = 'exact' | 'word';
 
 /** Keyword groups where a wrong guess would move money or commit something: never guessed from a near miss. */
-const EXACT_GROUPS = new Set(['cash', 'credit', 'payment', 'paidNow', 'splitRest', 'confirm', 'clear', 'cancelBill']);
+const EXACT_GROUPS = new Set(['cash', 'credit', 'payment', 'paidNow', 'splitRest', 'confirm', 'clear', 'cancelBill', 'finishBill']);
 interface Entry {
   surface: string;
   key: string;

@@ -12,6 +12,8 @@ export type CoreKeywordGroup =
   | 'payment'
   | 'credit'
   | 'cash'
+  /** "bas", "ho gaya", "that's all": finishes the open bill as cash, only when said on its own. */
+  | 'finishBill'
   | 'createCustomer'
   | 'removeDiscount'
   | 'discount'
