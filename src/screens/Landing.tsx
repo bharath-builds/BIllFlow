@@ -237,106 +237,88 @@ function Header(props: LandingProps & { scrolled: boolean }) {
 
 function Hero(props: LandingProps) {
   return (
-    <section id="top" className="relative isolate" aria-labelledby="hero-title">
-      {/* Full-bleed photograph on wide screens; its warm left side carries the copy. */}
-      <div className="absolute inset-0 -z-10 hidden lg:block" aria-hidden>
-        <img src={HERO_IMG} alt="" className="h-full w-full object-cover object-[72%_center] anim-fade" fetchPriority="high" />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(90deg, var(--color-ivory) 0%, var(--color-ivory) 26%, rgb(246 242 233 / 0.82) 40%, rgb(246 242 233 / 0.15) 58%, transparent 70%)',
-          }}
-        />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ivory to-transparent" />
-        <div className="lp-grain absolute inset-0" />
-      </div>
+    <section id="top" className="relative isolate overflow-x-clip" aria-labelledby="hero-title">
+      <div className="lp-grain pointer-events-none absolute inset-0 -z-10 opacity-[0.03]" aria-hidden />
 
-      <div className="mx-auto max-w-7xl px-5 pt-28 pb-14 md:px-8 md:pt-32 lg:flex lg:min-h-[min(100dvh,52rem)] lg:items-center lg:pb-28">
-        <div className="max-w-[37rem]">
-          <div className="anim-rise inline-flex items-center gap-2.5 rounded-full border border-emerald/15 bg-paper/70 py-1.5 pr-4 pl-2 text-[0.82rem] text-ink-2 shadow-soft backdrop-blur">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald text-white">
-              <Wave bars={3} className="h-2.5" />
-            </span>
-            Voice billing for Indian shops
-            <span className="hidden text-ink-3 sm:inline">· हिंदी · English · తెలుగు</span>
-          </div>
+      <div className="mx-auto max-w-7xl px-5 pt-28 pb-16 md:px-8 md:pt-32 lg:pt-36 lg:pb-24">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[0.94fr_1.06fr] lg:gap-14 xl:gap-20">
+          {/* Left editorial column */}
+          <div className="max-w-[31.5rem]">
+            <p className="font-serif text-[1.24rem] italic text-ink-2">For India’s neighbourhood counters</p>
 
-          <h1 id="hero-title" className="lp-display mt-7 text-[clamp(4rem,10.5vw,8.25rem)] text-ink">
-            <span className="anim-rise block" style={{ animationDelay: '0ms' }}>
-              Speak.
-            </span>{' '}
-            <span className="anim-rise block" style={{ animationDelay: '60ms' }}>
-              Bill.
-            </span>{' '}
-            <span className="anim-rise block italic text-emerald" style={{ animationDelay: '120ms' }}>
-              Done.
-            </span>
-          </h1>
+            <h1 id="hero-title" className="lp-display mt-3 text-[clamp(3.6rem,6.6vw,6rem)] leading-[0.91] tracking-[-0.03em] text-ink">
+              <span className="block">Speak.</span>
+              <span className="block">
+                Bill. <em className="italic text-emerald">Done.</em>
+              </span>
+            </h1>
 
-          <p className="anim-rise mt-7 max-w-[32rem] text-[1.14rem] leading-relaxed text-ink-2" style={{ animationDelay: '180ms' }}>
-            Say the bill the way you talk. BillFlow writes it down, adds it up, keeps the udhaar khata and answers{' '}
-            <span className="font-serif text-[1.25rem] text-ink italic">“aaj kitna bika?”</span> — and nothing is saved until you say{' '}
-            <span className="font-medium text-emerald">haan</span>.
-          </p>
+            <p className="mt-6 max-w-[27.5rem] text-[1.06rem] leading-[1.65] text-ink-2">
+              Say what the customer bought, the way you normally talk. BillFlow writes the bill, keeps the udhaar khata, and answers{' '}
+              <span className="font-serif text-[1.24rem] text-ink italic">“aaj kitna bika?”</span> — nothing saves until you say{' '}
+              <span className="font-medium text-emerald">haan</span>.
+            </p>
 
-          <div className="anim-rise mt-9 flex flex-col gap-3 sm:flex-row sm:items-center" style={{ animationDelay: '240ms' }}>
-            {!props.hasOwnShop && (
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              {!props.hasOwnShop && (
+                <button
+                  type="button"
+                  onClick={props.onSetup}
+                  data-testid="setup-shop"
+                  className="group inline-flex min-h-[3.3rem] items-center justify-center gap-2.5 rounded-full bg-emerald px-7 text-[1rem] font-medium text-white shadow-[0_1px_2px_rgb(21_77_59/0.2),0_10px_22px_-12px_rgb(30_106_81/0.55)] transition-all hover:bg-emerald-deep active:scale-[0.98]"
+                >
+                  Set up my shop
+                  <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={props.onSetup}
-                data-testid="setup-shop"
-                className="group inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full bg-emerald px-7 text-[1.04rem] font-semibold text-white shadow-[0_10px_30px_-10px_rgb(30_106_81/0.7)] transition-all hover:bg-emerald-deep hover:shadow-[0_14px_34px_-10px_rgb(30_106_81/0.8)] active:scale-[0.98]"
+                onClick={props.onDemo}
+                data-testid="try-demo"
+                className={`inline-flex min-h-[3.3rem] items-center justify-center rounded-full px-7 text-[1rem] font-medium transition-all active:scale-[0.98] ${
+                  props.hasOwnShop
+                    ? 'bg-emerald text-white shadow-[0_1px_2px_rgb(21_77_59/0.2),0_10px_22px_-12px_rgb(30_106_81/0.55)] hover:bg-emerald-deep'
+                    : 'border border-line-strong bg-paper text-ink hover:border-ink-3 hover:bg-sand/40'
+                }`}
               >
-                <Store size={20} aria-hidden /> Set up my shop
-                <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+                Try the demo
+              </button>
+            </div>
+
+            {props.accounts && !props.signedIn && (
+              <button
+                type="button"
+                onClick={props.onSignIn}
+                data-testid="welcome-sign-in"
+                className="mt-4 text-[0.92rem] text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink-3"
+              >
+                Already have a shop? Sign in
               </button>
             )}
-            <button
-              type="button"
-              onClick={props.onDemo}
-              data-testid="try-demo"
-              className={`inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full px-7 text-[1.04rem] font-semibold transition-all active:scale-[0.98] ${
-                props.hasOwnShop
-                  ? 'bg-emerald text-white shadow-[0_10px_30px_-10px_rgb(30_106_81/0.7)] hover:bg-emerald-deep'
-                  : 'border border-line-strong bg-paper/80 text-ink backdrop-blur hover:border-ink-3'
-              }`}
-            >
-              <Sparkles size={19} aria-hidden /> Try Demo
-            </button>
+
+            <div className="mt-9 border-t border-line pt-5">
+              <p className="text-[0.86rem] text-ink-2">हिंदी · English · తెలుగు · தமிழ் · मराठी · বাংলা</p>
+              <p className="mt-1.5 text-[0.82rem] text-ink-3">Books stay private on your phone. The demo runs on a sample shop.</p>
+            </div>
           </div>
-          {props.accounts && !props.signedIn && (
-            <button
-              type="button"
-              onClick={props.onSignIn}
-              data-testid="welcome-sign-in"
-              className="anim-rise mt-4 text-[0.95rem] text-ink-2 underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink-3"
-              style={{ animationDelay: '270ms' }}
-            >
-              I already have an account — sign in
-            </button>
-          )}
-          <p className="anim-rise mt-3 text-sm text-ink-3" style={{ animationDelay: '300ms' }}>
-            The demo is a sample shop with a guided walkthrough, kept apart from your own books.
-          </p>
 
-          <ul className="anim-rise mt-10 flex flex-wrap gap-x-6 gap-y-2.5 text-[0.9rem] text-ink-2" style={{ animationDelay: '340ms' }}>
-            {['Installs like an app', 'Books stay on your phone', 'Voice or touch, your choice'].map((t) => (
-              <li key={t} className="inline-flex items-center gap-2">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-tint text-emerald">
-                  <Check size={13} strokeWidth={3} aria-hidden />
-                </span>
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      {/* Phones and tablets: the photograph as its own card under the copy. */}
-      <div className="px-5 pb-6 md:px-8 lg:hidden">
-        <div className="overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-30px_rgb(29_27_24/0.5)]">
-          <img src={HERO_IMG} alt="A shopkeeper speaking a bill into his phone at his kirana counter" className="aspect-[4/3.2] w-full object-cover object-[80%_center] md:aspect-[16/9]" />
+          {/* Right framed photograph */}
+          <figure className="rounded-[2rem] border border-line bg-paper p-2.5 shadow-[0_32px_72px_-36px_rgb(29_27_24/0.26)] sm:p-3">
+            <div className="overflow-hidden rounded-[1.45rem] bg-sand">
+              <img
+                src={HERO_IMG}
+                alt="A shopkeeper speaking a bill into his phone at his kirana counter"
+                fetchPriority="high"
+                className="aspect-[4/3.2] w-full object-cover object-[86%_28%] sm:aspect-[16/10] lg:aspect-[5/4.5]"
+              />
+            </div>
+            <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-2.5 pt-3 pb-1">
+              <span className="font-serif text-[1.12rem] italic text-ink" lang="hi">
+                “Daal 2 kilo 180, chawal 5 kilo 300”
+              </span>
+              <span className="text-[0.76rem] tracking-wide text-ink-3">Voice billing at the counter</span>
+            </figcaption>
+          </figure>
         </div>
       </div>
     </section>
