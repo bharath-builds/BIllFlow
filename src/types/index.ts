@@ -6,7 +6,8 @@
 
 export type Lang = 'hi' | 'te' | 'ta' | 'mr' | 'bn' | 'en';
 
-export type Unit = 'kg' | 'g' | 'l' | 'ml' | 'packet' | 'piece' | 'dozen';
+/** metre: cloth by length; strip: a medicine strip (patta); pair: shoes, socks (jodi). */
+export type Unit = 'kg' | 'g' | 'l' | 'ml' | 'packet' | 'piece' | 'dozen' | 'metre' | 'strip' | 'pair';
 
 export interface Product {
   id: string;
@@ -123,6 +124,8 @@ export interface BillItem {
    * spoken amount ("50 ka chawal"). A derived rate never silently replaces a catalogue price.
    */
   rateFrom?: 'derived' | 'amount';
+  /** Size or colour said for this line ("XL", "size 32, blue"). The same product in another size is another line. */
+  variant?: string;
 }
 
 export interface DraftBill {
@@ -230,7 +233,11 @@ export interface ShopSettings {
   pinHash?: string | null;
 }
 
-export type ShopCategory = 'grocery' | 'supermarket' | 'vegetables' | 'clothing' | 'stationery' | 'tea_stall' | 'general' | 'other';
+/**
+ * The kinds of shop onboarding offers today: kirana/grocery, clothing, medical and other.
+ * The older values are still read (shops created before) and treated as the closest of the four.
+ */
+export type ShopCategory = 'grocery' | 'clothing' | 'medical' | 'other' | 'supermarket' | 'vegetables' | 'stationery' | 'tea_stall' | 'general';
 
 export interface AppData {
   version: number;
@@ -338,6 +345,8 @@ export interface ParsedItem {
   priceKind: PriceKind | null;
   /** A line already worked out by a follow-up answer ("kitne?" → "3"): placed as is. */
   preset?: Omit<BillItem, 'id'>;
+  /** Size or colour said with the item ("shirt XL", "jeans 32 size", "neeli saree"). */
+  variant?: string;
 }
 
 export interface CustomerRef {

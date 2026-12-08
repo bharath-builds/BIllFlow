@@ -1,11 +1,12 @@
+import type { BillItem } from '../types';
 import { ArrowRight, Banknote, Lightbulb, Smartphone, Trash2 } from 'lucide-react';
+import { lineName } from '../domain/business';
 import { totalsOf } from '../domain/billing';
-import { productName } from '../domain/catalog';
 import { removeDraftItem, saveCashBill, saveUpiBill, useStore } from '../state/store';
 import { respond } from '../state/voiceController';
 import type { Lang } from '../types';
 import { formatINR, formatQty, UNIT_LABEL } from '../utils/money';
-import { ProductAdder } from './ProductAdder';
+import { ProductAdder, searchHint } from './ProductAdder';
 
 /** What to say, in the shop's language: add more, take one out, save. */
 const TIPS: Partial<Record<Lang, { add: string; remove: string; save: string[] }>> = {
@@ -52,10 +53,7 @@ export function CurrentBillCard() {
   const { draft, products, settings } = data;
   const totals = totalsOf(draft);
   const empty = draft.items.length === 0;
-  const nameOf = (productId: string | null, fallback: string) => {
-    const p = productId ? products.find((x) => x.id === productId) : undefined;
-    return p ? productName(p, settings.lang) : fallback;
-  };
+  const nameOf = (i: BillItem) => lineName(i, i.productId ? products.find((x) => x.id === i.productId) : undefined, settings.lang);
 
   return (
     <section aria-labelledby="current-bill-title" className="card mb-6 p-5 md:p-7" data-testid="home-current-bill">
@@ -75,14 +73,14 @@ export function CurrentBillCard() {
           {draft.items.map((i) => (
             <li key={i.id} className="flex items-center justify-between gap-3 py-2.5" data-testid="home-bill-item">
               <div className="min-w-0">
-                <p className="truncate font-medium text-ink">{nameOf(i.productId, i.name)}</p>
+                <p className="truncate font-medium text-ink">{nameOf(i)}</p>
                 <p className="num text-sm text-ink-3">
                   {formatQty(i.qtyMilli)} {UNIT_LABEL[i.unit]} × {formatINR(i.ratePaise)}
                 </p>
               </div>
               <div className="flex items-center gap-1">
                 <span className="num text-ink">{formatINR(i.totalPaise)}</span>
-                <button type="button" className="icon-btn h-10 w-10 text-danger" aria-label={`Remove ${nameOf(i.productId, i.name)}`} onClick={() => removeDraftItem(i.id)}>
+                <button type="button" className="icon-btn h-10 w-10 text-danger" aria-label={`Remove ${nameOf(i)}`} onClick={() => removeDraftItem(i.id)}>
                   <Trash2 size={17} />
                 </button>
               </div>
@@ -92,7 +90,7 @@ export function CurrentBillCard() {
       )}
 
       <div className="mt-4">
-        <ProductAdder products={products} lang={settings.lang} inputId="home-product-search" placeholder="Add a product by hand — search daal, atta…" />
+        <ProductAdder products={products} lang={settings.lang} inputId="home-product-search" placeholder={`Add a product by hand — search ${searchHint(products, settings.lang)}`} />
       </div>
 
       {!empty && (

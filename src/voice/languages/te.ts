@@ -63,7 +63,7 @@ export const te: LanguagePack = {
     remember: ['eppudu', 'eppudoo', 'gurtu pettuko', 'gurthu pettuko', 'ఎప్పుడూ', 'గుర్తు పెట్టుకో', 'గుర్తుంచుకో'],
     filler: ['ki', 'ku', 'ni', 'lo', 'gaaru', 'garu', 'ka', 'ఎంత', 'కి', 'కు', 'ని', 'లో', 'గారు', 'ది', 'ఉంది'],
   },
-  unitNames: { kg: 'కిలో', g: 'గ్రాములు', l: 'లీటర్', ml: 'ml', packet: 'ప్యాకెట్', piece: 'ముక్క', dozen: 'డజన్' },
+  unitNames: { kg: 'కిలో', g: 'గ్రాములు', l: 'లీటర్', ml: 'ml', packet: 'ప్యాకెట్', piece: 'ముక్క', dozen: 'డజన్', metre: 'మీటర్', strip: 'స్ట్రిప్', pair: 'జత' },
   messages: {
     itemsAdded: (n, t) => `${n} వస్తువులు జోడించాను. మొత్తం ${t} రూపాయలు.`,
     itemAdded: (name, q, u, line) => `${name} ${q} ${u}, ${line} రూపాయలు.`,

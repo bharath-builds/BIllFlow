@@ -58,6 +58,9 @@ addUnit('ml', ['ml', 'mls', 'millilitre', 'milliliter', 'millilitres', 'मि�
 addUnit('piece', ['pc', 'pcs', 'piece', 'pieces', 'nos', 'no', 'number', 'unit', 'units', 'each', 'ea', 'pce', 'पीस', 'नग', 'బిళ్ళ', 'பீஸ்', 'পিস']);
 addUnit('packet', ['packet', 'packets', 'pkt', 'pkts', 'pack', 'packs', 'pouch', 'sachet', 'box', 'पैकेट', 'ప్యాకెట్', 'பாக்கெட்', 'প্যাকেট']);
 addUnit('dozen', ['dozen', 'dozens', 'dz', 'doz', 'darjan', 'दर्जन', 'డజను', 'டஜன்', 'ডজন']);
+addUnit('metre', ['m', 'mtr', 'mtrs', 'metre', 'metres', 'meter', 'meters', 'मीटर', 'మీటర్', 'மீட்டர்', 'মিটার']);
+addUnit('strip', ['strip', 'strips', 'stp', 'patta', 'पत्ता', 'स्ट्रिप', 'స్ట్రిప్', 'ஸ்ட்ரிப்', 'স্ট্রিপ']);
+addUnit('pair', ['pair', 'pairs', 'pr', 'jodi', 'जोड़ी', 'జత', 'ஜோடி', 'জোড়া']);
 
 /**
  * A unit cell. "kg", "Kgs", "किलो" → kg. A pack size such as "500 g" or "1 L"

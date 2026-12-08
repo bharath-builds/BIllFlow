@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { businessOf } from '../domain/business';
+import { profileOf } from '../data/businesses';
 import { ArrowRight, Hand, Keyboard, Mic, MicOff, RotateCcw, SendHorizontal, Sparkles, Volume2, X } from 'lucide-react';
-import { DEMO_STEPS, EXAMPLES } from '../data/examples';
 import { closeAssistant, markDemoStep, useStore, type Exchange } from '../state/store';
 import { cancelVoice, replay, startListening, stopListening, submitTyped } from '../state/voiceController';
 import { getPack } from '../voice/languages';
@@ -151,6 +152,9 @@ export function AssistantSheet() {
   const endRef = useRef<HTMLDivElement>(null);
   const recent = exchanges.slice(-4);
   const demoMode = useStore((s) => s.data.settings.demoMode);
+  const profile = useStore((s) => profileOf(businessOf(s.data.settings.category)));
+  const DEMO_STEPS = profile.demoSteps;
+  const EXAMPLES = profile.examples;
   const demoDone = useStore((s) => s.demoProgress);
   const nextDemo = demoMode ? DEMO_STEPS.findIndex((_, i) => !demoDone.includes(i)) : -1;
   const runNextDemo = () => {

@@ -74,6 +74,7 @@ export interface NewItem {
   totalPaise?: number;
   uncertain?: boolean;
   rateFrom?: BillItem['rateFrom'];
+  variant?: string;
 }
 
 export function makeItem(input: NewItem): BillItem {
@@ -91,6 +92,7 @@ export function makeItem(input: NewItem): BillItem {
     totalPaise,
     ...(input.uncertain ? { uncertain: true } : {}),
     ...(input.rateFrom ? { rateFrom: input.rateFrom } : {}),
+    ...(input.variant ? { variant: input.variant } : {}),
   };
 }
 

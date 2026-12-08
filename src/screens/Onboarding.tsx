@@ -7,6 +7,8 @@ import { normalizePhone } from '../domain/reminders';
 import { startDemoShop, useStore } from '../state/store';
 import { navigate } from '../state/router';
 import type { Lang, ShopCategory } from '../types';
+import { BUSINESS_PROFILES, profileOf } from '../data/businesses';
+import { BUSINESSES, businessOf } from '../domain/business';
 import { LANGUAGE_ORDER, LANGUAGES, getPack } from '../voice/languages';
 import { listen, recognitionSupported, requestMicPermission, type ListenSession } from '../voice/recognition';
 import { toSpeechText } from '../voice/speechText';
@@ -20,16 +22,8 @@ import { hasVoiceFor, speak, stopSpeaking, synthesisSupported, voicesReady } fro
 
 type Step = 'welcome' | 'account' | 'language' | 'shop';
 
-const CATEGORIES: { id: ShopCategory; label: string }[] = [
-  { id: 'grocery', label: 'Kirana / Grocery' },
-  { id: 'supermarket', label: 'Supermarket' },
-  { id: 'vegetables', label: 'Vegetables & fruits' },
-  { id: 'clothing', label: 'Clothing' },
-  { id: 'stationery', label: 'Stationery' },
-  { id: 'tea_stall', label: 'Tea stall' },
-  { id: 'general', label: 'General store' },
-  { id: 'other', label: 'Other' },
-];
+/** Four kinds of shop, each with its own vocabulary, units and sample shop. */
+const CATEGORIES: { id: ShopCategory; label: string }[] = BUSINESSES.map((b) => ({ id: BUSINESS_PROFILES[b].category, label: BUSINESS_PROFILES[b].label }));
 
 interface Form {
   shopName: string;
@@ -52,14 +46,7 @@ const PROGRESS_KEY = 'billflow:onboarding';
 const emptyForm: Form = { shopName: '', category: null, ownerName: '', address: '', contactPhone: '', contactEmail: '' };
 
 /** The demo shop's details, filled in for the walkthrough. */
-export const DEMO_FORM: Form = {
-  shopName: 'Sharma Kirana Store',
-  category: 'grocery',
-  ownerName: 'Rajesh Sharma',
-  address: '12, Main Bazaar Road, Ameerpet, Hyderabad',
-  contactPhone: '9876543210',
-  contactEmail: 'sharma.kirana@example.com',
-};
+export const DEMO_FORM: Form = { ...BUSINESS_PROFILES.grocery.demoShop, category: 'grocery' };
 
 function loadProgress(lang: Lang): Progress {
   try {
@@ -535,7 +522,7 @@ function ShopStep(props: {
         demo={props.demo}
         index={props.demo ? 2 : 3}
         title="Tell us about your shop"
-        subtitle={props.demo ? 'A sample retail shop, filled in for you. Change anything, or just continue.' : 'Type, or tap the mic and say it. Only the first three are needed.'}
+        subtitle={props.demo ? 'A sample shop, filled in for you. Pick Clothing, Medical or Other to try that kind of shop, or just continue.' : 'Type, or tap the mic and say it. Only the first three are needed.'}
         onBack={props.onBack}
       />
       <form className="mt-6 space-y-5" onSubmit={(e) => (e.preventDefault(), void submit())} noValidate>
@@ -547,11 +534,23 @@ function ShopStep(props: {
           <legend className="text-sm font-medium text-ink-2">Type of shop</legend>
           <div className="mt-2 flex flex-wrap gap-2" data-testid="shop-category">
             {CATEGORIES.map((c) => (
-              <button key={c.id} type="button" className="chip" aria-pressed={form.category === c.id} onClick={() => setForm({ category: c.id })}>
+              <button
+                key={c.id}
+                type="button"
+                className="chip"
+                aria-pressed={form.category === c.id}
+                // Try Demo: each kind of shop opens its own sample shop, so its details change with it.
+                onClick={() => setForm(props.demo ? { ...profileOf(businessOf(c.id)).demoShop, category: c.id } : { category: c.id })}
+              >
                 {c.label}
               </button>
             ))}
           </div>
+          {form.category && (
+            <p className="mt-2 text-sm text-ink-3" data-testid="shop-category-knows">
+              The assistant understands: {profileOf(businessOf(form.category)).knows}
+            </p>
+          )}
           {errors.category && <p className="mt-1.5 text-sm text-danger">{errors.category}</p>}
         </fieldset>
 

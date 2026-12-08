@@ -29,7 +29,7 @@ import type { AppData, Lang, Product } from '../types';
  * everything the parser understands.
  */
 
-const UNITS: Unit[] = ['kg', 'g', 'l', 'ml', 'piece', 'packet', 'dozen'];
+const UNITS: Unit[] = ['kg', 'g', 'l', 'ml', 'piece', 'packet', 'dozen', 'metre', 'strip', 'pair'];
 const ACTIONS = ['add_items', 'choose', 'check_balance', 'record_payment', 'credit_bill', 'create_product', 'none'] as const;
 const MAX_STEPS = 3;
 const MONEY: Action[] = ['record_payment', 'credit_bill'];
@@ -220,12 +220,12 @@ export function toCommand(p: Proposal, text: string, products: ProductCandidate[
 
 const SYSTEM = `You help a billing app for an Indian shop understand ONE sentence from the shopkeeper (Hindi, Telugu, Tamil, Marathi, Bengali or English, often mixed).
 Reply with exactly one JSON object and nothing else. Allowed:
-{"action":"add_items","items":[{"productId":"<id from PRODUCTS>","qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen" or null,"price":<rupees said, or null>,"priceKind":"rate"|"total"|null}]}
-{"action":"choose","productIds":["<id>","<id>"],"qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen" or null}   (the shopkeeper asks for a need, a symptom or a use that 2 to 4 PRODUCTS fit, without saying which: the app asks which one)
+{"action":"add_items","items":[{"productId":"<id from PRODUCTS>","qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen|metre|strip|pair" or null,"price":<rupees said, or null>,"priceKind":"rate"|"total"|null}]}
+{"action":"choose","productIds":["<id>","<id>"],"qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen|metre|strip|pair" or null}   (the shopkeeper asks for a need, a symptom or a use that 2 to 4 PRODUCTS fit, without saying which: the app asks which one)
 {"action":"check_balance","customerId":"<id from CUSTOMERS>"}
 {"action":"record_payment","customerId":"<id from CUSTOMERS>","amount":<rupees said>}
 {"action":"credit_bill","customerId":"<id from CUSTOMERS>"}   (put the current bill on the customer's account)
-{"action":"create_product","name":"<product name>","sellPrice":<number or null>,"costPrice":<number or null>,"unit":"kg|g|l|ml|piece|packet|dozen" or null,"stock":<number or null>}
+{"action":"create_product","name":"<product name>","sellPrice":<number or null>,"costPrice":<number or null>,"unit":"kg|g|l|ml|piece|packet|dozen|metre|strip|pair" or null,"stock":<number or null>}
 {"action":"none"}
 If the sentence asks for two or three things in order, reply {"action":"plan","steps":[<two or three of the objects above>]}. At most one step may be record_payment or credit_bill, and it must be last.
 The shopkeeper may describe a product by its use instead of its name ("kapde dhone wala" = detergent): pick the PRODUCTS entry that fits. If several fit equally ("bukhar ki goli" and three fever tablets), use "choose" with those ids, best first. Use "choose" only when the sentence asks for a product. Words like "same", "wahi", "that one" mean a product on the CURRENT BILL; "unka", "her", "his", "inke" mean the CUSTOMER BEING DISCUSSED.

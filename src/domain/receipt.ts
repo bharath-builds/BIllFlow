@@ -7,7 +7,7 @@ export function receiptText(data: Pick<AppData, 'bills' | 'customers' | 'product
   if (!b) return null;
   const { settings } = data;
   const when = new Date(b.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-  const lines = b.items.map((i) => `${i.name} ${formatQty(i.qtyMilli)} ${UNIT_LABEL[i.unit]} × ${formatINR(i.ratePaise)} = ${formatINR(i.totalPaise)}`);
+  const lines = b.items.map((i) => `${i.name}${i.variant ? ` (${i.variant})` : ''} ${formatQty(i.qtyMilli)} ${UNIT_LABEL[i.unit]} × ${formatINR(i.ratePaise)} = ${formatINR(i.totalPaise)}`);
   const who = data.customers.find((c) => c.id === b.customerId)?.name ?? '';
   const paid = b.split
     ? [

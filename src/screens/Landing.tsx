@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { Wordmark } from '../components/Wordmark';
 import { createSeedData } from '../data/seed';
+import { profileOf } from '../data/businesses';
+import type { Business } from '../domain/business';
 import { emptyContext, runText, type ExecState } from '../state/executor';
 import type { Bill, BillItem, Lang, ResultTone } from '../types';
 import { formatINR, formatQty, UNIT_LABEL } from '../utils/money';
@@ -461,11 +463,13 @@ const TRY_LANGS: { code: 'hi' | 'en' | 'te'; label: string }[] = [
   { code: 'te', label: 'తెలుగు' },
 ];
 
-const TRY_SCRIPTS: Record<'hi' | 'en' | 'te', string[]> = {
-  hi: ['Daal 2 kilo 180, chawal 5 kilo 300', 'Cheeni 1 kilo 45', 'Cheeni hata do', '100 cash mila, baaki Ramesh ke khate mein', 'Haan', 'Ramesh ka kitna baaki hai?'],
-  en: ['Rice 5 kg 300, oil 1 litre 140', 'Sugar 1 kg 45', 'Remove sugar', '100 paid in cash, rest on Ramesh account', 'Yes', 'How much does Ramesh owe?'],
-  te: ['పప్పు 2 కిలో 180', 'బియ్యం 5 కిలో 300', '100 నగదు ఇచ్చారు, మిగతా రమేష్ ఖాతాలో', 'అవును', 'రమేష్ ఎంత బాకీ?'],
-};
+/** Short names for the shop-type switch. */
+const TRY_SHOPS: { id: Business; label: string }[] = [
+  { id: 'grocery', label: 'Kirana' },
+  { id: 'clothing', label: 'Clothing' },
+  { id: 'medical', label: 'Medical' },
+  { id: 'other', label: 'Stationery' },
+];
 
 interface Turn {
   you: string;
@@ -473,13 +477,14 @@ interface Turn {
   tone: ResultTone;
 }
 
-function sandbox(lang: Lang): ExecState {
-  const seed = createSeedData(Date.now());
+function sandbox(lang: Lang, business: Business = 'grocery'): ExecState {
+  const seed = createSeedData(Date.now(), business);
   return { data: { ...seed, settings: { ...seed.settings, lang, speak: false, onboarded: true } }, ctx: emptyContext() };
 }
 
 function TryIt() {
   const [lang, setLang] = useState<'hi' | 'en' | 'te'>('hi');
+  const [shop, setShop] = useState<Business>('grocery');
   const [state, setState] = useState<ExecState>(() => sandbox('hi'));
   const [turns, setTurns] = useState<Turn[]>([]);
   const [saved, setSaved] = useState<Bill | null>(null);
@@ -495,9 +500,9 @@ function TryIt() {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' });
   }, [turns]);
 
-  const reset = (l = lang) => {
+  const reset = (l = lang, b = shop) => {
     session.current?.abort();
-    setState(sandbox(l));
+    setState(sandbox(l, b));
     setTurns([]);
     setSaved(null);
     setInput('');
@@ -575,8 +580,27 @@ function TryIt() {
               ))}
             </div>
 
+            <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Kind of shop" data-testid="try-shop">
+              {TRY_SHOPS.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={shop === b.id}
+                  onClick={() => {
+                    setShop(b.id);
+                    reset(lang, b.id);
+                  }}
+                  className={`min-h-10 rounded-full border px-4 text-[0.92rem] font-medium transition-colors ${shop === b.id ? 'border-emerald bg-emerald-wash text-emerald' : 'border-line bg-paper text-ink-2 hover:text-ink'}`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 max-w-md text-sm text-ink-3">{profileOf(shop).knows}</p>
+
             <ol className="mt-6 space-y-2">
-              {TRY_SCRIPTS[lang].map((s, i) => (
+              {profileOf(shop).tryScripts[lang].map((s, i) => (
                 <li key={s}>
                   <button
                     type="button"
@@ -704,7 +728,8 @@ function TryIt() {
                           {items.map((it) => (
                             <li key={it.id} className="anim-rise flex items-baseline justify-between gap-3">
                               <span className="min-w-0 truncate text-ink">
-                                {it.name} <span className="text-ink-3">· {qty(it)}</span>
+                                {it.name}
+                                {it.variant ? ` (${it.variant})` : ''} <span className="text-ink-3">· {qty(it)}</span>
                               </span>
                               <span className="shrink-0 text-ink">{formatINR(it.totalPaise)}</span>
                             </li>

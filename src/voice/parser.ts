@@ -17,6 +17,9 @@ import type {
 } from '../types';
 import { rupeesToPaise } from '../utils/money';
 import { getLexicon, type KeywordGroup, type Lexicon } from './languages';
+import { COUNT_ONLY_UNITS } from './languages/shared';
+import { glueNumberedNames, gluedName } from './numberedNames';
+import { isVariantToken, markSizes, variantLabel, variantWords } from './variants';
 import { keySimilarity, ngrams, phoneticKey, rankCandidates, type FuzzyCandidate } from './matcher';
 import { containsPhrase, findPhrase, normalize, stripPhrase, tokenize } from './normalizer';
 import { foldNumbers, type Token } from './numbers';
@@ -35,6 +38,8 @@ export interface ParseContext {
   learned?: LearnedItem[];
   /** How many bills each product has been sold on; orders equal matches. */
   sales?: Map<string, number>;
+  /** Clothing and other shops: sizes and colours said with an item ("shirt XL", "neeli saree") are kept on the line. */
+  variants?: boolean;
 }
 
 /** Extra knowledge for matching: what this shop taught the assistant, and what it sells most. */
@@ -135,6 +140,9 @@ export function productIndex(products: Product[], learnedAll?: LearnedItem[]): P
     const keys = new Set<string>();
     for (const n of own) {
       push(exact, lower(n), p.id);
+      // "Dolo 650": the number is part of the name; the parser glues it to "dolo650" before reading quantities.
+      const glued = gluedName(n);
+      if (glued) push(exact, glued, p.id);
       const k = phoneticKey(n);
       push(phonetic, k, p.id);
       if (k) keys.add(k);
@@ -289,6 +297,9 @@ const GENERIC = new Set([
   'stuff', 'thing', 'things', 'something', 'one', 'wala', 'wali', 'vala', 'vali', 'ka', 'ke', 'ki', 'for', 'to', 'the', 'a', 'some',
   'pe', 'par', 'mein', 'me', 'se', 'ko', 'tv', 'पे', 'पर', 'में', 'से', 'को', 'with', 'on', 'in', 'of', 'when', 'up', 'out',
   'चीज़', 'चीज', 'सामान', 'वाला', 'वाली', 'का', 'के', 'की', 'పొడి', 'వస్తువు', 'ఏదైనా', 'కి', 'కు',
+  // "bukhar ki dawai", "khansi ka syrup", "జ్వరం మందు": the word for medicine, not which one
+  'dawai', 'dawa', 'dava', 'davai', 'medicine', 'syrup', 'tonic', 'cream', 'दवा', 'दवाई', 'सिरप', 'क्रीम', 'mandu', 'మందు', 'మాత్ర', 'సిరప్',
+  'மருந்து', 'சிரப்', 'औषध', 'ওষুধ', 'সিরাপ', 'kapde', 'कपड़े',
 ]);
 
 /** Words that name a broad kind of goods; matched on their own, they do not settle which product. */
@@ -354,9 +365,16 @@ function isStopWord(word: string, lex: Lexicon): boolean {
   return lex.keywordWords.has(word) || PERCENT_WORDS.has(word) || ADDRESS.has(word);
 }
 
+/** "tej patta", "parle g": a unit word that, with the word before it, is exactly a product's name. */
+function unitInName(prevWord: string, unitWord: string, match: Matcher): boolean {
+  const m = match([prevWord, unitWord]);
+  return m.productId !== null && m.score >= 1 && m.matchedText === `${prevWord} ${unitWord}`;
+}
+
 /** Parse one item segment ("daal 2 kilo 180", "tel 1 litre 140 rupaye"). */
-function parseSegment(tokens: Token[], lex: Lexicon, match: Matcher, segmentHasRateWord: boolean, segmentHasTotalWord: boolean): ParsedItem {
+function parseSegment(tokens: Token[], lex: Lexicon, match: Matcher, segmentHasRateWord: boolean, segmentHasTotalWord: boolean, variants = false): ParsedItem {
   const nameWords: string[] = [];
+  let size: string | null = null;
   let qty: number | null = null;
   let unit: Unit | null = null;
   let price: number | null = null;
@@ -369,15 +387,20 @@ function parseSegment(tokens: Token[], lex: Lexicon, match: Matcher, segmentHasR
     const next = tokens[i + 1];
     const prev = tokens[i - 1];
     if (t.type === 'word') {
-      if (!isStopWord(t.text, lex)) nameWords.push(t.text);
+      // A size taken out before quantities were read ("32 size").
+      if (isVariantToken(t)) size = variantLabel(t);
+      else if (!isStopWord(t.text, lex)) nameWords.push(t.text);
       continue;
     }
     if (t.type === 'unit') {
       // "parle g": a one-letter unit right after a name word, with no number before it, is part of the name.
-      if (t.text.length === 1 && prev?.type === 'word' && !isStopWord(prev.text, lex)) {
+      // So is any unit word that completes a product's name ("tej patta").
+      if (prev?.type === 'word' && !isStopWord(prev.text, lex) && (t.text.length === 1 || unitInName(prev.text, t.text, match))) {
         nameWords.push(t.text);
         continue;
       }
+      // "bukhar ki goli": with no number before it, "goli" names a need, not a count.
+      if (COUNT_ONLY_UNITS.has(t.text)) continue;
       if (!bareUnit) bareUnit = t.unit;
       continue;
     }
@@ -462,11 +485,21 @@ function parseSegment(tokens: Token[], lex: Lexicon, match: Matcher, segmentHasR
     else if (segmentHasTotalWord) priceKind = 'total';
   }
 
-  const m = match(nameWords);
-  const extra = m.productId ? extraWords(nameWords, m.matchedText, m.score).filter((w) => !lex.numbers.has(w) && !lex.fractions.has(w)) : [];
+  // Colours: only words that are not part of the product's own name ("red label" stays tea).
+  let nameForMatch = nameWords;
+  let colours: string[] = [];
+  if (variants) {
+    const c = variantWords(nameWords, match);
+    nameForMatch = c.rest;
+    colours = c.colours;
+  }
+  const m = match(nameForMatch);
+  const extra = m.productId ? extraWords(nameForMatch, m.matchedText, m.score).filter((w) => !lex.numbers.has(w) && !lex.fractions.has(w)) : [];
+  const variant = [...(size ? [size] : []), ...colours].join(', ');
   return {
+    ...(variant ? { variant } : {}),
     raw: tokens.map((t) => t.text).join(' '),
-    name: nameWords.join(' '),
+    name: nameForMatch.join(' '),
     match: { productId: m.productId, score: m.score, alternatives: m.alternatives, ...(extra.length ? { extra } : {}) },
     qtyMilli: qty === null ? null : Math.round(qty * 1000),
     unit,
@@ -495,7 +528,7 @@ function splitSegments(tokens: Token[], lex: Lexicon): Token[][] {
       continue;
     }
     // "unke liye ek parle g": pronouns and pointing words are not item names.
-    const isName = t.type === 'word' && !isStopWord(t.text, lex) && !PRONOUNS.has(t.text) && !DEMONSTRATIVES.has(t.text);
+    const isName = t.type === 'word' && !isStopWord(t.text, lex) && !PRONOUNS.has(t.text) && !DEMONSTRATIVES.has(t.text) && !isVariantToken(t);
     const prev = tokens[i - 1];
     if (isName && hasName && numCount > 0 && prev?.type !== 'word') {
       // "రెండు surf ఒక vim", "2 kilo atta 1 kilo cheeni": when the quantity came first, the
@@ -515,18 +548,20 @@ function splitSegments(tokens: Token[], lex: Lexicon): Token[][] {
   return segments;
 }
 
-function parseItems(tokens: Token[], lex: Lexicon, match: Matcher, normalized: string): ParsedItem[] {
+function parseItems(tokens: Token[], lex: Lexicon, match: Matcher, normalized: string, variants = false): ParsedItem[] {
+  // Clothing and other shops: "jeans 32 size" — the size becomes one marked token, so 32 is never a quantity.
+  if (variants) tokens = markSizes(tokens);
   const rateWord = findPhrase(normalized, lex.keywords.rateWord) !== null;
   const totalWord = findPhrase(normalized, lex.keywords.totalWord) !== null;
   // A fragment with no product words ("…, kilo ka 90") belongs to the previous item.
   const merged: Token[][] = [];
   for (const seg of splitSegments(tokens, lex)) {
-    const named = seg.some((t) => t.type === 'word' && !isStopWord(t.text, lex));
+    const named = seg.some((t) => t.type === 'word' && !isStopWord(t.text, lex) && !isVariantToken(t));
     if (!named && merged.length) merged[merged.length - 1] = [...merged[merged.length - 1], ...seg];
     else merged.push(seg);
   }
   return merged
-    .map((seg) => parseSegment(seg, lex, match, rateWord, totalWord))
+    .map((seg) => parseSegment(seg, lex, match, rateWord, totalWord, variants))
     .filter((it) => {
       const hasNumbers = it.qtyMilli !== null || it.pricePaise !== null;
       // A lone word that only loosely resembles a product is not an order.
@@ -621,7 +656,7 @@ export function extractPhone(normalized: string): string | undefined {
 export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   const lex = getLexicon(ctx.lang);
   // "haan, yaad rakho" / "basmati, always": the remember words are noted, then read as the rest of the reply.
-  let normalized = normalize(raw);
+  let normalized = glueNumberedNames(normalize(raw), ctx.products);
   let remember = false;
   for (let p = findPhrase(normalized, lex.keywords.remember); p !== null; p = findPhrase(normalized, lex.keywords.remember)) {
     normalized = stripPhrase(normalized, p);
@@ -721,7 +756,7 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   if (has('credit')) {
     // "do surf aur ek vim, sab Ramesh ke khate mein": the items go on the bill first. Only items
     // said with a quantity ("do surf", "ek vim"): in "khate mein daal do", "daal" means "put", not dal.
-    const withQty = withoutCustomerWords(parseItems(tokens, lex, match, normalized), ctx.customers).filter((i) => i.match.productId && (i.qtyMilli !== null || lex.numbers.has(i.raw.split(' ')[0])));
+    const withQty = withoutCustomerWords(parseItems(tokens, lex, match, normalized, ctx.variants), ctx.customers).filter((i) => i.match.productId && (i.qtyMilli !== null || lex.numbers.has(i.raw.split(' ')[0])));
     return make('SAVE_CREDIT_BILL', { customer: customer(), ...(refs.pronoun ? { byPronoun: true } : {}), ...(withQty.length ? { items: withQty } : {}) });
   }
   // An instruction to save ("cash mila", "save karo", "bill kar do") saves the bill as cash.
@@ -736,7 +771,7 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
 
   // "crocin nahi combiflam": the negation word ends the first item even without a comma.
   const itemTokens = refs.negation ? tokens.flatMap((t, i) => (t.type === 'word' && NEGATION.has(t.text) && tokens[i - 1]?.type === 'word' && tokens[i + 1]?.type === 'word' ? [t, { type: 'sep', text: ',' } as Token] : [t])) : tokens;
-  const items = sameThingOnce(withoutOwnWords(withoutCustomerWords(parseItems(itemTokens, lex, match, normalized), ctx.customers), ctx.products));
+  const items = sameThingOnce(withoutOwnWords(withoutCustomerWords(parseItems(itemTokens, lex, match, normalized, ctx.variants), ctx.customers), ctx.products));
   const productItems = items.filter((i) => i.match.productId);
   const exactItems = productItems.filter((i) => i.match.score >= 1);
   const bare = bareQuantity(tokens, raw);

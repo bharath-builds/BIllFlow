@@ -78,6 +78,14 @@ export const CONFLICT_KEYS: Record<keyof CloudRows, string> = {
   learned_items: 'shop_id,id',
 };
 
+/** A bill line's name as stored ("Shirt (XL)"): split back into the product's name and the size or colour. */
+function nameAndVariant(stored: string, productId: string | null, products: Product[]): { name: string; variant?: string } {
+  const p = productId ? products.find((x) => x.id === productId) : undefined;
+  const m = /^(.*) \(([^()]+)\)$/.exec(stored);
+  if (p && m && m[1] === p.name && stored !== p.name) return { name: m[1], variant: m[2] };
+  return { name: stored };
+}
+
 export function rowKey(table: keyof CloudRows, row: CloudRows[keyof CloudRows][number]): string {
   return table === 'bill_items' ? `${table}:${(row as BillItemRow).bill_id}:${(row as BillItemRow).line_no}` : `${table}:${(row as { id: string }).id}`;
 }
@@ -98,7 +106,7 @@ export function toRows(data: AppData, shopId: string): CloudRows {
     })),
     bill_items: data.bills.flatMap((b) =>
       b.items.map((i, idx) => ({
-        shop_id: shopId, bill_id: b.id, line_no: idx + 1, item_id: i.id, product_id: i.productId, name: i.name,
+        shop_id: shopId, bill_id: b.id, line_no: idx + 1, item_id: i.id, product_id: i.productId, name: i.variant ? `${i.name} (${i.variant})` : i.name,
         qty_milli: i.qtyMilli, unit: i.unit, rate_paise: i.ratePaise, total_paise: i.totalPaise, uncertain: Boolean(i.uncertain),
         ...(i.rateFrom ? { rate_from: i.rateFrom } : {}),
       })),
@@ -177,7 +185,7 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
       items: (itemsByBill.get(r.id) ?? [])
         .sort((a, b) => a.line_no - b.line_no)
         .map((i) => ({
-          id: i.item_id, productId: i.product_id, name: i.name, qtyMilli: Number(i.qty_milli), unit: i.unit,
+          id: i.item_id, productId: i.product_id, ...nameAndVariant(i.name, i.product_id, products), qtyMilli: Number(i.qty_milli), unit: i.unit,
           ratePaise: Number(i.rate_paise), totalPaise: Number(i.total_paise), ...(i.uncertain ? { uncertain: true } : {}),
           ...(i.rate_from ? { rateFrom: i.rate_from } : {}),
         })),

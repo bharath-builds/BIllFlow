@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { businessOf } from '../domain/business';
 import { addItem, BillingError, removeItem, setDiscount, updateQty, updateRate } from '../domain/billing';
 import { createCustomer, LedgerError, moveBillToCustomer, updateCustomerNote, updateCustomerPhone, balanceOf } from '../domain/ledger';
 import { buildReminder, normalizePhone } from '../domain/reminders';
@@ -550,7 +551,8 @@ export function startDemoShop(settings: ShopSettings) {
 /** Try Demo, last step: the sample catalogue and regular customers (with their old udhaar). No bills yet. */
 export function fillDemoShop() {
   if (state.scope !== 'demo') return;
-  const seed = createSeedData(Date.now());
+  // The sample shop for the kind of shop chosen on the setup screen (kirana, clothing, medical or other).
+  const seed = createSeedData(Date.now(), businessOf(state.data.settings.category));
   set({
     data: { ...state.data, products: seed.products, customers: seed.customers, ledger: seed.ledger },
     ctx: emptyContext(),

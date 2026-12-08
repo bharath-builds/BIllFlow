@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
+import { lineName } from '../domain/business';
 import { ArrowDownLeft, ArrowRightLeft, BookOpen, ChevronDown, ChevronRight, ReceiptText, RotateCcw, Undo2 } from 'lucide-react';
 import { SalesChart } from '../components/SalesChart';
 import { Amount, EmptyState, PageHeader } from '../components/ui';
-import { productName } from '../domain/catalog';
 import { activityFeed, salesByDay, todaySummary, type Activity } from '../domain/reports';
 import { moveBill, openReceipt, reverseTransaction, useStore } from '../state/store';
 import { billParts } from '../domain/ledger';
@@ -48,7 +48,7 @@ export function ActivityRow({ activity: a, subtitle, compact = false }: { activi
               return (
                 <li key={i.id} className="flex justify-between gap-3">
                   <span>
-                    {p ? productName(p, data.settings.lang) : i.name} <span className="num text-ink-3">· {formatQty(i.qtyMilli)} {UNIT_LABEL[i.unit]} × {formatINR(i.ratePaise)}</span>
+                    {lineName(i, p, data.settings.lang)} <span className="num text-ink-3">· {formatQty(i.qtyMilli)} {UNIT_LABEL[i.unit]} × {formatINR(i.ratePaise)}</span>
                   </span>
                   <span className="num">{formatINR(i.totalPaise)}</span>
                 </li>

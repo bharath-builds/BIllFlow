@@ -57,6 +57,7 @@ import type {
   Unit,
   VoiceCommand,
 } from '../types';
+import { businessOf, usesVariants, type Business } from '../domain/business';
 import { convertQty, formatINR, formatQty, rateFromTotal, spokenAmount } from '../utils/money';
 import { getLexicon, getPack, type Messages } from '../voice/languages';
 import { findPhrase, normalize, tokenize } from '../voice/normalizer';
@@ -83,10 +84,26 @@ export const MAX_CHOICES = 4;
  */
 export const LARGE_LINE = {
   /** In milli-units of the line's own unit. */
-  qtyMilli: { kg: 50_000, g: 50_000_000, l: 50_000, ml: 50_000_000, packet: 100_000, piece: 100_000, dozen: 20_000 } as Record<Unit, number>,
+  qtyMilli: { kg: 50_000, g: 50_000_000, l: 50_000, ml: 50_000_000, packet: 100_000, piece: 100_000, dozen: 20_000, metre: 200_000, strip: 50_000, pair: 50_000 } as Record<Unit, number>,
   totalPaise: 2_000_000, // ₹20,000 on one line
 };
-const COUNTED: ReadonlySet<Unit> = new Set(['packet', 'piece', 'dozen']);
+const COUNTED: ReadonlySet<Unit> = new Set(['packet', 'piece', 'dozen', 'strip', 'pair']);
+
+/**
+ * Clothing, medical and other shops: "neeli saree 1100" is one saree for ₹1,100, not 1,100 sarees.
+ * A lone number with no unit, on a counted product, is read as the price of one when as a count it
+ * would make an absurd line (over the large-line total) yet it is close to the product's own price
+ * (half to three times). Kirana shops keep reading it as a quantity ("daal 2").
+ */
+export function priceNotCount(it: ParsedItem, product: Product | undefined, business: Business): ParsedItem {
+  if (business === 'grocery' || !product?.ratePaise || it.unit !== null || it.pricePaise !== null || it.qtyMilli === null) return it;
+  if (!COUNTED.has(product.unit)) return it;
+  const asPrice = Math.round(it.qtyMilli / 10); // the number said, in paise
+  const asCountTotal = Math.round((it.qtyMilli * product.ratePaise) / 1000);
+  if (asCountTotal <= LARGE_LINE.totalPaise) return it;
+  if (asPrice < product.ratePaise / 2 || asPrice > product.ratePaise * 3) return it;
+  return { ...it, qtyMilli: 1000, pricePaise: asPrice, priceKind: 'total' };
+}
 
 export function isLargeLine(line: Pick<BillItem, 'qtyMilli' | 'unit' | 'totalPaise'>): boolean {
   return line.qtyMilli > LARGE_LINE.qtyMilli[line.unit] || line.totalPaise > LARGE_LINE.totalPaise;
@@ -150,10 +167,11 @@ class Exec {
     return id ? this.data.products.find((p) => p.id === id) : undefined;
   }
 
-  itemName(item: Pick<BillItem, 'productId' | 'name'>): string {
+  itemName(item: Pick<BillItem, 'productId' | 'name'> & { variant?: string }): string {
     const p = this.product(item.productId);
-    if (p) return productName(p, this.lang);
-    return item.name ? item.name.charAt(0).toUpperCase() + item.name.slice(1) : '—';
+    const v = item.variant ? ` (${item.variant})` : '';
+    if (p) return productName(p, this.lang) + v;
+    return item.name ? item.name.charAt(0).toUpperCase() + item.name.slice(1) + v : '—';
   }
 
   unitName(u: Unit): string {
@@ -177,6 +195,7 @@ class Exec {
     | { kind: 'price_kind' } {
     if (it.preset) return { kind: 'ok', item: { ...it.preset, ...(uncertain ? { uncertain: true } : {}) } };
     const product = this.product(it.match.productId);
+    it = priceNotCount(it, product, businessOf(this.data.settings.category));
     // No unit said: the unit this shop taught for the product ("doodh" = packet), if any.
     const said: Unit | null = it.unit ?? (product ? preferredUnit(this.data.learned, product.id) : null);
     const baseUnit: Unit = product?.unit ?? said ?? 'piece';
@@ -187,7 +206,7 @@ class Exec {
       if (converted !== null) qtyMilli = converted;
       else unit = said;
     }
-    const common = { productId: product?.id ?? null, name: product?.name ?? it.name, qtyMilli, unit, ...(uncertain ? { uncertain: true } : {}) };
+    const common = { productId: product?.id ?? null, name: product?.name ?? it.name, qtyMilli, unit, ...(uncertain ? { uncertain: true } : {}), ...(it.variant ? { variant: it.variant } : {}) };
     // "50 ka chawal", "₹20 ka dhaniya", "fifty rupees of sugar": an amount with no quantity. The
     // amount is what the customer pays; the quantity is worked out from the shop's rate. The
     // catalogue rate is kept as it is.
@@ -243,7 +262,10 @@ class Exec {
 
   /** Put a resolved line on the draft. Mentioning a product already on the bill corrects that line. */
   placeItem(draft: DraftBill, line: Omit<BillItem, 'id'>): { draft: DraftBill; item: BillItem; replaced: boolean } {
-    const existing = line.productId ? findItemByProduct(draft, line.productId) : undefined;
+    // The same product in another size or colour ("shirt XL" after "shirt M") is another line.
+    const found = line.productId ? findItemByProduct(draft, line.productId) : undefined;
+    const sameKind = (i: BillItem) => i.productId === line.productId && (i.variant ?? '') === (line.variant ?? '');
+    const existing = found && (found.variant || line.variant) ? draft.items.find(sameKind) : found;
     if (existing) {
       const fresh = makeItem({ ...line, totalPaise: line.totalPaise });
       const item = { ...fresh, id: existing.id };
@@ -1492,6 +1514,7 @@ export function runText(
     confidence: opts.confidence,
     learned: data.learned,
     sales: salesCounts(data.bills),
+    variants: usesVariants(businessOf(data.settings.category)),
   };
   let text = heard;
   let command = parseCommand(heard, ctx);

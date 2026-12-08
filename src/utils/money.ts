@@ -49,6 +49,9 @@ export const UNIT_LABEL: Record<Unit, string> = {
   packet: 'pkt',
   piece: 'pc',
   dozen: 'dozen',
+  metre: 'm',
+  strip: 'strip',
+  pair: 'pair',
 };
 
 /** Words used when speaking units back in Hinglish / English. */
@@ -60,6 +63,9 @@ export const UNIT_SPOKEN: Record<Unit, string> = {
   packet: 'packet',
   piece: 'piece',
   dozen: 'dozen',
+  metre: 'metre',
+  strip: 'strip',
+  pair: 'pair',
 };
 
 /**
@@ -73,6 +79,8 @@ export function convertQty(qtyMilli: number, from: Unit, to: Unit): number | nul
   if (from === 'ml' && to === 'l') return Math.round(qtyMilli / 1000);
   if (from === 'l' && to === 'ml') return qtyMilli * 1000;
   if (from === 'dozen' && to === 'piece') return qtyMilli * 12;
+  // A medicine "patta" is the packet a chemist sells tablets in.
+  if ((from === 'strip' && to === 'packet') || (from === 'packet' && to === 'strip')) return qtyMilli;
   return null;
 }
 

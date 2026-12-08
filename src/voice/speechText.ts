@@ -21,7 +21,7 @@ const HI_DEVANAGARI: Record<string, string> = {
   mujhe: 'मुझे', sunai: 'सुनाई', sankhya: 'संख्या', sahi: 'सही', ji: 'जी', main: 'मैं', bana: 'बना', likh: 'लिख', aur: 'और', hisaab: 'हिसाब',
   bata: 'बता', ne: 'ने', kitna: 'कितना', bika: 'बिका', karo: 'करो', daal: 'दाल', chawal: 'चावल', cheeni: 'चीनी', tel: 'तेल', atta: 'आटा',
   chai: 'चाय', patti: 'पत्ती', namak: 'नमक', doodh: 'दूध', biscuit: 'बिस्किट', aloo: 'आलू', pyaaz: 'प्याज़', sabun: 'साबुन', kilo: 'किलो',
-  gram: 'ग्राम', litre: 'लीटर', packet: 'पैकेट', piece: 'पीस', dozen: 'दर्जन', udhaar: 'उधार', ramesh: 'रमेश', sunita: 'सुनीता', imran: 'इमरान',
+  gram: 'ग्राम', litre: 'लीटर', packet: 'पैकेट', piece: 'पीस', dozen: 'दर्जन', meter: 'मीटर', patta: 'पत्ता', jodi: 'जोड़ी', udhaar: 'उधार', ramesh: 'रमेश', sunita: 'सुनीता', imran: 'इमरान',
 };
 
 export function toSpeechText(message: string, lang: Lang): string {

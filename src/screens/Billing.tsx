@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { lineName } from '../domain/business';
 import { AlertTriangle, BookUser, Banknote, CheckCircle2, Minus, Plus, ReceiptText, Smartphone, Split, Trash2, Undo2, X } from 'lucide-react';
 import { MicButton } from '../components/MicButton';
 import { ProductAdder } from '../components/ProductAdder';
@@ -6,7 +7,6 @@ import { SwipeToRemove } from '../components/SwipeToRemove';
 import { SyncBadge } from '../components/SyncBadge';
 import { Amount, EmptyState, PageHeader, Segmented, Sheet } from '../components/ui';
 import { totalsOf } from '../domain/billing';
-import { productName } from '../domain/catalog';
 import { allBalances } from '../domain/ledger';
 import {
   addCustomer,
@@ -284,7 +284,7 @@ export function Billing() {
   const empty = draft.items.length === 0;
   const nameOf = (i: BillItem) => {
     const p = products.find((x) => x.id === i.productId);
-    return p ? productName(p, settings.lang) : i.name;
+    return lineName(i, p, settings.lang);
   };
 
   const applyDiscount = (e: FormEvent) => {
