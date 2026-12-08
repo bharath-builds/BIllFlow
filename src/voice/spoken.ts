@@ -184,8 +184,27 @@ const UNIT_RE = new RegExp(
  * "2 kg" / "1.5 kg" / "750 ml" become spoken quantities, any other bare number
  * becomes words. Text that is not a number passes through unchanged.
  */
+/** English letter names as each language's voice says them: "UPI" → यू पी आई, యూ పీ ఐ. */
+const LETTERS: Record<Lang, string> = {
+  hi: 'ए बी सी डी ई एफ़ जी एच आई जे के एल एम एन ओ पी क्यू आर एस टी यू वी डब्ल्यू एक्स वाई ज़ेड',
+  mr: 'ए बी सी डी ई एफ जी एच आय जे के एल एम एन ओ पी क्यू आर एस टी यू व्ही डब्ल्यू एक्स वाय झेड',
+  te: 'ఏ బీ సీ డీ ఈ ఎఫ్ జీ హెచ్ ఐ జే కే ఎల్ ఎం ఎన్ ఓ పీ క్యూ ఆర్ ఎస్ టీ యూ వీ డబ్ల్యూ ఎక్స్ వై జెడ్',
+  ta: 'ஏ பி சி டி இ எஃப் ஜி ஹெச் ஐ ஜே கே எல் எம் என் ஓ பி க்யூ ஆர் எஸ் டி யு வி டபிள்யூ எக்ஸ் வை இசட்',
+  bn: 'এ বি সি ডি ই এফ জি এইচ আই জে কে এল এম এন ও পি কিউ আর এস টি ইউ ভি ডাব্লিউ এক্স ওয়াই জেড',
+  en: 'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z',
+};
+/**
+ * Abbreviations replies use, spelled letter by letter: a voice reads Latin "UPI" as the word "upi".
+ * A fixed list, so a product name the shop typed in capitals ("LUX") is never spelled out.
+ */
+const SPELLED = /(?<![\p{L}\p{M}])(UPI|ORS|GST|SMS|QR|ID|XXXL|XXL|XL|XS|A(?=\s?4\b))(?![\p{L}\p{M}])/gu;
+export function spellAbbreviations(text: string, lang: Lang): string {
+  const names = LETTERS[lang].split(' ');
+  return text.replace(SPELLED, (m) => m.split('').map((c) => names[c.charCodeAt(0) - 65]).join(' ') + (m === 'A' ? ' ' : ''));
+}
+
 export function toSpokenText(text: string, lang: Lang): string {
-  let out = text.replace(/₹\s?(\d[\d,]*)(?:\.(\d{1,2}))?/g, (_m, r: string, p?: string) => {
+  let out = spellAbbreviations(text, lang).replace(/₹\s?(\d[\d,]*)(?:\.(\d{1,2}))?/g, (_m, r: string, p?: string) => {
     const rupees = Number(r.replace(/,/g, ''));
     const paise = p ? Number(p.padEnd(2, '0')) : 0;
     return speakAmount(rupees * 100 + paise, lang);

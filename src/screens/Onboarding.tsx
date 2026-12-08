@@ -12,7 +12,7 @@ import { BUSINESSES, businessOf } from '../domain/business';
 import { LANGUAGE_ORDER, LANGUAGES, getPack } from '../voice/languages';
 import { listen, recognitionSupported, requestMicPermission, type ListenSession } from '../voice/recognition';
 import { toSpeechText } from '../voice/speechText';
-import { hasVoiceFor, speak, stopSpeaking, synthesisSupported, voicesReady } from '../voice/synthesis';
+import { hasVoiceFor, speak, stopSpeaking, synthesisSupported, voiceKind, voicesReady } from '../voice/synthesis';
 
 /**
  * First-run journey: Landing page → Account → Language → Shop setup → workspace.
@@ -453,7 +453,7 @@ function LanguageStep({ demo = false, lang, onChange, onBack, onNext }: { demo?:
                   {LANGUAGES[code].nativeLabel}
                 </span>
                 <span className="mt-0.5 block text-sm text-ink-3">{LANGUAGES[code].label}</span>
-                <span className="mt-2 block text-xs text-ink-3">{voices === null ? ' ' : hasVoice ? 'Voice available' : 'No voice on this phone — replies show as text'}</span>
+                <span className="mt-2 block text-xs text-ink-3">{voices === null ? ' ' : hasVoice ? (voiceKind(LANGUAGES[code].speechLocale) === 'related' ? 'Voice available (Hindi voice)' : 'Voice available') : 'No voice on this phone — replies show as text'}</span>
               </button>
               {hasVoice && (
                 <button
