@@ -13,7 +13,7 @@ import type { AppData } from '../types';
 import { resetDemoData, restoreBackup, setLanguage, toast, updateSettings, useStore } from '../state/store';
 import { LANGUAGE_ORDER, LANGUAGES, getPack } from '../voice/languages';
 import { recognitionSupported } from '../voice/recognition';
-import { listVoices, synthesisSupported, voiceQuality, voicesReady } from '../voice/synthesis';
+import { speakingVoices, synthesisSupported, voiceKind, voiceQuality, voicesReady } from '../voice/synthesis';
 import { replay } from '../state/voiceController';
 
 function Capability({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
@@ -56,11 +56,13 @@ export function Settings() {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const pack = getPack(settings.lang);
   const voiceOk = voices.length > 0;
+  // Marathi on most devices: no Marathi voice, so the Hindi voice reads it (same script).
+  const related = voiceOk && voiceKind(pack.speechLocale) === 'related';
   const rate = settings.speechRate ?? 0.95;
 
   useEffect(() => {
     let live = true;
-    void voicesReady().then(() => live && setVoices(listVoices(pack.speechLocale)));
+    void voicesReady().then(() => live && setVoices(speakingVoices(pack.speechLocale)));
     return () => {
       live = false;
     };
@@ -157,7 +159,7 @@ export function Settings() {
                 onChange={(e) => updateSettings({ voiceURI: e.target.value || null })}
                 disabled={!voiceOk}
               >
-                <option value="">{voiceOk ? `Automatic — best ${pack.label} voice (${voices[0]?.name})` : `No ${pack.label} voice installed`}</option>
+                <option value="">{voiceOk ? `Automatic — best ${pack.label} voice (${voices[0]?.name}${related ? ', a Hindi voice' : ''})` : `No ${pack.label} voice installed`}</option>
                 {voices.map((v) => (
                   <option key={v.voiceURI} value={v.voiceURI}>
                     {v.name}
@@ -198,7 +200,7 @@ export function Settings() {
           <Capability
             ok={synthesisSupported() && voiceOk}
             label={`Spoken replies in ${pack.label}`}
-            detail={!synthesisSupported() ? 'Speech output is not available in this browser.' : voiceOk ? 'A matching voice is installed on this device.' : `No ${pack.label} voice is installed on this device; replies are shown as text.`}
+            detail={!synthesisSupported() ? 'Speech output is not available in this browser.' : voiceOk ? (related ? `No ${pack.label} voice is installed, so a Hindi voice reads the replies (same script).` : 'A matching voice is installed on this device.') : `No ${pack.label} voice is installed on this device; replies are shown as text.`}
           />
         </ul>
       </section>

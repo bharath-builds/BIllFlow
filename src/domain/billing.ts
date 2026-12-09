@@ -99,6 +99,7 @@ export interface NewItem {
   uncertain?: boolean;
   rateFrom?: BillItem['rateFrom'];
   taxRateBp?: number;
+  variant?: string;
 }
 
 export function makeItem(input: NewItem): BillItem {
@@ -117,6 +118,7 @@ export function makeItem(input: NewItem): BillItem {
     ...(input.uncertain ? { uncertain: true } : {}),
     ...(input.rateFrom ? { rateFrom: input.rateFrom } : {}),
     ...(input.taxRateBp != null && input.taxRateBp > 0 ? { taxRateBp: input.taxRateBp } : {}),
+    ...(input.variant ? { variant: input.variant } : {}),
   };
 }
 

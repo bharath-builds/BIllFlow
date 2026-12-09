@@ -11,7 +11,7 @@ export function receiptText(data: Pick<AppData, 'bills' | 'customers' | 'product
   const digital = digitalMethodLabel(currency);
   const fmt = (paise: number) => formatMoney(paise, currency);
   const when = new Date(b.createdAt).toLocaleString(meta.locale, { dateStyle: 'medium', timeStyle: 'short' });
-  const lines = b.items.map((i) => `${i.name} ${formatQty(i.qtyMilli)} ${UNIT_LABEL[i.unit]} × ${fmt(i.ratePaise)} = ${fmt(i.totalPaise)}`);
+  const lines = b.items.map((i) => `${i.name}${i.variant ? ` (${i.variant})` : ''} ${formatQty(i.qtyMilli)} ${UNIT_LABEL[i.unit]} × ${fmt(i.ratePaise)} = ${fmt(i.totalPaise)}`);
   const who = data.customers.find((c) => c.id === b.customerId)?.name ?? '';
   const paid = b.split
     ? [

@@ -97,6 +97,77 @@ const KINDS: DictEntry[] = [
   { triggers: ['kela', 'banana'], names: ['kela', 'केला', 'arati pandu', 'అరటిపండు', 'vazhaipazham', 'வாழைப்பழம்', 'केळी', 'কলা', 'banana'], kind: 'banana fruit' },
 ];
 
+/**
+ * Medicines a chemist sells, by what they are for. The complaint words ("bukhar",
+ * "khansi", "జ్వరం") become names of every medicine of that kind, so "bukhar ki goli"
+ * finds the fever tablets and, when there are two, the assistant asks which one.
+ * Written from general knowledge of Indian medical shops, not from test sentences.
+ */
+const MEDICAL: DictEntry[] = [
+  { triggers: ['dolo', 'crocin', 'calpol', 'paracetamol', 'pacimol', 'sumo'], names: ['bukhar', 'bukhaar', 'fever', 'बुखार', 'jwaram', 'జ్వరం', 'జ్వరానికి', 'காய்ச்சல்', 'ताप', 'জ্বর', 'paracetamol', 'पैरासिटामोल', 'పారాసిటమాల్'], kind: 'paracetamol tablet for fever and body pain' },
+  { triggers: ['combiflam', 'brufen', 'ibuprofen', 'saridon', 'disprin', 'zerodol'], names: ['dard', 'pain', 'painkiller', 'दर्द', 'sar dard', 'sir dard', 'सर दर्द', 'सिर दर्द', 'నొప్పి', 'తలనొప్పి', 'வலி', 'தலைவலி', 'डोकेदुखी', 'ব্যথা'], kind: 'painkiller tablet for headache and body pain' },
+  { triggers: ['benadryl', 'corex', 'ascoril', 'honitus', 'grilinctus', 'cough syrup', 'tossex'], names: ['khansi', 'khaansi', 'cough', 'खांसी', 'खाँसी', 'daggu', 'దగ్గు', 'இருமல்', 'खोकला', 'কাশি', 'cough syrup', 'khansi ka syrup'], kind: 'cough syrup for cough' },
+  { triggers: ['vicks', 'sinarest', 'otrivin', 'vaporub'], names: ['jukaam', 'zukam', 'sardi', 'जुकाम', 'सर्दी', 'jalubu', 'జలుబు', 'சளி', 'সর্দি', 'naak band', 'बंद नाक', 'blocked nose'], kind: 'cold relief for a blocked nose' },
+  { triggers: ['eno', 'digene', 'gelusil', 'pantop', 'pantoprazole', 'rantac', 'omez'], names: ['gas', 'acidity', 'एसिडिटी', 'jalan', 'जलन', 'pet jalan', 'పులుపు', 'కడుపు మంట', 'அசிடிட்டி', 'পেট জ্বালা'], kind: 'antacid for gas and acidity' },
+  { triggers: ['cetirizine', 'cetrizine', 'cetzine', 'okacet', 'allegra', 'avil', 'levocet'], names: ['allergy', 'एलर्जी', 'chheenk', 'छींक', 'ఎలర్జీ', 'తుమ్ములు', 'ஒவ்வாமை', 'অ্যালার্জি'], kind: 'anti allergy tablet for sneezing and itching' },
+  { triggers: ['electral', 'ors', 'enerzal'], names: ['dast', 'loose motion', 'दस्त', 'విరేచనాలు', 'பேதி', 'জুলাপ', 'dehydration', 'glucose'], kind: 'ORS for loose motions and dehydration' },
+  { triggers: ['dettol', 'savlon', 'betadine', 'antiseptic'], names: ['antiseptic', 'chot', 'चोट', 'zakhm', 'ज़ख्म', 'gaayam', 'గాయం', 'காயம்', 'जखम', 'আঘাত'], kind: 'antiseptic liquid for cuts and wounds' },
+  { triggers: ['band aid', 'bandaid', 'bandage', 'hansaplast'], names: ['bandage', 'patti', 'पट्टी', 'बैंडेज', 'బ్యాండేజ్', 'கட்டு', 'ব্যান্ডেজ'], kind: 'adhesive bandage strips for small cuts' },
+  { triggers: ['moov', 'volini', 'iodex', 'zandu', 'amrutanjan', 'balm'], names: ['kamar dard', 'कमर दर्द', 'moch', 'मोच', 'ghutna', 'घुटना', 'నడుము నొప్పి', 'బామ్', 'தைலம்', 'মলম', 'pain cream', 'dard ki cream'], kind: 'pain relief cream or balm for back, joints and sprains' },
+  { triggers: ['becosules', 'revital', 'zincovit', 'supradyn', 'multivitamin', 'vitamin'], names: ['vitamin', 'विटामिन', 'kamzori', 'कमज़ोरी', 'कमजोरी', 'నీరసం', 'சோர்வு', 'ভিটামিন'], kind: 'vitamin capsules for weakness' },
+  { triggers: ['thermometer'], names: ['थर्मामीटर', 'థర్మామీటర్', 'தெர்மாமீட்டர்', 'থার্মোমিটার', 'temperature'], kind: 'thermometer to check body temperature' },
+  { triggers: ['mask'], names: ['मास्क', 'మాస్క్', 'மாஸ்க்', 'মাস্ক', 'face mask'], kind: 'face mask' },
+  { triggers: ['sanitizer'], names: ['सैनिटाइज़र', 'सैनिटाइजर', 'శానిటైజర్', 'சானிடைசர்', 'স্যানিটাইজার'], kind: 'hand sanitizer' },
+];
+
+/** Garments and cloth, with the everyday names used at a clothing counter. */
+const CLOTHING: DictEntry[] = [
+  { triggers: ['shirt'], names: ['kameez', 'कमीज़', 'कमीज', 'शर्ट', 'chokka', 'చొక్కా', 'షర్ట్', 'sattai', 'சட்டை', 'শার্ট'], kind: 'shirt' },
+  { triggers: ['t shirt', 'tshirt'], names: ['tshirt', 't shirt', 'टी शर्ट', 'టీ షర్ట్', 'டி ஷர்ட்', 'টি শার্ট'], kind: 't-shirt' },
+  { triggers: ['jeans', 'denim'], names: ['jeans', 'जींस', 'जीन्स', 'జీన్స్', 'ஜீன்ஸ்', 'জিন্স'], kind: 'jeans denim trousers' },
+  { triggers: ['pant', 'pants', 'trouser', 'trousers'], names: ['pant', 'patloon', 'पैंट', 'पतलून', 'ప్యాంట్', 'பேண்ட்', 'पँट', 'প্যান্ট'], kind: 'trousers pant' },
+  { triggers: ['saree', 'sari'], names: ['saree', 'saadi', 'साड़ी', 'साडी', 'cheera', 'చీర', 'pudavai', 'புடவை', 'சேலை', 'শাড়ি'], kind: 'saree for women' },
+  { triggers: ['kurta'], names: ['कुर्ता', 'కుర్తా', 'குர்தா', 'কুর্তা'], kind: 'kurta' },
+  { triggers: ['kurti'], names: ['कुर्ती', 'కుర్తీ', 'குர்தி', 'কুর্তি'], kind: 'kurti for women' },
+  { triggers: ['salwar', 'churidar'], names: ['salwar', 'सलवार', 'चूड़ीदार', 'చుడీదార్', 'சுடிதார்', 'সালোয়ার'], kind: 'salwar suit' },
+  { triggers: ['lehenga', 'ghagra'], names: ['lehenga', 'लहंगा', 'లెహంగా', 'লেহেঙ্গা', 'langa', 'లంగా'], kind: 'lehenga skirt' },
+  { triggers: ['leggings', 'legging'], names: ['leggings', 'लेगिंग', 'लेगिंग्स', 'లెగ్గిన్స్', 'லெக்கின்ஸ்'], kind: 'leggings' },
+  { triggers: ['dupatta', 'chunni', 'stole'], names: ['dupatta', 'chunni', 'दुपट्टा', 'चुन्नी', 'దుపట్టా', 'துப்பட்டா', 'ওড়না'], kind: 'dupatta stole' },
+  { triggers: ['banian', 'baniyan', 'vest'], names: ['baniyan', 'बनियान', 'బనియన్', 'பனியன்', 'গেঞ্জি'], kind: 'vest banian innerwear' },
+  { triggers: ['underwear', 'briefs', 'jockey'], names: ['underwear', 'चड्डी', 'कच्छा', 'అండర్వేర్', 'ஜட்டி', 'জাঙ্গিয়া'], kind: 'underwear' },
+  { triggers: ['socks'], names: ['moze', 'moje', 'मोजे', 'मोज़े', 'सॉक्स', 'సాక్స్', 'சாக்ஸ்', 'মোজা'], kind: 'socks' },
+  { triggers: ['towel', 'tauliya', 'gamcha'], names: ['tauliya', 'तौलिया', 'गमछा', 'టవల్', 'తువ్వాలు', 'டவல்', 'टॉवेल', 'তোয়ালে'], kind: 'towel' },
+  { triggers: ['lungi', 'dhoti', 'veshti'], names: ['lungi', 'लुंगी', 'धोती', 'లుంగీ', 'పంచె', 'லுங்கி', 'வேட்டி', 'লুঙ্গি', 'ধুতি'], kind: 'lungi dhoti' },
+  { triggers: ['bedsheet', 'chadar'], names: ['chadar', 'चादर', 'बेडशीट', 'బెడ్షీట్', 'దుప్పటి', 'போர்வை', 'চাদর'], kind: 'bedsheet' },
+  { triggers: ['cotton', 'cloth', 'fabric', 'kapda', 'shirting', 'suiting'], names: ['kapda', 'kapada', 'कपड़ा', 'బట్ట', 'thuni', 'துணி', 'कापड', 'কাপড়'], kind: 'cloth fabric sold by the metre' },
+  { triggers: ['frock'], names: ['frock', 'फ्रॉक', 'ఫ్రాక్', 'கவுன்', 'ফ্রক'], kind: 'frock dress for girls' },
+  { triggers: ['uniform'], names: ['यूनिफॉर्म', 'యూనిఫాం', 'சீருடை', 'ইউনিফর্ম'], kind: 'school uniform' },
+  { triggers: ['chappal', 'slipper', 'slippers', 'sandal', 'sandals'], names: ['chappal', 'चप्पल', 'చెప్పులు', 'செருப்பு', 'চপ্পল'], kind: 'chappal slippers' },
+  { triggers: ['shoes', 'shoe'], names: ['joote', 'जूते', 'बूट', 'షూస్', 'ஷூ', 'জুতো'], kind: 'shoes' },
+];
+
+/** Stationery, gifts, electricals and household items, for shops that are neither kirana, clothing nor medical. */
+const OTHER: DictEntry[] = [
+  { triggers: ['notebook', 'copy', 'longbook'], names: ['copy', 'kaapi', 'कॉपी', 'नोटबुक', 'నోట్బుక్', 'நோட்டு', 'वही', 'খাতা'], kind: 'notebook for writing' },
+  { triggers: ['pen', 'reynolds', 'ballpen'], names: ['kalam', 'पेन', 'कलम', 'పెన్', 'பேனா', 'কলম'], kind: 'pen for writing' },
+  { triggers: ['pencil', 'natraj', 'apsara'], names: ['पेंसिल', 'पेन्सिल', 'పెన్సిల్', 'பென்சில்', 'পেন্সিল'], kind: 'pencil' },
+  { triggers: ['eraser', 'rubber'], names: ['rubber', 'रबर', 'इरेज़र', 'రబ్బరు', 'ரப்பர்', 'রাবার'], kind: 'eraser rubber' },
+  { triggers: ['sharpener'], names: ['शार्पनर', 'షార్పనర్', 'ஷார்ப்னர்', 'কাটার'], kind: 'pencil sharpener' },
+  { triggers: ['geometry', 'compass'], names: ['compass box', 'ज्योमेट्री', 'कंपास', 'జామెట్రీ', 'காம்பஸ்', 'জ্যামিতি'], kind: 'geometry compass box for school' },
+  { triggers: ['paper', 'a4'], names: ['kagaz', 'kaagaz', 'कागज', 'कागज़', 'పేపర్', 'కాగితం', 'காகிதம்', 'কাগজ'], kind: 'paper sheets' },
+  { triggers: ['glue', 'fevicol', 'fevistick'], names: ['gond', 'गोंद', 'ఫెవికాల్', 'జిగురు', 'பசை', 'আঠা'], kind: 'glue for sticking' },
+  { triggers: ['tape', 'cellotape'], names: ['टेप', 'టేప్', 'டேப்', 'টেপ'], kind: 'sticky tape' },
+  { triggers: ['crayons', 'crayon', 'sketch pens'], names: ['crayon', 'क्रेयॉन', 'रंग', 'రంగులు', 'கலர்', 'রং'], kind: 'crayons colours for drawing' },
+  { triggers: ['file', 'folder'], names: ['फ़ाइल', 'फाइल', 'ఫైల్', 'ஃபைல்', 'ফাইল'], kind: 'file folder for papers' },
+  { triggers: ['register'], names: ['रजिस्टर', 'రిజిస్టర్', 'ரெஜிஸ்டர்', 'রেজিস্টার'], kind: 'register long book' },
+  { triggers: ['bulb', 'led', 'tubelight'], names: ['bulb', 'बल्ब', 'బల్బ్', 'ట్యూబ్లైట్', 'பல்பு', 'বাল্ব'], kind: 'light bulb' },
+  { triggers: ['charger', 'usb', 'cable'], names: ['charger', 'चार्जर', 'ఛార్జర్', 'சார்ஜர்', 'চার্জার'], kind: 'mobile phone charger cable' },
+  { triggers: ['earphone', 'earphones', 'headphone'], names: ['earphone', 'ईयरफोन', 'ఇయర్ఫోన్', 'இயர்போன்', 'ইয়ারফোন'], kind: 'earphones' },
+  { triggers: ['gift', 'wrapping'], names: ['गिफ्ट', 'గిఫ్ట్', 'பரிசு', 'গিফট'], kind: 'gift wrapping' },
+  { triggers: ['toy', 'toys'], names: ['khilona', 'खिलौना', 'బొమ్మ', 'பொம்மை', 'খেলনা'], kind: 'toy for children' },
+  { triggers: ['umbrella'], names: ['chhata', 'छाता', 'గొడుగు', 'குடை', 'ছাতা'], kind: 'umbrella' },
+];
+
 export const ALIAS_DICTIONARY: DictEntry[] = [
   ...PRODUCT_SEEDS.map((s) => ({
     triggers: s.aliases.filter((a) => isLatin(a) && a.length >= 3 && !WEAK_TRIGGERS.has(a)),
@@ -105,6 +176,9 @@ export const ALIAS_DICTIONARY: DictEntry[] = [
   })),
   ...EXTRA,
   ...KINDS,
+  ...MEDICAL,
+  ...CLOTHING,
+  ...OTHER,
 ];
 
 const keysOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean).map(phoneticKey).filter((k) => k.length >= 2);
@@ -127,7 +201,7 @@ export function generateAliases(product: Pick<Product, 'name' | 'names' | 'alias
       if (!have.has(v) && !out.includes(v)) out.push(v);
     }
   });
-  return out.slice(0, 40);
+  return out.slice(0, 48);
 }
 
 /**

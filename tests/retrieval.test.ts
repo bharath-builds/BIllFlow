@@ -40,7 +40,10 @@ describe('regional name generation', () => {
     expect(a).not.toContain('toor dal');
     expect(generateAliases({ name: 'Sona Masoori Rice', names: {}, aliases: [] })).toEqual(expect.arrayContaining(['chawal', 'biyyam', 'బియ్యం', 'arisi', 'அரிசி']));
     expect(generateAliases({ name: 'Ponni', names: {}, aliases: ['ponni arisi'] })).toContain('chawal');
-    expect(generateAliases({ name: 'Parker Pen', names: {}, aliases: [] })).toEqual([]);
+    // Stationery is known too (for "other" shops): a pen gets its everyday names.
+    expect(generateAliases({ name: 'Parker Pen', names: {}, aliases: [] })).toEqual(expect.arrayContaining(['kalam', 'कलम', 'పెన్', 'பேனா']));
+    // Goods the dictionary does not know get nothing made up.
+    expect(generateAliases({ name: 'Zebronics Speaker', names: {}, aliases: [] })).toEqual([]);
   });
 });
 

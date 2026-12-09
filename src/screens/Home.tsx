@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { businessOf } from '../domain/business';
+import { profileOf } from '../data/businesses';
 import { ArrowLeft, BookUser, ChevronRight, Globe, Keyboard, Package, PackagePlus, ReceiptText, Settings, Smartphone, Sparkles, TrendingUp, Wallet } from 'lucide-react';
 import { ActivityRow } from '../components/ActivityRow';
 import { SyncBadge } from '../components/SyncBadge';
@@ -9,7 +11,6 @@ import { MicButton } from '../components/MicButton';
 import { PaymentMixBar, SalesChart } from '../components/SalesChart';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { Amount, Eyebrow } from '../components/ui';
-import { EXAMPLES } from '../data/examples';
 import { activeProducts, productName } from '../domain/catalog';
 import { allBalances } from '../domain/ledger';
 import { activityFeed, salesByDay, todaySummary } from '../domain/reports';
@@ -63,7 +64,7 @@ export function Home() {
     const live = activeProducts(data.products).slice(0, 3);
     return live.length ? live.map((p, i) => `${productName(p, lang)} ${i + 1} ${pack.unitNames[p.unit]}`) : null;
   }, [isDemo, data.products, lang, pack]);
-  const example = useRotatingExample(own ?? EXAMPLES[lang]);
+  const example = useRotatingExample(own ?? profileOf(businessOf(data.settings.category)).examples[lang]);
   const draftCount = data.draft.items.length;
   // The current-bill card shows once there are items, or when the shopkeeper asks to add by hand.
   const [manual, setManual] = useState(false);

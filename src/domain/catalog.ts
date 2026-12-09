@@ -80,7 +80,7 @@ export class CatalogError extends Error {
   }
 }
 
-export const UNITS: Unit[] = ['kg', 'g', 'l', 'ml', 'piece', 'packet', 'dozen'];
+export const UNITS: Unit[] = ['kg', 'g', 'l', 'ml', 'piece', 'packet', 'dozen', 'metre', 'strip', 'pair'];
 
 /** Products that can be sold and matched by voice (removed ones are kept for history only). */
 const activeCache = new WeakMap<Product[], Product[]>();

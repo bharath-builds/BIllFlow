@@ -16,6 +16,9 @@ const UNIT_NAMES: Record<Unit, string> = {
   piece: 'Piece',
   packet: 'Packet',
   dozen: 'Dozen',
+  metre: 'Metre (m)',
+  strip: 'Strip (medicine)',
+  pair: 'Pair',
 };
 
 /** Long catalogues get A–Z sections; short ones stay one calm list. */

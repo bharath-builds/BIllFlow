@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { businessOf } from '../domain/business';
+import { profileOf } from '../data/businesses';
 import { Check, ChevronDown, Play, Sparkles } from 'lucide-react';
-import { DEMO_STEPS } from '../data/examples';
 import { markDemoStep, openAssistant, useStore } from '../state/store';
 import { submitTyped } from '../state/voiceController';
 
@@ -14,6 +15,7 @@ import { submitTyped } from '../state/voiceController';
  */
 export function DemoGuide({ compact = false }: { compact?: boolean }) {
   const done = useStore((s) => s.demoProgress);
+  const DEMO_STEPS = useStore((s) => profileOf(businessOf(s.data.settings.category)).demoSteps);
   const next = DEMO_STEPS.findIndex((_, i) => !done.includes(i));
   const [showAll, setShowAll] = useState(false);
   const total = DEMO_STEPS.length;

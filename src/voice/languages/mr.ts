@@ -49,7 +49,7 @@ export const mr: LanguagePack = {
     remember: ['nehmi', 'nehemi', 'lakshat theva', 'नेहमी', 'लक्षात ठेवा', 'लक्षात ठेव'],
     filler: ['che', 'cha', 'chi', 'la', 'kadun', 'kade', 'aahe', 'चे', 'चा', 'ची', 'ला', 'कडून', 'कडे', 'आहे', 'टाका', 'मग'],
   },
-  unitNames: { kg: 'किलो', g: 'ग्राम', l: 'लिटर', ml: 'ml', packet: 'पाकीट', piece: 'नग', dozen: 'डझन' },
+  unitNames: { kg: 'किलो', g: 'ग्राम', l: 'लिटर', ml: 'ml', packet: 'पाकीट', piece: 'नग', dozen: 'डझन', metre: 'मीटर', strip: 'स्ट्रिप', pair: 'जोडी' },
   messages: {
     itemsAdded: (n, t) => `${n} वस्तू जोडल्या. एकूण ${t} रुपये.`,
     itemAdded: (name, q, u, line) => `${name} ${q} ${u}, ${line} रुपये.`,

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowDownLeft, ArrowRightLeft, BookOpen, ChevronDown, Pencil, ReceiptText, RotateCcw, Undo2 } from 'lucide-react';
-import { productName } from '../domain/catalog';
+import { lineName } from '../domain/business';
 import { billParts } from '../domain/ledger';
 import type { Activity } from '../domain/reports';
 import { moveBill, openReceipt, reverseTransaction, startEditBill, useStore } from '../state/store';
@@ -50,7 +50,7 @@ export function ActivityRow({ activity: a, subtitle, compact = false }: { activi
               return (
                 <li key={i.id} className="flex justify-between gap-3">
                   <span>
-                    {p ? productName(p, data.settings.lang) : i.name} <span className="num text-ink-3">· {formatQty(i.qtyMilli)} {UNIT_LABEL[i.unit]} × {fmt(i.ratePaise)}</span>
+                    {lineName(i, p, data.settings.lang)} <span className="num text-ink-3">· {formatQty(i.qtyMilli)} {UNIT_LABEL[i.unit]} × {fmt(i.ratePaise)}</span>
                   </span>
                   <span className="num">{fmt(i.totalPaise)}</span>
                 </li>

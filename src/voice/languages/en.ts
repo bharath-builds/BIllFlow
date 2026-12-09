@@ -57,7 +57,7 @@ export const en: LanguagePack = {
     remember: ['always', 'remember'],
     filler: ['the', 'of', 'to', 'for', 'is', 'it', 'please', 'from', 'has', 'have', 'does', 'did', 'how', 'much', 'in', 'at', 'with', 'by', 's', 'add', 'give'],
   },
-  unitNames: { kg: 'kilo', g: 'grams', l: 'litre', ml: 'ml', packet: 'packet', piece: 'piece', dozen: 'dozen' },
+  unitNames: { kg: 'kilo', g: 'grams', l: 'litre', ml: 'ml', packet: 'packet', piece: 'piece', dozen: 'dozen', metre: 'metre', strip: 'strip', pair: 'pair' },
   countWords: COUNT,
   messages: {
     itemsAdded: (n, t) => `${COUNT[n] ?? n} items added. Total ${t} rupees.`,

@@ -82,7 +82,7 @@ export const hi: LanguagePack = {
     filler: ['ka', 'ke', 'ki', 'ko', 'hai', 'hain', 'mein', 'me', 'main', 'se', 'ne', 'de', 'dena', 'wala', 'wali', 'bhai', 'ji', 'please', 'zara', 'bhi', 'liye', 'lie',
       'का', 'के', 'की', 'को', 'है', 'हैं', 'में', 'से', 'ने', 'दे', 'जी', 'भी', 'वाला', 'लिए'],
   },
-  unitNames: { kg: 'kilo', g: 'gram', l: 'litre', ml: 'ml', packet: 'packet', piece: 'piece', dozen: 'dozen' },
+  unitNames: { kg: 'kilo', g: 'gram', l: 'litre', ml: 'ml', packet: 'packet', piece: 'piece', dozen: 'dozen', metre: 'meter', strip: 'patta', pair: 'jodi' },
   countWords: COUNT,
   messages: {
     itemsAdded: (n, t) => `${COUNT[n] ?? n} items added. Total ${t} rupaye.`,

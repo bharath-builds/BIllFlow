@@ -90,6 +90,6 @@ describe('found by generating the voice samples from real replies', () => {
     expect(say(25000, 'ta')).toBe('இருபத்து ஐந்து ஆயிரம்');
   });
   it('capitalises an English sentence that starts with an amount', () => {
-    expect(toSpokenText('UPI bill saved. 99.50 rupees.', 'en')).toBe('UPI bill saved. Ninety nine rupees and fifty paise.');
+    expect(toSpokenText('UPI bill saved. 99.50 rupees.', 'en')).toBe('U P I bill saved. Ninety nine rupees and fifty paise.');
   });
 });

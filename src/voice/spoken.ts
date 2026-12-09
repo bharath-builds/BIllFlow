@@ -121,12 +121,12 @@ export function speakAmount(paise: number, lang: Lang): string {
 }
 
 const UNIT_WORD: Record<Lang, Record<Unit, [string, string]>> = {
-  hi: { kg: ['किलो', 'किलो'], g: ['ग्राम', 'ग्राम'], l: ['लीटर', 'लीटर'], ml: ['मिलीलीटर', 'मिलीलीटर'], piece: ['पीस', 'पीस'], packet: ['पैकेट', 'पैकेट'], dozen: ['दर्जन', 'दर्जन'] },
-  mr: { kg: ['किलो', 'किलो'], g: ['ग्रॅम', 'ग्रॅम'], l: ['लिटर', 'लिटर'], ml: ['मिलिलिटर', 'मिलिलिटर'], piece: ['नग', 'नग'], packet: ['पाकीट', 'पाकिटे'], dozen: ['डझन', 'डझन'] },
-  bn: { kg: ['কেজি', 'কেজি'], g: ['গ্রাম', 'গ্রাম'], l: ['লিটার', 'লিটার'], ml: ['মিলিলিটার', 'মিলিলিটার'], piece: ['পিস', 'পিস'], packet: ['প্যাকেট', 'প্যাকেট'], dozen: ['ডজন', 'ডজন'] },
-  te: { kg: ['కిలో', 'కిలోలు'], g: ['గ్రాము', 'గ్రాములు'], l: ['లీటరు', 'లీటర్లు'], ml: ['మిల్లీలీటరు', 'మిల్లీలీటర్లు'], piece: ['ముక్క', 'ముక్కలు'], packet: ['ప్యాకెట్', 'ప్యాకెట్లు'], dozen: ['డజను', 'డజన్లు'] },
-  ta: { kg: ['கிலோ', 'கிலோ'], g: ['கிராம்', 'கிராம்'], l: ['லிட்டர்', 'லிட்டர்'], ml: ['மில்லிலிட்டர்', 'மில்லிலிட்டர்'], piece: ['பீஸ்', 'பீஸ்'], packet: ['பாக்கெட்', 'பாக்கெட்'], dozen: ['டஜன்', 'டஜன்'] },
-  en: { kg: ['kilo', 'kilos'], g: ['gram', 'grams'], l: ['litre', 'litres'], ml: ['millilitre', 'millilitres'], piece: ['piece', 'pieces'], packet: ['packet', 'packets'], dozen: ['dozen', 'dozen'] },
+  hi: { kg: ['किलो', 'किलो'], g: ['ग्राम', 'ग्राम'], l: ['लीटर', 'लीटर'], ml: ['मिलीलीटर', 'मिलीलीटर'], piece: ['पीस', 'पीस'], packet: ['पैकेट', 'पैकेट'], dozen: ['दर्जन', 'दर्जन'], metre: ['मीटर', 'मीटर'], strip: ['पत्ता', 'पत्ते'], pair: ['जोड़ी', 'जोड़ी'] },
+  mr: { kg: ['किलो', 'किलो'], g: ['ग्रॅम', 'ग्रॅम'], l: ['लिटर', 'लिटर'], ml: ['मिलिलिटर', 'मिलिलिटर'], piece: ['नग', 'नग'], packet: ['पाकीट', 'पाकिटे'], dozen: ['डझन', 'डझन'], metre: ['मीटर', 'मीटर'], strip: ['स्ट्रिप', 'स्ट्रिप'], pair: ['जोडी', 'जोड्या'] },
+  bn: { kg: ['কেজি', 'কেজি'], g: ['গ্রাম', 'গ্রাম'], l: ['লিটার', 'লিটার'], ml: ['মিলিলিটার', 'মিলিলিটার'], piece: ['পিস', 'পিস'], packet: ['প্যাকেট', 'প্যাকেট'], dozen: ['ডজন', 'ডজন'], metre: ['মিটার', 'মিটার'], strip: ['স্ট্রিপ', 'স্ট্রিপ'], pair: ['জোড়া', 'জোড়া'] },
+  te: { kg: ['కిలో', 'కిలోలు'], g: ['గ్రాము', 'గ్రాములు'], l: ['లీటరు', 'లీటర్లు'], ml: ['మిల్లీలీటరు', 'మిల్లీలీటర్లు'], piece: ['ముక్క', 'ముక్కలు'], packet: ['ప్యాకెట్', 'ప్యాకెట్లు'], dozen: ['డజను', 'డజన్లు'], metre: ['మీటరు', 'మీటర్లు'], strip: ['స్ట్రిప్', 'స్ట్రిప్లు'], pair: ['జత', 'జతలు'] },
+  ta: { kg: ['கிலோ', 'கிலோ'], g: ['கிராம்', 'கிராம்'], l: ['லிட்டர்', 'லிட்டர்'], ml: ['மில்லிலிட்டர்', 'மில்லிலிட்டர்'], piece: ['பீஸ்', 'பீஸ்'], packet: ['பாக்கெட்', 'பாக்கெட்'], dozen: ['டஜன்', 'டஜன்'], metre: ['மீட்டர்', 'மீட்டர்'], strip: ['ஸ்ட்ரிப்', 'ஸ்ட்ரிப்'], pair: ['ஜோடி', 'ஜோடி'] },
+  en: { kg: ['kilo', 'kilos'], g: ['gram', 'grams'], l: ['litre', 'litres'], ml: ['millilitre', 'millilitres'], piece: ['piece', 'pieces'], packet: ['packet', 'packets'], dozen: ['dozen', 'dozen'], metre: ['metre', 'metres'], strip: ['strip', 'strips'], pair: ['pair', 'pairs'] },
 };
 
 /** "and a half" forms that people actually say: 1.5 → डेढ़ / ఒకటిన్నర / ஒன்றரை. Returns null when there is none. */
@@ -170,7 +170,7 @@ export function speakQty(milli: number, unit: Unit, lang: Lang): string {
   return `${say(whole, lang)} ${point} ${digits} ${words[unit][1]}`;
 }
 
-const UNIT_ALIASES: Record<string, Unit> = { kg: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg', g: 'g', gm: 'g', gms: 'g', gram: 'g', grams: 'g', l: 'l', ltr: 'l', litre: 'l', litres: 'l', ml: 'ml', pc: 'piece', pcs: 'piece', piece: 'piece', pieces: 'piece', pkt: 'packet', packet: 'packet', packets: 'packet', dozen: 'dozen' };
+const UNIT_ALIASES: Record<string, Unit> = { kg: 'kg', kgs: 'kg', kilo: 'kg', kilos: 'kg', g: 'g', gm: 'g', gms: 'g', gram: 'g', grams: 'g', l: 'l', ltr: 'l', litre: 'l', litres: 'l', ml: 'ml', pc: 'piece', pcs: 'piece', piece: 'piece', pieces: 'piece', pkt: 'packet', packet: 'packet', packets: 'packet', dozen: 'dozen', m: 'metre', metre: 'metre', metres: 'metre', meter: 'metre', strip: 'strip', strips: 'strip', pair: 'pair', pairs: 'pair' };
 // Unit words in every script, as the language packs write them in replies ("1.5 కిలో").
 for (const words of Object.values(UNIT_WORD)) for (const [u, forms] of Object.entries(words)) for (const f of forms) UNIT_ALIASES[f.toLowerCase()] ??= u as Unit;
 for (const [f, u] of [['లీటర్', 'l'], ['డజన్', 'dozen'], ['துண்டு', 'piece'], ['ग्राम', 'g']] as const) UNIT_ALIASES[f] ??= u;
@@ -184,8 +184,27 @@ const UNIT_RE = new RegExp(
  * "2 kg" / "1.5 kg" / "750 ml" become spoken quantities, any other bare number
  * becomes words. Text that is not a number passes through unchanged.
  */
+/** English letter names as each language's voice says them: "UPI" → यू पी आई, యూ పీ ఐ. */
+const LETTERS: Record<Lang, string> = {
+  hi: 'ए बी सी डी ई एफ़ जी एच आई जे के एल एम एन ओ पी क्यू आर एस टी यू वी डब्ल्यू एक्स वाई ज़ेड',
+  mr: 'ए बी सी डी ई एफ जी एच आय जे के एल एम एन ओ पी क्यू आर एस टी यू व्ही डब्ल्यू एक्स वाय झेड',
+  te: 'ఏ బీ సీ డీ ఈ ఎఫ్ జీ హెచ్ ఐ జే కే ఎల్ ఎం ఎన్ ఓ పీ క్యూ ఆర్ ఎస్ టీ యూ వీ డబ్ల్యూ ఎక్స్ వై జెడ్',
+  ta: 'ஏ பி சி டி இ எஃப் ஜி ஹெச் ஐ ஜே கே எல் எம் என் ஓ பி க்யூ ஆர் எஸ் டி யு வி டபிள்யூ எக்ஸ் வை இசட்',
+  bn: 'এ বি সি ডি ই এফ জি এইচ আই জে কে এল এম এন ও পি কিউ আর এস টি ইউ ভি ডাব্লিউ এক্স ওয়াই জেড',
+  en: 'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z',
+};
+/**
+ * Abbreviations replies use, spelled letter by letter: a voice reads Latin "UPI" as the word "upi".
+ * A fixed list, so a product name the shop typed in capitals ("LUX") is never spelled out.
+ */
+const SPELLED = /(?<![\p{L}\p{M}])(UPI|ORS|GST|SMS|QR|ID|XXXL|XXL|XL|XS|A(?=\s?4\b))(?![\p{L}\p{M}])/gu;
+export function spellAbbreviations(text: string, lang: Lang): string {
+  const names = LETTERS[lang].split(' ');
+  return text.replace(SPELLED, (m) => m.split('').map((c) => names[c.charCodeAt(0) - 65]).join(' ') + (m === 'A' ? ' ' : ''));
+}
+
 export function toSpokenText(text: string, lang: Lang): string {
-  let out = text.replace(/₹\s?(\d[\d,]*)(?:\.(\d{1,2}))?/g, (_m, r: string, p?: string) => {
+  let out = spellAbbreviations(text, lang).replace(/₹\s?(\d[\d,]*)(?:\.(\d{1,2}))?/g, (_m, r: string, p?: string) => {
     const rupees = Number(r.replace(/,/g, ''));
     const paise = p ? Number(p.padEnd(2, '0')) : 0;
     return speakAmount(rupees * 100 + paise, lang);

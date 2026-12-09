@@ -54,7 +54,7 @@ export const ta: LanguagePack = {
     remember: ['eppovum', 'eppozhuthum', 'nyabagam vechukko', 'gnabagam vechukko', 'எப்பவும்', 'எப்போதும்', 'ஞாபகம் வச்சுக்கோ', 'நினைவில் வை'],
     filler: ['ku', 'kku', 'oda', 'கு', 'க்கு', 'ஓட', 'உடைய', 'உள்ளது'],
   },
-  unitNames: { kg: 'கிலோ', g: 'கிராம்', l: 'லிட்டர்', ml: 'ml', packet: 'பாக்கெட்', piece: 'துண்டு', dozen: 'டஜன்' },
+  unitNames: { kg: 'கிலோ', g: 'கிராம்', l: 'லிட்டர்', ml: 'ml', packet: 'பாக்கெட்', piece: 'துண்டு', dozen: 'டஜன்', metre: 'மீட்டர்', strip: 'ஸ்ட்ரிப்', pair: 'ஜோடி' },
   messages: {
     itemsAdded: (n, t) => `${n} பொருட்கள் சேர்க்கப்பட்டன. மொத்தம் ${t} ரூபாய்.`,
     itemAdded: (name, q, u, line) => `${name} ${q} ${u}, ${line} ரூபாய்.`,

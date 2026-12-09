@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { businessOf } from '../domain/business';
 import { ArrowRight, ChevronRight, Clock, FileSpreadsheet, PencilLine, Users } from 'lucide-react';
 import { createSeedData } from '../data/seed';
 import { navigate } from '../state/router';
@@ -88,7 +89,8 @@ export function CatalogueSetup() {
  */
 function DemoCatalogue({ shopName }: { shopName: string }) {
   const lang = useStore((s) => s.data.settings.lang);
-  const seed = useMemo(() => createSeedData(Date.now()), []);
+  const business = useStore((s) => businessOf(s.data.settings.category));
+  const seed = useMemo(() => createSeedData(Date.now(), business), [business]);
   const opening = (id: string) => seed.ledger.filter((l) => l.customerId === id).reduce((n, l) => n + l.amountPaise, 0);
 
   const finish = () => {

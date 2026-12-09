@@ -1,19 +1,22 @@
 import { generateAliases } from '../domain/aliases';
 import { emptyDraft, makeItem } from '../domain/billing';
 import type { AppData, Bill, Customer, LedgerEntry, Product, ShopSettings } from '../types';
-import { DEMO_EXTRA_SEEDS, PRODUCT_SEEDS } from './products';
+import type { Business } from '../domain/business';
+import { profileOf } from './businesses';
 
 export const SCHEMA_VERSION = 3;
 const DAY = 86_400_000;
 
 /**
- * Demo data: 14 products with remembered rates, three customers whose udhaar
- * is recorded as opening-balance ledger entries, and a handful of cash bills on
- * previous days so the seven-day chart has history. Nothing is seeded for
- * today, so today's figures reflect only what the evaluator does.
+ * Demo data for one kind of shop (kirana by default): its products with
+ * remembered rates, three customers whose udhaar is recorded as opening-balance
+ * ledger entries, and a handful of cash bills on previous days so the seven-day
+ * chart has history. Nothing is seeded for today, so today's figures reflect
+ * only what the evaluator does.
  */
-export function createSeedData(now: number): AppData {
-  const products: Product[] = [...PRODUCT_SEEDS, ...DEMO_EXTRA_SEEDS].map((p) => {
+export function createSeedData(now: number, business: Business = 'grocery'): AppData {
+  const profile = profileOf(business);
+  const products: Product[] = profile.products.map((p) => {
     const autoAliases = generateAliases(p);
     return {
       id: p.id,
@@ -33,22 +36,18 @@ export function createSeedData(now: number): AppData {
     { id: 'cust_imran', name: 'Imran', phone: '9123456780', createdAt: now - 14 * DAY },
   ];
 
-  const ledger: LedgerEntry[] = [
-    { id: 'led_open_ramesh', customerId: 'cust_ramesh', kind: 'opening', amountPaise: 25_000, note: 'Opening balance', createdAt: now - 10 * DAY },
-    { id: 'led_open_sunita', customerId: 'cust_sunita', kind: 'opening', amountPaise: 12_000, note: 'Opening balance', createdAt: now - 9 * DAY },
-  ];
+  const ledger: LedgerEntry[] = (
+    [
+      ['ramesh', profile.openings.ramesh, 10],
+      ['sunita', profile.openings.sunita, 9],
+      ['imran', profile.openings.imran, 8],
+    ] as const
+  )
+    .filter(([, rupees]) => rupees > 0)
+    .map(([who, rupees, daysAgo]) => ({ id: `led_open_${who}`, customerId: `cust_${who}`, kind: 'opening', amountPaise: rupees * 100, note: 'Opening balance', createdAt: now - daysAgo * DAY }));
 
   // Previous-day cash bills: [daysAgo, [productId, qty, ...]]
-  const history: [number, [string, number][]][] = [
-    [6, [['p_atta', 5], ['p_namak', 1]]],
-    [5, [['p_doodh', 2], ['p_biscuit', 4]]],
-    [5, [['p_chawal', 3], ['p_daal', 1], ['p_tel', 1]]],
-    [4, [['p_aloo', 2], ['p_pyaaz', 2]]],
-    [3, [['p_sabun', 3], ['p_chaipatti', 1]]],
-    [3, [['p_cheeni', 2], ['p_doodh', 1]]],
-    [2, [['p_atta', 10], ['p_daal', 2], ['p_namak', 1]]],
-    [1, [['p_doodh', 2], ['p_biscuit', 2], ['p_aloo', 1]]],
-  ];
+  const history = profile.history;
   const bills: Bill[] = history.map(([daysAgo, lines], idx) => {
     const items = lines.map(([pid, qty]) => {
       const p = products.find((x) => x.id === pid)!;
@@ -70,7 +69,7 @@ export function createSeedData(now: number): AppData {
 
   return {
     version: SCHEMA_VERSION,
-    settings: { shopName: 'Sharma Kirana Store', lang: 'hi', speak: true, onboarded: false, demoMode: false },
+    settings: { shopName: profile.demoShop.shopName, lang: 'hi', speak: true, onboarded: false, demoMode: false, category: profile.category },
     products,
     customers,
     bills,

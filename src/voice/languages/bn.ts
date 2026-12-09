@@ -55,7 +55,7 @@ export const bn: LanguagePack = {
     remember: ['sobsomoy', 'shobshomoy', 'mone rakho', 'mone rekho', 'সবসময়', 'সবসময়', 'মনে রাখো', 'মনে রেখো'],
     filler: ['er', 'ke', 'ra', 'এর', 'কে', 'র', 'আছে', 'হবে', 'rakhun', 'রাখুন', 'লিখে'],
   },
-  unitNames: { kg: 'কেজি', g: 'গ্রাম', l: 'লিটার', ml: 'ml', packet: 'প্যাকেট', piece: 'পিস', dozen: 'ডজন' },
+  unitNames: { kg: 'কেজি', g: 'গ্রাম', l: 'লিটার', ml: 'ml', packet: 'প্যাকেট', piece: 'পিস', dozen: 'ডজন', metre: 'মিটার', strip: 'স্ট্রিপ', pair: 'জোড়া' },
   messages: {
     itemsAdded: (n, t) => `${n}টি জিনিস যোগ হয়েছে। মোট ${t} টাকা।`,
     itemAdded: (name, q, u, line) => `${name} ${q} ${u}, ${line} টাকা।`,

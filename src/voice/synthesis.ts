@@ -3,7 +3,8 @@ import { emitAudioStart } from './audioStart';
  * Spoken responses through the browser SpeechSynthesis API. Uses the best
  * voice the device has for the shop language (natural / neural voices first),
  * or the one the shopkeeper picked in Settings. When no voice matches the
- * language, the app stays silent and shows the reply as text.
+ * language (or a related one in the same script, such as Hindi for Marathi),
+ * the app stays silent and shows the reply as text.
  */
 
 import { naturalSpeaking, stopNatural } from './naturalVoice';
@@ -59,9 +60,24 @@ export function listVoices(locale: string): SpeechSynthesisVoice[] {
     .sort((a, b) => Number(norm(b.lang) === target) - Number(norm(a.lang) === target) || voiceQuality(b) - voiceQuality(a));
 }
 
+/**
+ * A language few devices have a voice for, and one in the same script whose voice reads it well:
+ * Marathi is written in Devanagari, and a Hindi voice reads Marathi replies clearly. Macs, Windows
+ * and most Android phones ship a Hindi voice but no Marathi one.
+ */
+const RELATED_LOCALE: Record<string, string> = { mr: 'hi-IN' };
+
+/** The voices that can speak this locale: its own first; when it has none, a related language's. */
+function voicesFor(locale: string): { voices: SpeechSynthesisVoice[]; related: boolean } {
+  const own = listVoices(locale);
+  const related = RELATED_LOCALE[norm(locale).split('-')[0]];
+  if (own.length || !related) return { voices: own, related: false };
+  return { voices: listVoices(related), related: true };
+}
+
 /** The chosen voice if it fits the language, otherwise the best available one. */
 export function pickVoice(locale: string, preferredURI?: string | null): SpeechSynthesisVoice | null {
-  const voices = listVoices(locale);
+  const { voices } = voicesFor(locale);
   if (preferredURI) {
     const chosen = voices.find((v) => v.voiceURI === preferredURI);
     if (chosen) return chosen;
@@ -71,6 +87,17 @@ export function pickVoice(locale: string, preferredURI?: string | null): SpeechS
 
 export function hasVoiceFor(locale: string): boolean {
   return pickVoice(locale) !== null;
+}
+
+/** The voices that will speak this locale (its own, or a related language's), best first. */
+export function speakingVoices(locale: string): SpeechSynthesisVoice[] {
+  return voicesFor(locale).voices;
+}
+
+/** 'own': a voice for this language; 'related': read by a related language's voice (Marathi by Hindi); 'none'. */
+export function voiceKind(locale: string): 'own' | 'related' | 'none' {
+  const { voices, related } = voicesFor(locale);
+  return !voices.length ? 'none' : related ? 'related' : 'own';
 }
 
 let speaking = false;
