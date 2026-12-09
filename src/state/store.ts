@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { addItem, BillingError, removeItem, setDiscount, updateQty, updateRate } from '../domain/billing';
-import { createCustomer, LedgerError, moveBillToCustomer, updateCustomerNote, updateCustomerPhone, balanceOf } from '../domain/ledger';
+import { createCustomer, LedgerError, loadBillForEdit, moveBillToCustomer, updateCustomerNote, updateCustomerPhone, balanceOf } from '../domain/ledger';
 import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { assist } from '../assistant/assist';
@@ -9,6 +9,7 @@ import { createEmptyData, createSeedData } from '../data/seed';
 import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
 import type { AppData, CommandResult, LearnRequest, Unit, CommandSource, ConversationContext, Intent, Lang, PaidMethod, PaymentMethod, PriceKind, ReminderDraft, ShopSettings, VoiceCommand } from '../types';
+import { getCurrencyMeta } from '../utils/money';
 import { recordCommand } from './metrics';
 import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
 import { navigate } from './router';
@@ -297,6 +298,27 @@ export function undoDraft() {
   return runCommand('UNDO');
 }
 
+export function startEditBill(billId: string): boolean {
+  try {
+    const next = loadBillForEdit(state.data, billId, Date.now());
+    const old = state.data.bills.find((b) => b.id === billId);
+    if (!set({ data: next, ctx: emptyContext(), highlight: [] })) return false;
+    navigate('billing');
+    if (old) toast(`Editing Bill #${old.number}. Saving will void #${old.number} and issue a replacement.`, 'info');
+    return true;
+  } catch {
+    toast('Only active bills can be edited.', 'error');
+    return false;
+  }
+}
+
+export function cancelEditBill() {
+  if (!state.data.draft.editingBillId) return;
+  const { editingBillId: _drop, ...rest } = state.data.draft;
+  void _drop;
+  set({ data: { ...state.data, draft: rest } });
+}
+
 export function reverseTransaction(type: 'bill' | 'payment', id: string, reason?: string) {
   const out = requestReversal({ data: state.data, ctx: state.ctx }, type, id);
   if (reason && out.ctx.pending?.kind === 'confirm_reverse') out.ctx = { ...out.ctx, pending: { ...out.ctx.pending, reason } };
@@ -331,7 +353,7 @@ export function addProductManual(productId: string, qtyMilli: number, ratePaise:
   if (!p) return false;
   let id = '';
   const ok = draftEdit((d) => {
-    const r = addItem(d, { productId, name: p.name, qtyMilli, unit: p.unit, ratePaise });
+    const r = addItem(d, { productId, name: p.name, qtyMilli, unit: p.unit, ratePaise, ...(p.taxRateBp ? { taxRateBp: p.taxRateBp } : {}) });
     id = r.item.id;
     return r.draft;
   });
@@ -348,9 +370,10 @@ export const clearDraft = () => runCommand('CLEAR_BILL');
 // ---------------------------------------------------------------- customers
 
 export function addCustomer(name: string, phoneInput: string, note?: string): string | null {
-  const phone = phoneInput.trim() ? normalizePhone(phoneInput) : null;
+  const region = state.data.settings.diasporaRegion ?? getCurrencyMeta(state.data.settings.currency).region;
+  const phone = phoneInput.trim() ? normalizePhone(phoneInput, region) : null;
   if (phoneInput.trim() && !phone) {
-    toast('Enter a valid 10-digit Indian mobile number.', 'error');
+    toast(region === 'IN' ? 'Enter a valid 10-digit Indian mobile number.' : 'Enter a valid phone number with country code.', 'error');
     return null;
   }
   try {
@@ -365,9 +388,10 @@ export function addCustomer(name: string, phoneInput: string, note?: string): st
 }
 
 export function savePhone(customerId: string, phoneInput: string): boolean {
-  const phone = phoneInput.trim() ? normalizePhone(phoneInput) : null;
+  const region = state.data.settings.diasporaRegion ?? getCurrencyMeta(state.data.settings.currency).region;
+  const phone = phoneInput.trim() ? normalizePhone(phoneInput, region) : null;
   if (phoneInput.trim() && !phone) {
-    toast('Enter a valid 10-digit Indian mobile number.', 'error');
+    toast(region === 'IN' ? 'Enter a valid 10-digit Indian mobile number.' : 'Enter a valid phone number with country code.', 'error');
     return false;
   }
   set({ data: updateCustomerPhone(state.data, customerId, phone) });
@@ -378,7 +402,7 @@ export function openReminder(customerId: string) {
   const c = state.data.customers.find((x) => x.id === customerId);
   if (!c) return;
   const bal = balanceOf(state.data.ledger, customerId);
-  set({ reminder: { customerId, message: buildReminder(state.data.settings.lang, c.name, bal, state.data.settings.shopName, state.data.settings.upiId) } });
+  set({ reminder: { customerId, message: buildReminder(state.data.settings.lang, c.name, bal, state.data.settings.shopName, state.data.settings.upiId, state.data.settings.currency) } });
 }
 
 export const closeReminder = () => set({ reminder: null });

@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { PinLock } from './components/PinLock';
 import { isUnlocked } from './state/pin';
-import { Metrics } from './screens/Metrics';
 import { AssistantSheet } from './components/AssistantSheet';
+import { BillSavedOverlay } from './components/BillSavedOverlay';
 import { MicButton } from './components/MicButton';
 import { BottomNav, Sidebar } from './components/Nav';
 import { ReceiptSheet } from './components/ReceiptSheet';
@@ -12,19 +12,21 @@ import { OfflineBanner } from './components/OfflineBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PasswordRecovery } from './components/PasswordRecovery';
 import { Billing } from './screens/Billing';
-import { CustomerProfile, Customers } from './screens/Customers';
-import { CatalogueSetup } from './screens/CatalogueSetup';
 import { Home } from './screens/Home';
-import { ImportProducts } from './screens/ImportProducts';
 import { Onboarding } from './screens/Onboarding';
-import { Products } from './screens/Products';
-import { Settings } from './screens/Settings';
-import { Transactions } from './screens/Transactions';
 import { useRoute, type Route } from './state/router';
 import { toast, useStore } from './state/store';
 import { useDevice } from './assistant/device';
 import { warmAllNatural } from './voice/naturalVoice';
 
+const Customers = lazy(() => import('./screens/Customers').then((m) => ({ default: m.Customers })));
+const CustomerProfile = lazy(() => import('./screens/Customers').then((m) => ({ default: m.CustomerProfile })));
+const CatalogueSetup = lazy(() => import('./screens/CatalogueSetup').then((m) => ({ default: m.CatalogueSetup })));
+const ImportProducts = lazy(() => import('./screens/ImportProducts').then((m) => ({ default: m.ImportProducts })));
+const Metrics = lazy(() => import('./screens/Metrics').then((m) => ({ default: m.Metrics })));
+const Products = lazy(() => import('./screens/Products').then((m) => ({ default: m.Products })));
+const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
+const Transactions = lazy(() => import('./screens/Transactions').then((m) => ({ default: m.Transactions })));
 // Developer-only; a separate chunk, so the shop's app never downloads it.
 const DevVoices = lazy(() => import('./screens/DevVoices').then((m) => ({ default: m.DevVoices })));
 
@@ -47,11 +49,7 @@ function Screen({ route }: { route: Route }) {
     case 'metrics':
       return <Metrics />;
     case 'dev-voices':
-      return (
-        <Suspense fallback={null}>
-          <DevVoices />
-        </Suspense>
-      );
+      return <DevVoices />;
     default:
       return <Home />;
   }
@@ -108,7 +106,9 @@ export function App() {
   if (route.name === 'setup') {
     return (
       <>
-        <CatalogueSetup />
+        <Suspense fallback={null}>
+          <CatalogueSetup />
+        </Suspense>
         <Toast />
       </>
     );
@@ -126,7 +126,9 @@ export function App() {
       <main id="main" className="min-w-0 flex-1">
         <OfflineBanner />
         <ErrorBoundary scope="screen" resetKey={route.name + ('id' in route ? route.id : '')}>
-          <Screen route={route} />
+          <Suspense fallback={null}>
+            <Screen route={route} />
+          </Suspense>
         </ErrorBoundary>
       </main>
       {showFab && (
@@ -139,6 +141,7 @@ export function App() {
       <ReminderSheet />
       <PasswordRecovery />
       <ReceiptSheet />
+      <BillSavedOverlay />
       <Toast />
     </div>
   );

@@ -6,10 +6,12 @@ import { SwipeToRemove } from '../components/SwipeToRemove';
 import { SyncBadge } from '../components/SyncBadge';
 import { Amount, EmptyState, PageHeader, Segmented, Sheet } from '../components/ui';
 import { totalsOf } from '../domain/billing';
-import { productName } from '../domain/catalog';
+import { activeProducts, productName } from '../domain/catalog';
 import { allBalances } from '../domain/ledger';
 import {
   addCustomer,
+  addProductManual,
+  cancelEditBill,
   clearDraft,
   openAssistant,
   openReceipt,
@@ -25,9 +27,10 @@ import {
   useStore,
 } from '../state/store';
 import { respond } from '../state/voiceController';
-import type { BillItem, PaidMethod, PaymentMethod } from '../types';
+import type { BillItem, CurrencyCode, PaidMethod, PaymentMethod } from '../types';
 import { billTitle } from '../domain/reports';
-import { formatINR, formatQty, parseRupeeInput, UNIT_LABEL } from '../utils/money';
+import { currencySymbol, digitalMethodLabel, formatMoney, formatQty, parseRupeeInput, UNIT_LABEL } from '../utils/money';
+import { getBilingualUi } from '../voice/bilingualUi';
 
 const STEP: Record<string, number> = { kg: 500, l: 500, g: 50_000, ml: 100_000, packet: 1000, piece: 1000, dozen: 1000 };
 
@@ -49,7 +52,7 @@ function NumberCell({ value, onCommit, label, prefix, suffix, className = '', ba
         aria-label={label}
         data-testid={testId}
         inputMode="decimal"
-        className={`num h-11 w-full min-w-0 rounded-xl border ${bare ? 'border-transparent bg-transparent text-center' : 'border-line bg-paper text-right'} text-[1.02rem] transition-[border-color,box-shadow] focus:border-emerald focus:shadow-[0_0_0_3px_var(--color-emerald-tint)] focus:outline-none ${prefix ? 'pl-6' : bare ? 'pl-1' : 'pl-2'} ${suffix ? 'pr-9' : bare ? 'pr-1' : 'pr-2.5'}`}
+        className={`num h-11 w-full min-w-0 rounded-xl border ${bare ? 'border-transparent bg-transparent text-center' : 'border-line bg-paper text-right'} text-[1.02rem] transition-[border-color,box-shadow] focus:border-emerald focus:shadow-[0_0_0_3px_var(--color-emerald-tint)] focus:outline-none ${prefix ? 'pl-7' : bare ? 'pl-1' : 'pl-2'} ${suffix ? 'pr-9' : bare ? 'pr-1' : 'pr-2.5'}`}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
@@ -59,8 +62,9 @@ function NumberCell({ value, onCommit, label, prefix, suffix, className = '', ba
   );
 }
 
-function ItemRow({ item, name, flash }: { item: BillItem; name: string; flash: boolean }) {
+function ItemRow({ item, name, flash, currency }: { item: BillItem; name: string; flash: boolean; currency: CurrencyCode }) {
   const step = STEP[item.unit] ?? 1000;
+  const symbol = currencySymbol(currency);
   const parseQty = (v: string) => {
     const n = Number(v.replace(',', '.'));
     if (!Number.isFinite(n) || n <= 0) return setItemQty(item.id, -1);
@@ -72,7 +76,7 @@ function ItemRow({ item, name, flash }: { item: BillItem; name: string; flash: b
         <div className="min-w-0">
           <p className="text-[1.15rem] font-medium text-ink">{name}</p>
           <p className="num text-sm text-ink-3">
-            {formatQty(item.qtyMilli)} {UNIT_LABEL[item.unit]} × {formatINR(item.ratePaise)}/{UNIT_LABEL[item.unit]}
+            {formatQty(item.qtyMilli)} {UNIT_LABEL[item.unit]} × {formatMoney(item.ratePaise, currency)}/{UNIT_LABEL[item.unit]}
           </p>
           {item.uncertain && (
             <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-tint px-2.5 py-0.5 text-xs font-medium text-amber">
@@ -81,36 +85,42 @@ function ItemRow({ item, name, flash }: { item: BillItem; name: string; flash: b
           )}
         </div>
         <p className="num text-[1.2rem] text-ink" data-testid="line-total">
-          {formatINR(item.totalPaise)}
+          {formatMoney(item.totalPaise, currency)}
         </p>
       </div>
       {/* One line of controls: − qty +, rate, remove. Fits a 360px phone without clipping. */}
-      <div className="mt-3 flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center rounded-full border border-line bg-paper sm:flex-none">
-          <button type="button" className="icon-btn h-11 w-11 shrink-0" aria-label={`Decrease ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli - step)} disabled={item.qtyMilli - step <= 0}>
-            <Minus size={18} />
-          </button>
-          <NumberCell
-            className="min-w-[3.25rem] flex-1 sm:w-24 sm:flex-none"
-            bare
-            label={`${name} quantity in ${UNIT_LABEL[item.unit]}`}
-            value={formatQty(item.qtyMilli)}
-            onCommit={parseQty}
-          />
-          <button type="button" className="icon-btn h-11 w-11 shrink-0" aria-label={`Increase ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli + step)}>
-            <Plus size={18} />
-          </button>
+      <div className="mt-3 flex items-end gap-2">
+        <div className="min-w-0 flex-1 sm:flex-none">
+          <span className="mb-1 block text-[0.7rem] font-medium tracking-wide text-ink-3 uppercase">Qty ({UNIT_LABEL[item.unit]})</span>
+          <div className="flex items-center rounded-full border border-line bg-paper">
+            <button type="button" className="icon-btn h-11 w-11 shrink-0" aria-label={`Decrease ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli - step)} disabled={item.qtyMilli - step <= 0}>
+              <Minus size={18} />
+            </button>
+            <NumberCell
+              className="min-w-[3.25rem] flex-1 sm:w-24 sm:flex-none"
+              bare
+              label={`${name} quantity in ${UNIT_LABEL[item.unit]}`}
+              value={formatQty(item.qtyMilli)}
+              onCommit={parseQty}
+            />
+            <button type="button" className="icon-btn h-11 w-11 shrink-0" aria-label={`Increase ${name}`} onClick={() => setItemQty(item.id, item.qtyMilli + step)}>
+              <Plus size={18} />
+            </button>
+          </div>
         </div>
-        <NumberCell
-          className="w-[6.25rem] shrink-0 sm:w-32"
-          label={`${name} rate per ${UNIT_LABEL[item.unit]}`}
-          prefix="₹"
-          value={String(item.ratePaise / 100)}
-          onCommit={(v) => {
-            const p = parseRupeeInput(v);
-            return p === null ? setItemRate(item.id, -1) : setItemRate(item.id, p);
-          }}
-        />
+        <div className="w-[6.5rem] shrink-0 sm:w-32">
+          <span className="mb-1 block text-[0.7rem] font-medium tracking-wide text-ink-3 uppercase">Rate/{UNIT_LABEL[item.unit]}</span>
+          <NumberCell
+            className="w-full"
+            label={`${name} rate per ${UNIT_LABEL[item.unit]}`}
+            prefix={symbol}
+            value={String(item.ratePaise / 100)}
+            onCommit={(v) => {
+              const p = parseRupeeInput(v);
+              return p === null ? setItemRate(item.id, -1) : setItemRate(item.id, p);
+            }}
+          />
+        </div>
         <button type="button" className="icon-btn h-11 w-11 shrink-0 text-danger sm:ml-auto" aria-label={`Remove ${name}`} onClick={() => removeDraftItem(item.id)}>
           <Trash2 size={19} />
         </button>
@@ -168,6 +178,9 @@ function CustomerPicker({ open, onClose }: { open: boolean; onClose: () => void 
  */
 function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () => void; totalPaise: number }) {
   const data = useStore((s) => s.data);
+  const currency = data.settings.currency ?? 'INR';
+  const symbol = currencySymbol(currency);
+  const digitalLabel = digitalMethodLabel(currency);
   const balances = useMemo(() => allBalances(data), [data]);
   const [paid, setPaid] = useState('');
   const [paidMethod, setPaidMethod] = useState<PaidMethod>('cash');
@@ -183,7 +196,7 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
     setPaid('');
     void respond(requestSplit(paidPaise, paidMethod, rest, rest === 'credit' ? customerId : null));
   };
-  const restLabel = rest === 'credit' ? 'Udhaar' : rest === 'upi' ? 'UPI' : 'Cash';
+  const restLabel = rest === 'credit' ? 'Udhaar' : rest === 'upi' ? digitalLabel : 'Cash';
   const choosePaid = (m: PaidMethod) => {
     setPaidMethod(m);
     if (rest === m) setRest('credit');
@@ -202,14 +215,14 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
             Paid now
           </label>
           <div className="relative mt-1.5">
-            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg text-ink-3">₹</span>
-            <input id="split-paid" className="field num pl-9 text-lg" inputMode="decimal" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value)} data-testid="split-paid" autoComplete="off" />
+            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg text-ink-3">{symbol}</span>
+            <input id="split-paid" className="field num pl-10 text-lg" inputMode="decimal" placeholder="0" value={paid} onChange={(e) => setPaid(e.target.value)} data-testid="split-paid" autoComplete="off" />
           </div>
           {quick.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2" aria-label="Quick amounts">
               {quick.map((q) => (
                 <button key={q} type="button" className="chip num" aria-pressed={paidPaise === q} onClick={() => setPaid(String(q / 100))}>
-                  {q === half ? `Half ${formatINR(q)}` : formatINR(q)}
+                  {q === half ? `Half ${formatMoney(q, currency)}` : formatMoney(q, currency)}
                 </button>
               ))}
             </div>
@@ -221,7 +234,7 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
             onChange={choosePaid}
             options={[
               { value: 'cash', label: <><Banknote size={17} aria-hidden /> Cash</> },
-              { value: 'upi', label: <><Smartphone size={17} aria-hidden /> UPI</> },
+              { value: 'upi', label: <><Smartphone size={17} aria-hidden /> {digitalLabel}</> },
             ]}
           />
         </div>
@@ -237,7 +250,7 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
             onChange={setRest}
             options={[
               { value: 'credit', label: <><BookUser size={17} aria-hidden /> Udhaar</> },
-              { value: 'upi', label: 'UPI', disabled: paidMethod === 'upi' },
+              { value: 'upi', label: digitalLabel, disabled: paidMethod === 'upi' },
               { value: 'cash', label: 'Cash', disabled: paidMethod === 'cash' },
             ]}
           />
@@ -251,7 +264,7 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
               <option value="">Choose a customer…</option>
               {data.customers.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}{c.note ? ` (${c.note})` : ''} · owes {formatINR(Math.max(0, balances.get(c.id) ?? 0))}
+                  {c.name}{c.note ? ` (${c.note})` : ''} · owes {formatMoney(Math.max(0, balances.get(c.id) ?? 0), currency)}
                 </option>
               ))}
             </select>
@@ -259,7 +272,7 @@ function SplitSheet({ open, onClose, totalPaise }: { open: boolean; onClose: () 
         )}
         <div className="rounded-2xl bg-ivory p-4" aria-live="polite">
           <p className="num text-center text-lg text-ink" data-testid="split-equation">
-            {formatINR(totalPaise)} = {formatINR(paidPaise ?? 0)} {paidMethod === 'upi' ? 'UPI' : 'cash'} + {formatINR(due)} {restLabel}
+            {formatMoney(totalPaise, currency)} = {formatMoney(paidPaise ?? 0, currency)} {paidMethod === 'upi' ? digitalLabel : 'cash'} + {formatMoney(due, currency)} {restLabel}
           </p>
           {paidPaise !== null && paidPaise > totalPaise && <p className="mt-1 text-center text-sm text-danger">Paid now cannot be more than the bill.</p>}
         </div>
@@ -276,12 +289,22 @@ export function Billing() {
   const lastReceipt = useStore((s) => s.lastReceipt);
   const highlight = useStore((s) => s.highlight);
   const { draft, settings, products } = data;
-  const totals = totalsOf(draft);
+  const currency = settings.currency ?? 'INR';
+  const symbol = currencySymbol(currency);
+  const digitalLabel = digitalMethodLabel(currency);
+  const bi = getBilingualUi(settings.lang);
+  const totals = totalsOf(draft, Boolean(settings.taxEnabled));
   const [discount, setDiscount] = useState('');
+  const [discountMode, setDiscountMode] = useState<'flat' | 'pct'>('flat');
   const [picker, setPicker] = useState(false);
   const [splitOpen, setSplitOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const empty = draft.items.length === 0;
+  const editingBill = draft.editingBillId ? data.bills.find((b) => b.id === draft.editingBillId) : undefined;
+  const quickProducts = useMemo(
+    () => activeProducts(products).filter((p) => p.ratePaise !== null).slice(0, 4),
+    [products],
+  );
   const nameOf = (i: BillItem) => {
     const p = products.find((x) => x.id === i.productId);
     return p ? productName(p, settings.lang) : i.name;
@@ -289,7 +312,18 @@ export function Billing() {
 
   const applyDiscount = (e: FormEvent) => {
     e.preventDefault();
-    const p = discount.trim() === '' ? 0 : parseRupeeInput(discount);
+    if (discount.trim() === '') {
+      if (setDraftDiscount(0)) setDiscount('');
+      return;
+    }
+    if (discountMode === 'pct') {
+      const pct = Number(discount.replace(',', '.'));
+      if (!Number.isFinite(pct) || pct < 0 || pct > 100) return;
+      const p = Math.round((totals.subtotalPaise * pct) / 100);
+      if (setDraftDiscount(p)) setDiscount('');
+      return;
+    }
+    const p = parseRupeeInput(discount);
     if (p === null) return;
     if (setDraftDiscount(p)) setDiscount('');
   };
@@ -297,9 +331,9 @@ export function Billing() {
   const lastBill = lastReceipt ? data.bills.find((b) => b.id === lastReceipt) : undefined;
 
   return (
-    <div className="billing-page mx-auto max-w-3xl px-4 pb-[19rem] md:px-10 md:pb-52">
-      <PageHeader eyebrow="Current bill" title={<>Bill <span className="num">#{data.billCounter + 1}</span></>}>
-        <div className="flex gap-1">
+    <div className="billing-page mx-auto max-w-6xl px-4 pb-[20rem] md:px-10 md:pb-52 lg:pb-16">
+      <PageHeader eyebrow={settings.lang !== 'en' ? `Current bill · ${bi.currentBill}` : 'Current bill'} title={<>Bill <span className="num">#{data.billCounter + 1}</span></>}>
+        <div className="flex gap-2">
           <button type="button" className="icon-btn" onClick={() => void respond(undoDraft())} aria-label="Undo last change" disabled={!data.draftHistory.length && empty}>
             <Undo2 size={21} />
           </button>
@@ -310,11 +344,22 @@ export function Billing() {
       </PageHeader>
       <SyncBadge className="-mt-3 mb-4 md:hidden" />
 
+      {editingBill && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[1.25rem] border border-amber/40 bg-amber-tint/70 px-4 py-3 text-sm text-ink" data-testid="editing-bill-banner">
+          <span>
+            Editing <strong className="num">Bill #{editingBill.number}</strong> — saving voids the original bill and issues a replacement.
+          </span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={cancelEditBill}>
+            Cancel edit
+          </button>
+        </div>
+      )}
+
       {empty && lastBill && (
-        <div className="anim-rise mb-4 flex items-center gap-3 rounded-[1.25rem] border border-line bg-emerald-wash p-4" data-testid="bill-saved">
+        <div className="anim-rise mb-5 flex items-center gap-3 rounded-[1.25rem] border border-line bg-emerald-wash p-4" data-testid="bill-saved">
           <CheckCircle2 size={22} className="shrink-0 text-emerald" aria-hidden />
           <p className="min-w-0 flex-1 text-ink">
-            <span className="num">{billTitle(lastBill, data.customers.find((c) => c.id === lastBill.customerId)?.name ?? '')}</span> · saved · <span className="num">{formatINR(lastBill.totalPaise)}</span>
+            <span className="num">{billTitle(lastBill, data.customers.find((c) => c.id === lastBill.customerId)?.name ?? '')}</span> · saved · <span className="num">{formatMoney(lastBill.totalPaise, currency)}</span>
           </p>
           <button type="button" className="btn btn-outline shrink-0" onClick={() => openReceipt(lastBill.id)} data-testid="open-receipt">
             <ReceiptText size={18} aria-hidden /> Receipt
@@ -322,96 +367,160 @@ export function Billing() {
         </div>
       )}
 
-      <ProductAdder products={products} lang={settings.lang} />
+      <div className="lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-start lg:gap-6">
+        <div className="min-w-0">
+          <ProductAdder products={products} lang={settings.lang} />
 
-      <section aria-label="Bill items" className="card mt-5 px-5">
-        <div className="flex items-baseline justify-between border-b border-line py-3">
-          <p className="eyebrow">Items</p>
-          <p className="num text-sm text-ink-3" data-testid="item-count">
-            {totals.itemCount} item{totals.itemCount === 1 ? '' : 's'}
-          </p>
+          {!empty && quickProducts.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Quick add items">
+              <span className="text-xs font-medium text-ink-3">Quick add:</span>
+              {quickProducts.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="chip min-h-9 bg-paper px-3 py-1 text-xs hover:border-emerald hover:text-emerald-deep"
+                  onClick={() => p.ratePaise !== null && addProductManual(p.id, 1000, p.ratePaise)}
+                >
+                  <Plus size={12} className="text-emerald" aria-hidden />
+                  <span>{productName(p, settings.lang)}</span>
+                  <span className="num text-ink-3">{formatMoney(p.ratePaise!, currency)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <section aria-label="Bill items" className="card mt-4 px-5">
+            <div className="flex items-baseline justify-between border-b border-line py-3">
+              <p className="eyebrow">Items</p>
+              <p className="num text-sm text-ink-3" data-testid="item-count">
+                {totals.itemCount} item{totals.itemCount === 1 ? '' : 's'}
+              </p>
+            </div>
+            {empty ? (
+              <EmptyState icon={<BookUser size={24} />} title="No items yet">
+                Tap the microphone and say <span className="italic text-ink-2">“Daal 2 kilo 180, chawal 5 kilo 300”</span>, or search above.
+                <button type="button" className="btn btn-outline mt-4" onClick={() => openAssistant(true)}>
+                  Type a command
+                </button>
+                {quickProducts.length > 0 && (
+                  <div className="mt-5 w-full border-t border-line pt-4">
+                    <p className="text-xs font-semibold tracking-wider text-ink-3 uppercase">Quick add</p>
+                    <div className="mt-2.5 flex flex-wrap justify-center gap-2">
+                      {quickProducts.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className="chip min-h-11 bg-ivory text-sm hover:border-emerald hover:text-emerald-deep"
+                          onClick={() => p.ratePaise !== null && addProductManual(p.id, 1000, p.ratePaise)}
+                        >
+                          <Plus size={14} className="text-emerald" aria-hidden />
+                          <span>{productName(p, settings.lang)}</span>
+                          <span className="num text-ink-3">{formatMoney(p.ratePaise!, currency)}/{UNIT_LABEL[p.unit]}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </EmptyState>
+            ) : (
+              <ul className="divide-y divide-line">
+                {draft.items.map((item) => (
+                  <li key={item.id} className="-mx-5">
+                    <SwipeToRemove onRemove={() => removeDraftItem(item.id)}>
+                      <ItemRow item={item} name={nameOf(item)} flash={highlight.includes(item.id)} currency={currency} />
+                    </SwipeToRemove>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
-        {empty ? (
-          <EmptyState icon={<BookUser size={24} />} title="No items yet">
-            Tap the microphone and say <span className="italic text-ink-2">“Daal 2 kilo 180, chawal 5 kilo 300”</span>, or search above.
-            <button type="button" className="btn btn-outline mt-4" onClick={() => openAssistant(true)}>
-              Type a command
-            </button>
-          </EmptyState>
-        ) : (
-          <ul className="divide-y divide-line">
-            {draft.items.map((item) => (
-              <li key={item.id} className="-mx-5">
-                <SwipeToRemove onRemove={() => removeDraftItem(item.id)}>
-                  <ItemRow item={item} name={nameOf(item)} flash={highlight.includes(item.id)} />
-                </SwipeToRemove>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
-      {!empty && (
-        <section aria-label="Totals" className="card mt-4 px-5 py-3">
-          <div className="flex items-baseline justify-between py-2 text-ink-2">
-            <span>Subtotal</span>
-            <Amount paise={totals.subtotalPaise} />
-          </div>
-          {/* Discount is rare: one quiet line until it is wanted. */}
-          {discountOpen || totals.discountPaise > 0 ? (
-            <form onSubmit={applyDiscount} className="flex items-center justify-between gap-3 py-2">
-              <label htmlFor="discount" className="text-ink-2">
-                Discount {totals.discountPaise > 0 && <Amount paise={-totals.discountPaise} className="ml-1 text-emerald" />}
-              </label>
-              <div className="flex gap-2">
-                <input id="discount" className="field num h-11 min-h-0 w-28 text-right" inputMode="decimal" placeholder="₹0" value={discount} onChange={(e) => setDiscount(e.target.value)} data-testid="discount-input" autoFocus={discountOpen && totals.discountPaise === 0} />
-                <button type="submit" className="btn btn-outline btn-sm">
-                  Apply
+        <div className="mt-4 lg:sticky lg:top-6 lg:mt-0 lg:space-y-4">
+          {!empty && (
+            <section aria-label="Totals" className="card px-5 py-3">
+              <div className="flex items-baseline justify-between py-2 text-ink-2">
+                <span>Subtotal</span>
+                <Amount paise={totals.subtotalPaise} />
+              </div>
+              {/* Discount is rare: one quiet line until it is wanted. */}
+              {discountOpen || totals.discountPaise > 0 ? (
+                <form onSubmit={applyDiscount} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <label htmlFor="discount" className="text-ink-2">
+                    Discount {totals.discountPaise > 0 && <Amount paise={-totals.discountPaise} className="ml-1 text-emerald" />}
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      className="chip min-h-9 px-2.5 text-xs"
+                      aria-label="Toggle flat or percent discount"
+                      onClick={() => setDiscountMode((m) => (m === 'flat' ? 'pct' : 'flat'))}
+                    >
+                      {discountMode === 'pct' ? '%' : symbol}
+                    </button>
+                    <input id="discount" className="field num h-11 min-h-0 w-24 text-right" inputMode="decimal" placeholder={discountMode === 'pct' ? '0%' : `${symbol}0`} value={discount} onChange={(e) => setDiscount(e.target.value)} data-testid="discount-input" autoFocus={discountOpen && totals.discountPaise === 0} />
+                    <button type="submit" className="btn btn-outline btn-sm">
+                      Apply
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <button type="button" className="link-quiet -ml-1 px-1" onClick={() => setDiscountOpen(true)} data-testid="add-discount">
+                  <Plus size={16} aria-hidden /> Add discount
+                </button>
+              )}
+              {settings.taxEnabled && (totals.taxPaise ?? 0) > 0 && (
+                <div className="flex items-baseline justify-between py-2 text-ink-2" data-testid="bill-tax">
+                  <span>Tax (GST)</span>
+                  <Amount paise={totals.taxPaise ?? 0} />
+                </div>
+              )}
+              <div className="mt-1 flex items-baseline justify-between border-t border-line py-2.5 font-medium text-ink">
+                <span>Total</span>
+                <Amount paise={totals.totalPaise} className="text-lg" />
+              </div>
+            </section>
+          )}
+
+          {/* Sticky payable bar on phones/tablets; right-rail settlement card on desktop */}
+          <div className="payable-bar fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-paper/95 shadow-[0_-8px_28px_-14px_rgb(29_27_24/0.14)] backdrop-blur md:bottom-0 md:left-64 lg:static lg:inset-auto lg:rounded-[1.25rem] lg:border lg:bg-paper lg:shadow-none">
+            <div className="mx-auto flex max-w-3xl flex-col gap-2.5 px-4 pt-3 pb-3.5 md:px-10 md:py-4 lg:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-1.5 text-sm text-ink-3">
+                    <span>Payable</span>
+                    {settings.lang !== 'en' && <span lang={settings.lang}>· {bi.payable}</span>}
+                    {!empty && (
+                      <span className="num rounded-full bg-sand px-2 py-0.5 text-xs font-medium text-ink-2">
+                        {totals.itemCount} item{totals.itemCount === 1 ? '' : 's'}
+                      </span>
+                    )}
+                    {totals.discountPaise > 0 && <span className="num text-emerald">· {formatMoney(totals.discountPaise, currency)} off</span>}
+                  </p>
+                  <p className="num mt-0.5 text-[2.2rem] leading-none font-[450] text-ink" data-testid="payable">
+                    {formatMoney(totals.totalPaise, currency)}
+                  </p>
+                </div>
+                <div className="ml-auto flex items-end gap-2">
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setSplitOpen(true)} disabled={empty} data-testid="save-split">
+                    <Split size={17} aria-hidden /> Split
+                  </button>
+                  <MicButton size="inline" />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                <button type="button" className="btn btn-primary min-h-13" onClick={() => void respond(saveCashBill())} disabled={empty} data-testid="save-cash">
+                  <Banknote size={20} aria-hidden /> Cash
+                </button>
+                <button type="button" className="btn btn-outline min-h-13 px-2" onClick={() => void respond(saveUpiBill())} disabled={empty} data-testid="save-upi">
+                  <Smartphone size={20} aria-hidden /> {digitalLabel}
+                </button>
+                <button type="button" className="btn btn-amber min-h-13 whitespace-nowrap px-3" onClick={() => setPicker(true)} disabled={empty} data-testid="save-credit" aria-label="Add to Udhaar">
+                  <BookUser size={20} aria-hidden />
+                  Udhaar
                 </button>
               </div>
-            </form>
-          ) : (
-            <button type="button" className="link-quiet -ml-1 px-1" onClick={() => setDiscountOpen(true)} data-testid="add-discount">
-              <Plus size={16} aria-hidden /> Add discount
-            </button>
-          )}
-          <div className="mt-1 flex items-baseline justify-between border-t border-line py-2.5 font-medium text-ink">
-            <span>Total</span>
-            <Amount paise={totals.totalPaise} className="text-lg" />
-          </div>
-        </section>
-      )}
-
-      {/* Sticky payable bar */}
-      <div className="payable-bar fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-paper/95 backdrop-blur md:bottom-0 md:left-64">
-        <div className="mx-auto flex max-w-3xl flex-col gap-2.5 px-4 pt-3 pb-3.5 md:px-10 md:py-4">
-          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-            <div className="min-w-0">
-              <p className="text-sm text-ink-3">
-                Payable{totals.discountPaise > 0 && <span className="num"> · {formatINR(totals.discountPaise)} off</span>}
-              </p>
-              <p className="num text-[2.2rem] leading-none font-[450] text-ink" data-testid="payable">
-                {formatINR(totals.totalPaise)}
-              </p>
             </div>
-            <div className="ml-auto flex items-end gap-2">
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => setSplitOpen(true)} disabled={empty} data-testid="save-split">
-                <Split size={17} aria-hidden /> Split
-              </button>
-              <MicButton size="inline" />
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <button type="button" className="btn btn-primary min-h-13" onClick={() => void respond(saveCashBill())} disabled={empty} data-testid="save-cash">
-              <Banknote size={20} aria-hidden /> Cash
-            </button>
-            <button type="button" className="btn btn-outline min-h-13" onClick={() => void respond(saveUpiBill())} disabled={empty} data-testid="save-upi">
-              <Smartphone size={20} aria-hidden /> UPI
-            </button>
-            <button type="button" className="btn btn-amber min-h-13 whitespace-nowrap px-3" onClick={() => setPicker(true)} disabled={empty} data-testid="save-credit" aria-label="Add to Udhaar">
-              <BookUser size={20} aria-hidden />
-              Udhaar
-            </button>
           </div>
         </div>
       </div>

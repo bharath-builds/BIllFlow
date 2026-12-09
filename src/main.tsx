@@ -4,7 +4,9 @@ import './styles/index.css';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { initCloud } from './cloud/sync';
+import { initTheme } from './state/theme';
 
+initTheme();
 initCloud();
 
 // Errors outside React (a failed voice request, a timer) are logged, never shown as a blank screen.

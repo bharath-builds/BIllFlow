@@ -190,6 +190,16 @@ export function toSpokenText(text: string, lang: Lang): string {
     const paise = p ? Number(p.padEnd(2, '0')) : 0;
     return speakAmount(rupees * 100 + paise, lang);
   });
+  // Diaspora currency prefixes ($12.50, £9.99, S$18.50, C$24, A$19, AED 45).
+  out = out.replace(/(?:(AED)\s?|(S\$|C\$|A\$|\$|£)\s?)(\d[\d,]*)(?:\.(\d{1,2}))?/gi, (_m, aed: string | undefined, sym: string | undefined, w: string, f?: string) => {
+    const major = Number(w.replace(/,/g, ''));
+    const minor = f ? Number(f.padEnd(2, '0')) : 0;
+    const tag = aed ? 'dirhams' : sym === '£' ? 'pounds' : 'dollars';
+    const sub = sym === '£' ? 'pence' : aed ? 'fils' : 'cents';
+    if (!minor) return `${say(major, lang)} ${tag}`;
+    if (!major) return `${say(minor, lang)} ${sub}`;
+    return `${say(major, lang)} ${tag} ${say(minor, lang)} ${sub}`;
+  });
   // "180 rupaye", "665.50 రూపాయలు": the amount in words already carries the currency word.
   out = out.replace(/(\d[\d,]*)(?:\.(\d{1,2}))?\s*(?:rupaye|rupaya|rupees?|rs\.?|रुपये|रुपया|రూపాయలు|రూపాయి|ரூபாய்|টাকা)(?![\p{L}\p{M}])/giu, (_m, r: string, p?: string) =>
     speakAmount(Number(r.replace(/,/g, '')) * 100 + (p ? Number(p.padEnd(2, '0')) : 0), lang));

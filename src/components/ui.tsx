@@ -1,10 +1,14 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { formatINR } from '../utils/money';
+import { useStore } from '../state/store';
+import type { CurrencyCode } from '../types';
+import { formatMoney } from '../utils/money';
 
-/** A rupee figure in tabular numerals. Amounts are always passed in paise. */
-export function Amount({ paise, className = '', signed = false }: { paise: number; className?: string; signed?: boolean }) {
-  const text = signed && paise > 0 ? `+${formatINR(paise)}` : formatINR(paise);
+/** A money figure in tabular numerals. Amounts are passed in minor units (paise/cents). */
+export function Amount({ paise, className = '', signed = false, currency }: { paise: number; className?: string; signed?: boolean; currency?: CurrencyCode }) {
+  const activeCurrency = useStore((s) => s.data.settings.currency ?? 'INR');
+  const code = currency ?? activeCurrency;
+  const text = signed && paise > 0 ? `+${formatMoney(paise, code)}` : formatMoney(paise, code);
   return <span className={`num ${className}`}>{text}</span>;
 }
 

@@ -6,7 +6,8 @@ import { createShop, resendConfirmation, sendPasswordReset, signIn, signUp, useC
 import { normalizePhone } from '../domain/reminders';
 import { startDemoShop, useStore } from '../state/store';
 import { navigate } from '../state/router';
-import type { Lang, ShopCategory } from '../types';
+import type { CurrencyCode, Lang, ShopCategory } from '../types';
+import { CURRENCIES, CURRENCY_ORDER, getCurrencyMeta } from '../utils/money';
 import { LANGUAGE_ORDER, LANGUAGES, getPack } from '../voice/languages';
 import { listen, recognitionSupported, requestMicPermission, type ListenSession } from '../voice/recognition';
 import { toSpeechText } from '../voice/speechText';
@@ -35,6 +36,7 @@ interface Form {
   shopName: string;
   category: ShopCategory | null;
   ownerName: string;
+  currency: CurrencyCode;
   address: string;
   contactPhone: string;
   contactEmail: string;
@@ -49,13 +51,14 @@ interface Progress {
 }
 
 const PROGRESS_KEY = 'billflow:onboarding';
-const emptyForm: Form = { shopName: '', category: null, ownerName: '', address: '', contactPhone: '', contactEmail: '' };
+const emptyForm: Form = { shopName: '', category: null, ownerName: '', currency: 'INR', address: '', contactPhone: '', contactEmail: '' };
 
 /** The demo shop's details, filled in for the walkthrough. */
 export const DEMO_FORM: Form = {
   shopName: 'Sharma Kirana Store',
   category: 'grocery',
   ownerName: 'Rajesh Sharma',
+  currency: 'INR',
   address: '12, Main Bazaar Road, Ameerpet, Hyderabad',
   contactPhone: '9876543210',
   contactEmail: 'sharma.kirana@example.com',
@@ -174,6 +177,8 @@ export function Onboarding() {
           setSpeak={setSpeakReplies}
           onBack={() => go('language')}
           onDone={async () => {
+            const meta = getCurrencyMeta(form.currency);
+            const cleanPhone = normalizePhone(form.contactPhone, meta.region);
             if (demo) {
               startDemoShop({
                 shopName: form.shopName.trim(),
@@ -183,9 +188,10 @@ export function Onboarding() {
                 demoMode: true,
                 category: form.category ?? 'grocery',
                 ownerName: form.ownerName.trim(),
-                currency: 'INR',
+                currency: form.currency,
+                diasporaRegion: meta.region,
                 address: form.address.trim() || null,
-                contactPhone: normalizePhone(form.contactPhone),
+                contactPhone: cleanPhone,
                 contactEmail: form.contactEmail.trim() || null,
               });
               setProgress({ step: 'welcome', lang, form: emptyForm });
@@ -197,10 +203,12 @@ export function Onboarding() {
               category: form.category ?? 'general',
               ownerName: form.ownerName.trim(),
               address: form.address.trim() || null,
-              contactPhone: normalizePhone(form.contactPhone),
+              contactPhone: cleanPhone,
               contactEmail: form.contactEmail.trim() || null,
               lang,
               speak: speakReplies,
+              currency: form.currency,
+              diasporaRegion: meta.region,
             });
             if (!err) {
               saveProgress(null);
@@ -507,6 +515,7 @@ function ShopStep(props: {
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [mic, setMic] = useState<'idle' | 'granted' | 'denied' | 'unsupported'>(recognitionSupported() ? 'idle' : 'unsupported');
+  const meta = getCurrencyMeta(form.currency);
 
   const validate = () => {
     const e: Partial<Record<keyof Form, string>> = {};
@@ -514,7 +523,9 @@ function ShopStep(props: {
     if (name.length < 2 || name.length > 60) e.shopName = 'Enter the shop name (2–60 letters).';
     if (!form.category) e.category = 'Choose what kind of shop this is.';
     if (form.ownerName.trim().length < 2) e.ownerName = 'Enter the owner’s name.';
-    if (form.contactPhone.trim() && !normalizePhone(form.contactPhone)) e.contactPhone = 'Enter a valid 10-digit mobile number.';
+    if (form.contactPhone.trim() && !normalizePhone(form.contactPhone, meta.region)) {
+      e.contactPhone = meta.region === 'IN' ? 'Enter a valid 10-digit mobile number.' : 'Enter a valid phone number with country code.';
+    }
     if (form.contactEmail.trim() && !EMAIL_RE.test(form.contactEmail.trim())) e.contactEmail = 'Enter a valid email address.';
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -560,16 +571,33 @@ function ShopStep(props: {
         </Field>
 
         <div>
-          <p className="text-sm font-medium text-ink-2">Currency</p>
-          <p className="mt-1.5 rounded-xl border border-line bg-paper px-4 py-3 text-ink">₹ Indian Rupee (INR)</p>
-          <p className="mt-1 text-xs text-ink-3">Only rupees are supported right now.</p>
+          <label htmlFor="shop-currency" className="text-sm font-medium text-ink-2">
+            Region & currency
+          </label>
+          <select
+            id="shop-currency"
+            className="field mt-1.5"
+            value={form.currency}
+            onChange={(e) => setForm({ currency: e.target.value as CurrencyCode })}
+            data-testid="shop-currency"
+          >
+            {CURRENCY_ORDER.map((code) => {
+              const c = CURRENCIES[code];
+              return (
+                <option key={code} value={code}>
+                  {c.regionLabel} — {c.symbol.trim()} {c.label}
+                </option>
+              );
+            })}
+          </select>
+          <p className="mt-1 text-xs text-ink-3">Supports India and Indian diaspora stores abroad; you can change this anytime in Settings.</p>
         </div>
 
         <Field id="shop-address" label="Address (optional)">
           <VoiceInput id="shop-address" lang={lang} value={form.address} onChange={(v) => setForm({ address: v })} maxLength={200} autoComplete="street-address" />
         </Field>
         <Field id="shop-phone" label="Shop phone (optional)" error={errors.contactPhone}>
-          <input id="shop-phone" className="field" type="tel" inputMode="tel" autoComplete="tel" value={form.contactPhone} onChange={(e) => setForm({ contactPhone: e.target.value })} />
+          <input id="shop-phone" className="field" type="tel" inputMode="tel" autoComplete="tel" placeholder={meta.phonePlaceholder} value={form.contactPhone} onChange={(e) => setForm({ contactPhone: e.target.value })} />
         </Field>
         <Field id="shop-email" label="Shop email (optional)" error={errors.contactEmail}>
           <input id="shop-email" className="field" type="email" inputMode="email" value={form.contactEmail} onChange={(e) => setForm({ contactEmail: e.target.value })} />

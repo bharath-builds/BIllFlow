@@ -123,6 +123,10 @@ export interface BillItem {
    * spoken amount ("50 ka chawal"). A derived rate never silently replaces a catalogue price.
    */
   rateFrom?: 'derived' | 'amount';
+  /** Tax rate in basis points (e.g. 500 = 5%) copied from product when tax is enabled. */
+  taxRateBp?: number;
+  /** Tax amount in minor units for this line when tax is enabled. */
+  taxPaise?: number;
 }
 
 export interface DraftBill {
@@ -131,6 +135,8 @@ export interface DraftBill {
   items: BillItem[];
   discountPaise: number;
   createdAt: number;
+  /** When editing an existing saved bill, saving voids the old bill and links via correctionOf. */
+  editingBillId?: string;
 }
 
 /** How a bill was paid: cash in the drawer, UPI (any UPI app), or udhaar on the customer's account. */
@@ -150,6 +156,7 @@ export interface Bill {
   items: BillItem[];
   subtotalPaise: number;
   discountPaise: number;
+  taxPaise?: number;
   totalPaise: number;
   method: PaymentMethod;
   customerId: string | null;
@@ -207,6 +214,9 @@ export interface Payment {
   method?: PaidMethod;
 }
 
+export type CurrencyCode = 'INR' | 'USD' | 'GBP' | 'AED' | 'SGD' | 'CAD' | 'AUD';
+export type DiasporaRegion = 'IN' | 'US' | 'UK' | 'UAE' | 'SG' | 'CA' | 'AU';
+
 export interface ShopSettings {
   shopName: string;
   lang: Lang;
@@ -220,14 +230,18 @@ export interface ShopSettings {
   /** Shop profile collected at onboarding (real shops only). */
   category?: ShopCategory;
   ownerName?: string;
-  currency?: 'INR';
+  currency?: CurrencyCode;
+  /** Country/diaspora preset used for currency symbol, phone validation and digital pay label. */
+  diasporaRegion?: DiasporaRegion;
   address?: string | null;
   contactPhone?: string | null;
   contactEmail?: string | null;
-  /** The shop's UPI ID, added to payment reminders. Kept on this device (not part of the cloud backup yet). */
+  /** The shop's UPI ID or digital payment handle, added to payment reminders. Kept on this device. */
   upiId?: string | null;
   /** Owner PIN lock on this device: salted SHA-256 of the PIN. Never synced. Absent = no lock. */
   pinHash?: string | null;
+  /** Opt-in item-level GST/tax calculation on bills (default false). */
+  taxEnabled?: boolean;
 }
 
 export type ShopCategory = 'grocery' | 'supermarket' | 'vegetables' | 'clothing' | 'stationery' | 'tea_stall' | 'general' | 'other';

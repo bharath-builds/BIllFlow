@@ -37,7 +37,7 @@ export function MicButton({ size = 'compact', className = '' }: { size?: 'hero' 
       aria-pressed={listening}
       aria-busy={processing || undefined}
       data-testid={size === 'hero' ? 'mic-hero' : 'mic'}
-      className={`relative isolate inline-flex shrink-0 items-center justify-center rounded-full text-white transition-[background-color,transform] duration-200 active:scale-95 ${
+      className={`relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-white transition-[background-color,transform] duration-200 active:scale-95 ${
         listening ? 'anim-pulse bg-emerald-deep' : 'bg-emerald hover:bg-emerald-deep'
       } ${dims} ${className}`}
     >

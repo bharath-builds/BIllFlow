@@ -87,18 +87,28 @@ function afterSale(data: AppData, bill: Bill, now: number): Pick<AppData, 'produ
  * fresh draft are produced in one new AppData value, so persistence writes all
  * of it atomically.
  */
+/** Void the original bill when saving an edited replacement bill. */
+function prepareCommitBase(data: AppData, now: number): AppData {
+  const editId = data.draft.editingBillId;
+  if (!editId) return data;
+  const old = data.bills.find((b) => b.id === editId);
+  if (!old || old.voidedAt) return data;
+  return reverseBill(data, editId, now, 'edited');
+}
+
 /** Save the draft as a paid bill (cash or UPI). The draft id is the bill id, so a retry never saves twice. */
 export function commitCashBill(data: AppData, now: number, method: 'cash' | 'upi' = 'cash'): { data: AppData; bill: Bill } {
   if (data.bills.some((b) => b.id === data.draft.id)) throw new LedgerError('DUPLICATE_BILL');
   if (!data.draft.items.length) throw new LedgerError('EMPTY_BILL');
-  const number = nextBillNumber(data);
-  const bill = finalizeBill(data.draft, number, method, null, now);
+  const base = prepareCommitBase(data, now);
+  const number = nextBillNumber(base);
+  const bill = finalizeBill(base.draft, number, method, null, now, Boolean(base.settings.taxEnabled));
   return {
     bill,
     data: {
-      ...data,
-      bills: [...data.bills, bill],
-      ...afterSale(data, bill, now),
+      ...base,
+      bills: [...base.bills, bill],
+      ...afterSale(base, bill, now),
       billCounter: number,
       draft: emptyDraft(now),
       draftHistory: [],
@@ -112,8 +122,9 @@ export function commitCreditBill(data: AppData, customerId: string, now: number,
   if (data.bills.some((b) => b.id === data.draft.id)) throw new LedgerError('DUPLICATE_BILL');
   if (!data.draft.items.length) throw new LedgerError('EMPTY_BILL');
   requireCustomer(data, customerId);
-  const number = nextBillNumber(data);
-  const bill = finalizeBill(data.draft, number, 'credit', customerId, now);
+  const base = prepareCommitBase(data, now);
+  const number = nextBillNumber(base);
+  const bill = finalizeBill(base.draft, number, 'credit', customerId, now, Boolean(base.settings.taxEnabled));
   const entry: LedgerEntry = {
     id: newId('led'),
     customerId,
@@ -123,15 +134,15 @@ export function commitCreditBill(data: AppData, customerId: string, now: number,
     note: `Bill #${number}`,
     createdAt: now,
   };
-  const ledger = [...data.ledger, entry];
+  const ledger = [...base.ledger, entry];
   return {
     bill,
     balancePaise: balanceOf(ledger, customerId),
     data: {
-      ...data,
-      bills: [...data.bills, bill],
+      ...base,
+      bills: [...base.bills, bill],
       ledger,
-      ...afterSale(data, bill, now),
+      ...afterSale(base, bill, now),
       billCounter: number,
       draft: emptyDraft(now),
       draftHistory: [],
@@ -182,19 +193,24 @@ export function commitSplitBill(data: AppData, input: SplitInput, now: number, e
   if (expectedDraftId && expectedDraftId !== data.draft.id) throw new LedgerError('DUPLICATE_BILL');
   if (data.bills.some((b) => b.id === data.draft.id)) throw new LedgerError('DUPLICATE_BILL');
   if (!data.draft.items.length) throw new LedgerError('EMPTY_BILL');
-  const number = nextBillNumber(data);
-  const probe = finalizeBill(data.draft, number, 'cash', null, now);
+  if (input.restMethod === 'credit') {
+    if (!input.customerId) throw new LedgerError('CUSTOMER_NOT_FOUND');
+    requireCustomer(data, input.customerId);
+  }
+  const base = prepareCommitBase(data, now);
+  const number = nextBillNumber(base);
+  const probe = finalizeBill(base.draft, number, 'cash', null, now, Boolean(base.settings.taxEnabled));
   const split = splitParts(probe.totalPaise, input);
   const onCredit = split.creditPaise > 0;
   if (onCredit) {
     if (!input.customerId) throw new LedgerError('CUSTOMER_NOT_FOUND');
-    requireCustomer(data, input.customerId);
+    requireCustomer(base, input.customerId);
   }
   const method: PaymentMethod = onCredit ? 'credit' : split.cashPaise > 0 ? 'cash' : 'upi';
   // A "split" where everything went one way is an ordinary bill.
   const single = [split.cashPaise, split.upiPaise, split.creditPaise].filter((v) => v > 0).length === 1;
   const bill: Bill = { ...probe, method, customerId: onCredit ? input.customerId : null, ...(single ? {} : { split }) };
-  let ledger = data.ledger;
+  let ledger = base.ledger;
   if (onCredit) {
     const paidLabel = input.paidMethod === 'upi' ? 'UPI' : 'cash';
     ledger = [
@@ -214,14 +230,33 @@ export function commitSplitBill(data: AppData, input: SplitInput, now: number, e
     bill,
     balancePaise: onCredit ? balanceOf(ledger, input.customerId!) : null,
     data: {
-      ...data,
-      bills: [...data.bills, bill],
+      ...base,
+      bills: [...base.bills, bill],
       ledger,
-      ...afterSale(data, bill, now),
+      ...afterSale(base, bill, now),
       billCounter: number,
       draft: emptyDraft(now),
       draftHistory: [],
     },
+  };
+}
+
+/** Load an existing non-voided bill into the draft for editing & reissuing. */
+export function loadBillForEdit(data: AppData, billId: string, now: number): AppData {
+  const bill = data.bills.find((b) => b.id === billId);
+  if (!bill) throw new LedgerError('NOT_FOUND');
+  if (bill.voidedAt) throw new LedgerError('ALREADY_REVERSED');
+  const nextDraft = {
+    id: newId('bill'),
+    items: bill.items.map((it) => ({ ...it, id: newId('item') })),
+    discountPaise: bill.discountPaise,
+    createdAt: now,
+    editingBillId: bill.id,
+  };
+  return {
+    ...data,
+    draft: nextDraft,
+    draftHistory: data.draft.items.length ? [...data.draftHistory, data.draft].slice(-30) : data.draftHistory,
   };
 }
 

@@ -21,6 +21,7 @@ import {
   Play,
 } from 'lucide-react';
 import { Wordmark } from '../components/Wordmark';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { createSeedData } from '../data/seed';
 import { emptyContext, runText, type ExecState } from '../state/executor';
 import type { Bill, BillItem, Lang, ResultTone } from '../types';
@@ -214,6 +215,7 @@ function Header(props: LandingProps & { scrolled: boolean }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle className="h-10 w-10" />
           {props.accounts && !props.signedIn && (
             <button type="button" onClick={props.onSignIn} className="hidden min-h-10 rounded-full bg-paper/70 px-4 text-sm font-medium text-ink-2 backdrop-blur hover:bg-paper sm:inline-flex sm:items-center">
               Sign in
@@ -406,7 +408,7 @@ function HowItWorks() {
           </div>
           <div className="flex justify-between border-t border-line pt-2 font-semibold">
             <span>Total</span>
-            <span>₹140</span>
+            <span>₹185</span>
           </div>
         </div>
       ),

@@ -1,4 +1,110 @@
-import type { Unit } from '../types';
+import type { CurrencyCode, DiasporaRegion, Unit } from '../types';
+
+export interface CurrencyMeta {
+  code: CurrencyCode;
+  symbol: string;
+  label: string;
+  locale: string;
+  region: DiasporaRegion;
+  regionLabel: string;
+  digitalPayLabel: string;
+  digitalPayHint: string;
+  phonePlaceholder: string;
+}
+
+export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
+  INR: {
+    code: 'INR',
+    symbol: '₹',
+    label: 'Indian Rupee (INR)',
+    locale: 'en-IN',
+    region: 'IN',
+    regionLabel: 'India',
+    digitalPayLabel: 'UPI',
+    digitalPayHint: 'e.g. shopname@okicici',
+    phonePlaceholder: '10-digit mobile',
+  },
+  USD: {
+    code: 'USD',
+    symbol: '$',
+    label: 'US Dollar (USD)',
+    locale: 'en-US',
+    region: 'US',
+    regionLabel: 'United States',
+    digitalPayLabel: 'Card / Zelle',
+    digitalPayHint: 'Zelle, Venmo or card note (optional)',
+    phonePlaceholder: '+1 555 234 5678',
+  },
+  GBP: {
+    code: 'GBP',
+    symbol: '£',
+    label: 'British Pound (GBP)',
+    locale: 'en-GB',
+    region: 'UK',
+    regionLabel: 'United Kingdom',
+    digitalPayLabel: 'Card / Bank',
+    digitalPayHint: 'Monzo, Revolut or bank ref (optional)',
+    phonePlaceholder: '+44 7700 900123',
+  },
+  AED: {
+    code: 'AED',
+    symbol: 'AED ',
+    label: 'UAE Dirham (AED)',
+    locale: 'en-AE',
+    region: 'UAE',
+    regionLabel: 'UAE',
+    digitalPayLabel: 'Card / Aani',
+    digitalPayHint: 'Aani or bank ref (optional)',
+    phonePlaceholder: '+971 50 123 4567',
+  },
+  SGD: {
+    code: 'SGD',
+    symbol: 'S$',
+    label: 'Singapore Dollar (SGD)',
+    locale: 'en-SG',
+    region: 'SG',
+    regionLabel: 'Singapore',
+    digitalPayLabel: 'PayNow / Card',
+    digitalPayHint: 'PayNow UEN or mobile (optional)',
+    phonePlaceholder: '+65 9123 4567',
+  },
+  CAD: {
+    code: 'CAD',
+    symbol: 'C$',
+    label: 'Canadian Dollar (CAD)',
+    locale: 'en-CA',
+    region: 'CA',
+    regionLabel: 'Canada',
+    digitalPayLabel: 'Interac / Card',
+    digitalPayHint: 'Interac e-Transfer email (optional)',
+    phonePlaceholder: '+1 416 555 0123',
+  },
+  AUD: {
+    code: 'AUD',
+    symbol: 'A$',
+    label: 'Australian Dollar (AUD)',
+    locale: 'en-AU',
+    region: 'AU',
+    regionLabel: 'Australia',
+    digitalPayLabel: 'PayID / Card',
+    digitalPayHint: 'PayID email or mobile (optional)',
+    phonePlaceholder: '+61 412 345 678',
+  },
+};
+
+export const CURRENCY_ORDER: CurrencyCode[] = ['INR', 'USD', 'GBP', 'AED', 'SGD', 'CAD', 'AUD'];
+
+export function getCurrencyMeta(currency?: CurrencyCode): CurrencyMeta {
+  return CURRENCIES[currency ?? 'INR'] ?? CURRENCIES.INR;
+}
+
+export function currencySymbol(currency?: CurrencyCode): string {
+  return getCurrencyMeta(currency).symbol.trim();
+}
+
+export function digitalMethodLabel(currency?: CurrencyCode): string {
+  return getCurrencyMeta(currency).digitalPayLabel;
+}
 
 /** Convert rupees (possibly fractional) to integer paise using half-up rounding. */
 export function rupeesToPaise(rupees: number): number {
@@ -20,13 +126,19 @@ export function rateFromTotal(totalPaise: number, qtyMilli: number): number {
 
 /** "₹1,234" or "₹1,234.50" using the Indian digit grouping. */
 export function formatINR(paise: number, withSymbol = true): string {
-  const negative = paise < 0;
-  const abs = Math.abs(paise);
-  const rupees = Math.floor(abs / 100);
+  return formatMoney(paise, 'INR', withSymbol);
+}
+
+/** Format integer minor units (paise/cents/pence) in the shop's active currency. */
+export function formatMoney(minorUnits: number, currency: CurrencyCode = 'INR', withSymbol = true): string {
+  const meta = getCurrencyMeta(currency);
+  const negative = minorUnits < 0;
+  const abs = Math.abs(minorUnits);
+  const major = Math.floor(abs / 100);
   const fraction = abs % 100;
-  const grouped = rupees.toLocaleString('en-IN');
+  const grouped = major.toLocaleString(meta.locale);
   const body = fraction ? `${grouped}.${String(fraction).padStart(2, '0')}` : grouped;
-  return `${negative ? '−' : ''}${withSymbol ? '₹' : ''}${body}`;
+  return `${negative ? '−' : ''}${withSymbol ? meta.symbol : ''}${body}`;
 }
 
 /** Plain spoken amount, e.g. "665" or "665.50" — used inside voice responses. */
@@ -76,9 +188,9 @@ export function convertQty(qtyMilli: number, from: Unit, to: Unit): number | nul
   return null;
 }
 
-/** Parse a user-typed rupee amount ("120", "120.5", "₹1,200") into paise. */
+/** Parse a user-typed money amount ("120", "120.5", "₹1,200", "$12.50") into minor units. */
 export function parseRupeeInput(input: string): number | null {
-  const cleaned = input.replace(/[₹,\s]/g, '');
+  const cleaned = input.replace(/^(?:AED|S\$|C\$|A\$)/i, '').replace(/[₹$£,\s]/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
   return rupeesToPaise(Number(cleaned));
 }

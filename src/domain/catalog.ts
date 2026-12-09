@@ -107,6 +107,7 @@ export interface ProductInput {
   sku?: string | null;
   barcode?: string | null;
   taxRateBp?: number | null;
+  trackStock?: boolean;
   minStockMilli?: number | null;
 }
 
@@ -138,6 +139,7 @@ export function validateProduct(input: ProductInput): ProductInput {
     sku: optText(input.sku, 40),
     barcode: optText(input.barcode, 40),
     taxRateBp: input.taxRateBp ?? null,
+    ...(input.trackStock !== undefined ? { trackStock: input.trackStock } : {}),
     minStockMilli: input.minStockMilli ?? null,
   };
 }
@@ -187,6 +189,7 @@ export function buildProduct(v: ProductInput, code: string, now: number): Produc
     sku: v.sku ?? null,
     barcode: v.barcode ?? null,
     taxRateBp: v.taxRateBp ?? null,
+    ...(v.trackStock ? { trackStock: true } : {}),
     minStockMilli: v.minStockMilli ?? null,
     autoAliases: generateAliases(base),
     updatedAt: now,
@@ -208,6 +211,7 @@ export function applyProductInput(p: Product, v: ProductInput, now: number): Pro
     sku: keep(v.sku, p.sku ?? null),
     barcode: keep(v.barcode, p.barcode ?? null),
     taxRateBp: keep(v.taxRateBp, p.taxRateBp ?? null),
+    trackStock: keep(v.trackStock, Boolean(p.trackStock)),
     minStockMilli: keep(v.minStockMilli, p.minStockMilli ?? null),
     updatedAt: now,
   };

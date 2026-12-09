@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { AlertTriangle, Check, UserPlus } from 'lucide-react';
+import { totalsOf } from '../domain/billing';
 import { productName } from '../domain/catalog';
 import { advanceOf, balanceOf } from '../domain/ledger';
 import { answerCustomerName, answerQty, answerRate, cancelPending, choosePriceKind, chooseOption, confirmPending, saveAsUpi, useStore } from '../state/store';
 import { respond } from '../state/voiceController';
 import type { CommandResult } from '../types';
-import { formatINR, parseRupeeInput, spokenAmount } from '../utils/money';
+import { currencySymbol, digitalMethodLabel, formatMoney, formatQty, parseRupeeInput, spokenAmount, UNIT_LABEL } from '../utils/money';
 import { getPack } from '../voice/languages';
 import { Row } from './ui';
 
@@ -26,6 +27,10 @@ export function PendingPanel() {
   const [customerName, setCustomerName] = useState('');
   if (!pending) return null;
   const lang = data.settings.lang;
+  const currency = data.settings.currency ?? 'INR';
+  const symbol = currencySymbol(currency);
+  const digitalLabel = digitalMethodLabel(currency);
+  const fmt = (paise: number) => formatMoney(paise, currency);
   const nameOfCustomer = (id: string) => data.customers.find((c) => c.id === id)?.name ?? '';
   const nameOfProduct = (id: string) => {
     const p = data.products.find((x) => x.id === id);
@@ -51,6 +56,54 @@ export function PendingPanel() {
     </section>
   );
 
+  const renderDraftSummary = () => {
+    if (!data.draft.items.length) return null;
+    const totals = totalsOf(data.draft, Boolean(data.settings.taxEnabled));
+    return (
+      <div className="mt-2.5 rounded-2xl border border-line bg-paper p-3.5" data-testid="confirm-draft-summary">
+        <ul className="space-y-1.5 text-[0.88rem]" data-testid="confirm-items">
+          {data.draft.items.map((item) => {
+            const label = item.productId ? nameOfProduct(item.productId) || item.name : item.name;
+            const qty = `${formatQty(item.qtyMilli)}${UNIT_LABEL[item.unit]}`;
+            return (
+              <li key={item.id} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-ink-2">
+                  <span className="font-medium text-ink">{label}</span>{' '}
+                  <span className="num text-ink-3">
+                    {qty} × {fmt(item.ratePaise)}
+                  </span>
+                </span>
+                <span className="num shrink-0 font-medium text-ink">{fmt(item.totalPaise)}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="num mt-2.5 space-y-1 border-t border-line pt-2 text-[0.86rem]">
+          <div className="flex justify-between text-ink-3">
+            <span>Subtotal</span>
+            <span>{fmt(totals.subtotalPaise)}</span>
+          </div>
+          {totals.discountPaise > 0 && (
+            <div className="flex justify-between text-ink-3">
+              <span>Discount</span>
+              <span>−{fmt(totals.discountPaise)}</span>
+            </div>
+          )}
+          {(totals.taxPaise ?? 0) > 0 && (
+            <div className="flex justify-between text-ink-3">
+              <span>Tax</span>
+              <span>+{fmt(totals.taxPaise ?? 0)}</span>
+            </div>
+          )}
+          <div className="flex justify-between border-t border-dashed border-line pt-1 font-semibold text-ink">
+            <span>Payable</span>
+            <span>{fmt(totals.totalPaise)}</span>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   switch (pending.kind) {
     case 'confirm_credit': {
       const prev = balanceOf(data.ledger, pending.customerId);
@@ -58,10 +111,11 @@ export function PendingPanel() {
         'Confirm udhaar',
         <>
           <p className="font-serif text-2xl text-ink">{nameOfCustomer(pending.customerId)}</p>
+          {renderDraftSummary()}
           <div className="mt-2 divide-y divide-line">
-            <Row label="Previous balance" value={formatINR(prev)} testId="credit-prev" />
-            <Row label="Current bill" value={formatINR(pending.totalPaise)} testId="credit-bill" />
-            <Row label="New balance" value={formatINR(prev + pending.totalPaise)} strong testId="credit-next" />
+            <Row label="Previous balance" value={fmt(prev)} testId="credit-prev" />
+            <Row label="Current bill" value={fmt(pending.totalPaise)} testId="credit-bill" />
+            <Row label="New balance" value={fmt(prev + pending.totalPaise)} strong testId="credit-next" />
           </div>
           {confirmBar('Confirm', 'amber')}
         </>,
@@ -74,13 +128,14 @@ export function PendingPanel() {
         'Confirm split payment',
         <>
           <p className="font-serif text-2xl text-ink">{pending.customerId ? nameOfCustomer(pending.customerId) : ''}</p>
+          {renderDraftSummary()}
           <p className="num mt-2 rounded-2xl bg-paper p-3 text-center text-lg text-ink" data-testid="split-confirm-equation">
-            {formatINR(pending.totalPaise)} = {formatINR(pending.paidPaise)} {pending.paidMethod === 'upi' ? 'UPI' : 'cash'} + {formatINR(due)} udhaar
+            {fmt(pending.totalPaise)} = {fmt(pending.paidPaise)} {pending.paidMethod === 'upi' ? digitalLabel : 'cash'} + {fmt(due)} udhaar
           </p>
           <div className="mt-2 divide-y divide-line">
-            <Row label="Previous balance" value={formatINR(prev)} />
-            <Row label="Added to udhaar" value={formatINR(due)} testId="split-due" />
-            <Row label="New balance" value={formatINR(prev + due)} strong testId="split-next" />
+            <Row label="Previous balance" value={fmt(prev)} />
+            <Row label="Added to udhaar" value={fmt(due)} testId="split-due" />
+            <Row label="New balance" value={fmt(prev + due)} strong testId="split-next" />
           </div>
           {confirmBar('Save bill', 'amber')}
         </>,
@@ -102,7 +157,7 @@ export function PendingPanel() {
                     {c.note && <span className="text-ink-3"> · {c.note}</span>}
                     {c.phone && <span className="num text-ink-3"> · …{c.phone.slice(-4)}</span>}
                   </span>
-                  <span className="num text-sm text-ink-3">owes {formatINR(Math.max(0, balanceOf(data.ledger, id)))}</span>
+                  <span className="num text-sm text-ink-3">owes {fmt(Math.max(0, balanceOf(data.ledger, id)))}</span>
                 </button>
               );
             })}
@@ -122,7 +177,7 @@ export function PendingPanel() {
           {over && (
             <p className="mt-2 flex gap-2 text-sm text-amber">
               <AlertTriangle size={18} className="shrink-0" aria-hidden />
-              Heard {formatINR(pending.requestedPaise)}, but only {formatINR(prev)} is pending. Recording the full balance instead — return the extra {formatINR(pending.requestedPaise - prev)}.
+              Heard {fmt(pending.requestedPaise)}, but only {fmt(prev)} is pending. Recording the full balance instead — return the extra {fmt(pending.requestedPaise - prev)}.
             </p>
           )}
           {pending.duplicate && (
@@ -132,9 +187,9 @@ export function PendingPanel() {
             </p>
           )}
           <div className="mt-2 divide-y divide-line">
-            <Row label="Previous balance" value={formatINR(prev)} />
-            <Row label={`Payment received (${pending.method === 'upi' ? 'UPI' : 'cash'})`} value={formatINR(pending.amountPaise)} testId="payment-amount" />
-            <Row label="Remaining balance" value={formatINR(prev - pending.amountPaise)} strong testId="payment-next" />
+            <Row label="Previous balance" value={fmt(prev)} />
+            <Row label={`Payment received (${pending.method === 'upi' ? digitalLabel : 'cash'})`} value={fmt(pending.amountPaise)} testId="payment-amount" />
+            <Row label="Remaining balance" value={fmt(prev - pending.amountPaise)} strong testId="payment-next" />
           </div>
           {confirmBar('Record payment', over || pending.duplicate ? 'amber' : 'primary')}
         </>,
@@ -162,7 +217,7 @@ export function PendingPanel() {
             {items.map((i) => (
               <li key={i.id} className="flex justify-between py-2">
                 <span>{i.productId ? nameOfProduct(i.productId) : i.name}</span>
-                <span className="num">{formatINR(i.totalPaise)}</span>
+                <span className="num">{fmt(i.totalPaise)}</span>
               </li>
             ))}
           </ul>
@@ -182,14 +237,15 @@ export function PendingPanel() {
       return frame(
         'How was it paid?',
         <>
-          <p className="num font-serif text-3xl text-ink" data-testid="finish-total">{formatINR(pending.totalPaise)}</p>
+          {renderDraftSummary()}
+          <p className="num mt-2 font-serif text-3xl text-ink" data-testid="finish-total">{fmt(pending.totalPaise)}</p>
           <p className="mt-1 text-sm text-ink-3">Nothing is saved until you choose. For udhaar, say the customer’s name.</p>
           <div className={STICKY_BAR.replace('grid-cols-2', 'grid-cols-3')}>
             <button type="button" className="btn btn-outline" onClick={() => act(cancelPending)}>
               Not yet
             </button>
             <button type="button" className="btn btn-outline" onClick={() => act(saveAsUpi)} data-testid="finish-upi">
-              UPI
+              {digitalLabel}
             </button>
             <button type="button" className="btn btn-primary" onClick={() => act(confirmPending)} data-testid="confirm-pending">
               <Check size={18} aria-hidden /> Cash
@@ -204,9 +260,9 @@ export function PendingPanel() {
         <>
           <p className="font-serif text-2xl text-ink">{nameOfCustomer(pending.customerId)}</p>
           <div className="mt-2 divide-y divide-line">
-            <Row label="Advance held" value={formatINR(adv)} />
-            <Row label={`Given back (${pending.method === 'upi' ? 'UPI' : 'cash'})`} value={formatINR(pending.amountPaise)} testId="refund-amount-confirm" />
-            <Row label="Advance left" value={formatINR(adv - pending.amountPaise)} strong />
+            <Row label="Advance held" value={fmt(adv)} />
+            <Row label={`Given back (${pending.method === 'upi' ? digitalLabel : 'cash'})`} value={fmt(pending.amountPaise)} testId="refund-amount-confirm" />
+            <Row label="Advance left" value={fmt(adv - pending.amountPaise)} strong />
           </div>
           {confirmBar('Record refund', 'amber')}
         </>,
@@ -226,7 +282,7 @@ export function PendingPanel() {
         'How many?',
         <form onSubmit={submit}>
           <label htmlFor="pending-qty" className="text-ink-2">
-            How many {unit} of <strong className="font-medium text-ink">{pending.item.productId ? nameOfProduct(pending.item.productId) : pending.item.name}</strong> for {formatINR(pending.amountPaise)}?
+            How many {unit} of <strong className="font-medium text-ink">{pending.item.productId ? nameOfProduct(pending.item.productId) : pending.item.name}</strong> for {fmt(pending.amountPaise)}?
           </label>
           <div className="mt-2 flex gap-2">
             <input id="pending-qty" inputMode="numeric" className="field num" placeholder="e.g. 2" value={count} onChange={(e) => setCount(e.target.value)} />
@@ -272,8 +328,8 @@ export function PendingPanel() {
         <>
           <div className="divide-y divide-line" data-testid="new-product">
             <Row label="Name" value={d.name || '—'} />
-            <Row label="Selling price" value={d.sellPaise !== null ? `${formatINR(d.sellPaise)} / ${unitName}` : '—'} />
-            <Row label="Cost price" value={d.costPaise !== null ? formatINR(d.costPaise) : 'Not given'} />
+            <Row label="Selling price" value={d.sellPaise !== null ? `${fmt(d.sellPaise)} / ${unitName}` : '—'} />
+            <Row label="Cost price" value={d.costPaise !== null ? fmt(d.costPaise) : 'Not given'} />
             <Row label="Opening stock" value={d.stockMilli !== null ? `${d.stockMilli / 1000} ${unitName}` : 'Not tracked'} />
           </div>
           <p className="mt-2 text-sm text-ink-3">{ask}{pending.awaiting !== 'confirm' && ' Say it or type it.'}</p>
@@ -345,7 +401,7 @@ export function PendingPanel() {
             Rate of <strong className="font-medium text-ink">{pending.item.productId ? nameOfProduct(pending.item.productId) : pending.item.name}</strong> per {unit}
           </label>
           <div className="mt-2 flex gap-2">
-            <input id="pending-rate" inputMode="decimal" className="field num" placeholder="₹ per unit" value={rate} onChange={(e) => setRate(e.target.value)} />
+            <input id="pending-rate" inputMode="decimal" className="field num" placeholder={`${symbol} per unit`} value={rate} onChange={(e) => setRate(e.target.value)} />
             <button className="btn btn-primary" type="submit">
               Set
             </button>
@@ -373,10 +429,10 @@ export function PendingPanel() {
         'Rate or total?',
         <div className="grid gap-3 sm:grid-cols-2">
           <button type="button" className="btn btn-outline" onClick={() => act(() => choosePriceKind('rate'))}>
-            ₹{spokenAmount(price)} per {unit}
+            {symbol}{spokenAmount(price)} per {unit}
           </button>
           <button type="button" className="btn btn-outline" onClick={() => act(() => choosePriceKind('total'))}>
-            ₹{spokenAmount(price)} total
+            {symbol}{spokenAmount(price)} total
           </button>
         </div>,
       );

@@ -5,6 +5,7 @@ import { CloudBackup } from '../components/CloudBackup';
 import { LocalAiSettings } from '../components/LocalAiSettings';
 import { ShopDetails } from '../components/ShopDetails';
 import { StageCheck } from '../components/StageCheck';
+import { ThemeSegmented } from '../components/ThemeToggle';
 import { PageHeader, Sheet, Toggle } from '../components/ui';
 import { exportJson, parseBackup } from '../storage/persistence';
 import { hashPin, isValidPin, markUnlocked } from '../state/pin';
@@ -109,6 +110,13 @@ export function Settings() {
           Shop
         </h2>
         <ShopDetails />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <div>
+            <p className="text-sm font-medium text-ink">Appearance</p>
+            <p className="text-xs text-ink-3">Warm Ivory light mode or Slate dark mode for dim counters.</p>
+          </div>
+          <ThemeSegmented />
+        </div>
         <div className="mt-4 border-t border-line pt-4">
           <a href="#/welcome" className="link-quiet" data-testid="settings-welcome">
             <Sparkles size={16} aria-hidden /> Open the welcome page

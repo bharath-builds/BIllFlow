@@ -57,7 +57,7 @@ import type {
   Unit,
   VoiceCommand,
 } from '../types';
-import { convertQty, formatINR, formatQty, rateFromTotal, spokenAmount } from '../utils/money';
+import { convertQty, currencySymbol, formatMoney, formatQty, rateFromTotal, spokenAmount } from '../utils/money';
 import { getLexicon, getPack, type Messages } from '../voice/languages';
 import { findPhrase, normalize, tokenize } from '../voice/normalizer';
 import { extractPhone, MATCH_CONFIDENT, matchProduct, parseChoiceIndex, parseCommand } from '../voice/parser';
@@ -134,6 +134,14 @@ class Exec {
     return this.data.settings.lang;
   }
 
+  get taxEnabled() {
+    return Boolean(this.data.settings.taxEnabled);
+  }
+
+  get currency() {
+    return this.data.settings.currency ?? 'INR';
+  }
+
   out(intent: Intent, tone: ResultTone, message: string, extra: Partial<CommandResult> = {}): ExecOutput {
     return { data: this.data, ctx: this.ctx, result: { intent, tone, message, mutated: false, ...extra } };
   }
@@ -143,7 +151,7 @@ class Exec {
   }
 
   total(): string {
-    return spokenAmount(totalsOf(this.data.draft).totalPaise);
+    return spokenAmount(totalsOf(this.data.draft, this.taxEnabled).totalPaise);
   }
 
   product(id: string | null): Product | undefined {
@@ -187,7 +195,7 @@ class Exec {
       if (converted !== null) qtyMilli = converted;
       else unit = said;
     }
-    const common = { productId: product?.id ?? null, name: product?.name ?? it.name, qtyMilli, unit, ...(uncertain ? { uncertain: true } : {}) };
+    const common = { productId: product?.id ?? null, name: product?.name ?? it.name, qtyMilli, unit, ...(uncertain ? { uncertain: true } : {}), ...(product?.taxRateBp ? { taxRateBp: product.taxRateBp } : {}) };
     // "50 ka chawal", "₹20 ka dhaniya", "fifty rupees of sugar": an amount with no quantity. The
     // amount is what the customer pays; the quantity is worked out from the shop's rate. The
     // catalogue rate is kept as it is.
@@ -550,7 +558,8 @@ class Exec {
       return old && old.ratePaise !== null && p.ratePaise !== null && old.ratePaise !== p.ratePaise;
     });
     if (!changed.length) return msg;
-    const list = changed.map((p) => `${productName(p, this.lang)} ₹${spokenAmount(p.ratePaise!)}/${this.unitName(p.unit)}`).join(', ');
+    const sym = currencySymbol(this.currency);
+    const list = changed.map((p) => `${productName(p, this.lang)} ${sym}${spokenAmount(p.ratePaise!)}/${this.unitName(p.unit)}`).join(', ');
     return `${msg} ${this.t.rateRemembered(list)}`;
   }
 
@@ -563,7 +572,7 @@ class Exec {
     if (!draft.items.length) return this.out('FINISH_BILL', 'warning', this.m.billEmpty);
     const gate = this.uncertainGate('FINISH_BILL');
     if (gate) return gate;
-    const totalPaise = totalsOf(draft).totalPaise;
+    const totalPaise = totalsOf(draft, this.taxEnabled).totalPaise;
     this.setPending({ kind: 'confirm_save', draftId: draft.id, fingerprint: draftFingerprint(draft), totalPaise });
     return this.out('FINISH_BILL', 'question', this.t.finishBill(spokenAmount(totalPaise), draft.items.length), { navigate: 'billing' });
   }
@@ -740,7 +749,7 @@ class Exec {
 
   askCreditConfirm(customer: Customer): ExecOutput {
     const prev = balanceOf(this.data.ledger, customer.id);
-    const bill = totalsOf(this.data.draft).totalPaise;
+    const bill = totalsOf(this.data.draft, this.taxEnabled).totalPaise;
     this.remember(customer);
     this.setPending({ kind: 'confirm_credit', draftId: this.data.draft.id, customerId: customer.id, totalPaise: bill, fingerprint: draftFingerprint(this.data.draft) });
     return this.out(
@@ -782,7 +791,7 @@ class Exec {
     if (!this.data.draft.items.length) return this.out(intent, 'warning', this.m.billEmpty);
     const gate = this.uncertainGate(intent);
     if (gate) return gate;
-    const total = totalsOf(this.data.draft).totalPaise;
+    const total = totalsOf(this.data.draft, this.taxEnabled).totalPaise;
     if (cmd.statedTotalPaise && cmd.statedTotalPaise !== total)
       return this.out(intent, 'warning', this.f.statedTotalMismatch(spokenAmount(cmd.statedTotalPaise), spokenAmount(total)), { navigate: 'billing' });
     const paid = cmd.amountPaise;
@@ -829,7 +838,7 @@ class Exec {
 
   /** "₹305 = ₹100 cash + ₹205 Ramesh ke khate mein. Save karein?" */
   askSplitConfirm(customer: Customer, paidPaise: number, paidMethod: PaidMethod): ExecOutput {
-    const total = totalsOf(this.data.draft).totalPaise;
+    const total = totalsOf(this.data.draft, this.taxEnabled).totalPaise;
     const due = total - paidPaise;
     const prev = balanceOf(this.data.ledger, customer.id);
     this.remember(customer);
@@ -943,7 +952,7 @@ class Exec {
     const bal = balanceOf(this.data.ledger, customer.id);
     if (bal <= 0) return this.out('GENERATE_REMINDER', 'info', this.m.noBalance(customer.name));
     return this.out('GENERATE_REMINDER', 'success', this.m.reminderReady(customer.name), {
-      reminder: { customerId: customer.id, message: buildReminder(this.lang, customer.name, bal, this.data.settings.shopName, this.data.settings.upiId) },
+      reminder: { customerId: customer.id, message: buildReminder(this.lang, customer.name, bal, this.data.settings.shopName, this.data.settings.upiId, this.data.settings.currency) },
     });
   }
 
@@ -995,10 +1004,10 @@ class Exec {
   describeTarget(type: 'bill' | 'payment', id: string): string {
     if (type === 'bill') {
       const b = this.data.bills.find((x) => x.id === id)!;
-      return `Bill #${b.number} (${formatINR(b.totalPaise)})`;
+      return `Bill #${b.number} (${formatMoney(b.totalPaise, this.currency)})`;
     }
     const p = this.data.payments.find((x) => x.id === id)!;
-    return `${this.customer(p.customerId)?.name ?? ''} payment (${formatINR(p.amountPaise)})`;
+    return `${this.customer(p.customerId)?.name ?? ''} payment (${formatMoney(p.amountPaise, this.currency)})`;
   }
 
   requestReverse(type: 'bill' | 'payment', id: string): ExecOutput {
@@ -1054,7 +1063,7 @@ class Exec {
         const c = p.customerId ? this.customer(p.customerId) : undefined;
         if (p.fingerprint !== draftFingerprint(this.data.draft)) {
           // The bill changed after the question: ask again with the new numbers.
-          if (!c || !this.data.draft.items.length || p.paidPaise >= totalsOf(this.data.draft).totalPaise) return this.out('CONFIRM', 'warning', this.m.billChanged);
+          if (!c || !this.data.draft.items.length || p.paidPaise >= totalsOf(this.data.draft, this.taxEnabled).totalPaise) return this.out('CONFIRM', 'warning', this.m.billChanged);
           const again = this.askSplitConfirm(c, p.paidPaise, p.paidMethod);
           return { ...again, result: { ...again.result, message: `${this.m.billChanged} ${again.result.message}` } };
         }
@@ -1190,10 +1199,11 @@ class Exec {
 
   /** "Sona Masoori ₹60 ya Basmati ₹120? Kaun sa?" — names with the shop's price, so similar products can be told apart. */
   chooseQuestion(options: string[]): string {
+    const sym = currencySymbol(this.currency);
     const labels = options.map((id) => {
       const p = this.product(id);
       const name = this.itemName({ productId: id, name: p?.name ?? '' });
-      return p?.ratePaise != null ? `${name} ₹${spokenAmount(p.ratePaise)}` : name;
+      return p?.ratePaise != null ? `${name} ${sym}${spokenAmount(p.ratePaise)}` : name;
     });
     if (labels.length === 1) return this.m.checkProduct(labels[0]);
     return this.m.chooseProduct(labels.slice(0, -1).join(', '), labels[labels.length - 1]);

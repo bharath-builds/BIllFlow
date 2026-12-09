@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { createEmptyData } from '../data/seed';
 import { getState, subscribe as subscribeStore, switchScope } from '../state/store';
 import { hasSavedData } from '../storage/persistence';
-import type { AppData, Lang, ShopCategory, ShopSettings } from '../types';
+import type { AppData, CurrencyCode, DiasporaRegion, Lang, ShopCategory, ShopSettings } from '../types';
 import { newId } from '../utils/id';
 import { supabase } from './client';
 import { CONFLICT_KEYS, fromRows, rowKey, TABLE_ORDER, toRows, type CloudRows } from './mapping';
@@ -78,6 +78,8 @@ export interface ShopProfile {
   contactEmail: string | null;
   lang: Lang;
   speak: boolean;
+  currency?: ShopSettings['currency'];
+  diasporaRegion?: ShopSettings['diasporaRegion'];
 }
 
 function shopColumns(s: ShopSettings) {
@@ -86,7 +88,9 @@ function shopColumns(s: ShopSettings) {
     lang: s.lang,
     category: s.category ?? 'general',
     owner_name: s.ownerName ?? '',
-    currency: 'INR',
+    currency: s.currency ?? 'INR',
+    diaspora_region: s.diasporaRegion ?? 'IN',
+    tax_enabled: Boolean(s.taxEnabled),
     address: s.address ?? null,
     contact_phone: s.contactPhone ?? null,
     contact_email: s.contactEmail ?? null,
@@ -106,7 +110,8 @@ function settingsOf(p: ShopProfile): ShopSettings {
     demoMode: false,
     category: p.category,
     ownerName: p.ownerName,
-    currency: 'INR',
+    currency: p.currency ?? 'INR',
+    diasporaRegion: p.diasporaRegion ?? 'IN',
     address: p.address,
     contactPhone: p.contactPhone,
     contactEmail: p.contactEmail,
@@ -253,7 +258,9 @@ async function restore(id: string): Promise<AppData> {
     ...(p?.speech_rate ? { speechRate: Number(p.speech_rate) } : {}),
     category: s.category,
     ownerName: s.owner_name,
-    currency: 'INR',
+    currency: (s.currency ?? 'INR') as CurrencyCode,
+    diasporaRegion: (s.diaspora_region ?? 'IN') as DiasporaRegion,
+    taxEnabled: Boolean(s.tax_enabled),
     address: s.address,
     contactPhone: s.contact_phone,
     contactEmail: s.contact_email,

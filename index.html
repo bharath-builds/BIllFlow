@@ -12,6 +12,18 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="BillFlow" />
     <title>BillFlow — Speak. Bill. Done.</title>
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem('billflow:theme');
+          var d = p === 'dark' || (p === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = d ? 'dark' : 'light';
+          document.documentElement.style.colorScheme = d ? 'dark' : 'light';
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m && d) m.setAttribute('content', '#111311');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

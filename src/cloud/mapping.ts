@@ -30,7 +30,7 @@ export interface LearnedRow {
 }
 export interface CustomerRow { shop_id: string; id: string; name: string; phone: string | null; created_at: string; note?: string | null }
 export interface BillRow {
-  shop_id: string; id: string; number: number; subtotal_paise: number; discount_paise: number; total_paise: number;
+  shop_id: string; id: string; number: number; subtotal_paise: number; discount_paise: number; tax_paise?: number | null; total_paise: number;
   method: Bill['method']; customer_id: string | null; created_at: string; voided_at: string | null;
   cash_paise?: number | null; upi_paise?: number | null; credit_paise?: number | null; void_reason?: string | null; correction_of?: string | null;
 }
@@ -38,6 +38,8 @@ export interface BillItemRow {
   shop_id: string; bill_id: string; line_no: number; item_id: string; product_id: string | null; name: string;
   qty_milli: number; unit: Unit; rate_paise: number; total_paise: number; uncertain: boolean;
   rate_from?: 'derived' | 'amount' | null;
+  tax_rate_bp?: number | null;
+  tax_paise?: number | null;
 }
 export interface PaymentRow { shop_id: string; id: string; customer_id: string; amount_paise: number; created_at: string; voided_at: string | null; method?: 'cash' | 'upi' | null }
 export interface LedgerRow {
@@ -91,7 +93,9 @@ export function toRows(data: AppData, shopId: string): CloudRows {
     })),
     customers: data.customers.map((c) => ({ shop_id: shopId, id: c.id, name: c.name, phone: c.phone, created_at: iso(c.createdAt), note: c.note ?? null })),
     bills: data.bills.map((b) => ({
-      shop_id: shopId, id: b.id, number: b.number, subtotal_paise: b.subtotalPaise, discount_paise: b.discountPaise, total_paise: b.totalPaise,
+      shop_id: shopId, id: b.id, number: b.number, subtotal_paise: b.subtotalPaise, discount_paise: b.discountPaise,
+      ...(b.taxPaise != null ? { tax_paise: b.taxPaise } : {}),
+      total_paise: b.totalPaise,
       method: b.method, customer_id: b.customerId, created_at: iso(b.createdAt), voided_at: b.voidedAt ? iso(b.voidedAt) : null,
       cash_paise: b.split?.cashPaise ?? null, upi_paise: b.split?.upiPaise ?? null, credit_paise: b.split?.creditPaise ?? null,
       void_reason: b.voidReason ?? null, correction_of: b.correctionOf ?? null,
@@ -101,6 +105,8 @@ export function toRows(data: AppData, shopId: string): CloudRows {
         shop_id: shopId, bill_id: b.id, line_no: idx + 1, item_id: i.id, product_id: i.productId, name: i.name,
         qty_milli: i.qtyMilli, unit: i.unit, rate_paise: i.ratePaise, total_paise: i.totalPaise, uncertain: Boolean(i.uncertain),
         ...(i.rateFrom ? { rate_from: i.rateFrom } : {}),
+        ...(i.taxRateBp != null ? { tax_rate_bp: i.taxRateBp } : {}),
+        ...(i.taxPaise != null ? { tax_paise: i.taxPaise } : {}),
       })),
     ),
     payments: data.payments.map((p) => ({
@@ -180,9 +186,12 @@ export function fromRows(rows: CloudRows, settings: ShopSettings, now: number): 
           id: i.item_id, productId: i.product_id, name: i.name, qtyMilli: Number(i.qty_milli), unit: i.unit,
           ratePaise: Number(i.rate_paise), totalPaise: Number(i.total_paise), ...(i.uncertain ? { uncertain: true } : {}),
           ...(i.rate_from ? { rateFrom: i.rate_from } : {}),
+          ...(i.tax_rate_bp != null ? { taxRateBp: Number(i.tax_rate_bp) } : {}),
+          ...(i.tax_paise != null ? { taxPaise: Number(i.tax_paise) } : {}),
         })),
       subtotalPaise: Number(r.subtotal_paise),
       discountPaise: Number(r.discount_paise),
+      ...(r.tax_paise != null ? { taxPaise: Number(r.tax_paise) } : {}),
       totalPaise: Number(r.total_paise),
       method: r.method,
       customerId: r.customer_id,

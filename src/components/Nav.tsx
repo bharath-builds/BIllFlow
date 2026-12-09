@@ -1,8 +1,9 @@
-import { Home, Package, ReceiptText, Settings, Users, WalletCards } from 'lucide-react';
+import { Gauge, Home, Package, ReceiptText, Settings, Users, WalletCards } from 'lucide-react';
 import type { Route } from '../state/router';
 import { useStore } from '../state/store';
 import { SyncBadge } from './SyncBadge';
 import { MicButton } from './MicButton';
+import { ThemeToggle } from './ThemeToggle';
 import { Wordmark } from './Wordmark';
 
 const ITEMS = [
@@ -58,20 +59,26 @@ export function BottomNav({ route }: { route: Route }) {
 /** Tablet/desktop navigation with the microphone always present. */
 export function Sidebar({ route }: { route: Route }) {
   const shop = useStore((s) => s.data.settings.shopName);
+  const draftCount = useStore((s) => s.data.draft.items.length);
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-paper/60 px-5 py-7 md:flex">
-      <a
-        href="#/welcome"
-        aria-label="BillFlow — Welcome page"
-        title="Welcome page"
-        data-testid="sidebar-welcome"
-        className="inline-flex w-fit rounded-lg transition-opacity hover:opacity-80"
-      >
-        <Wordmark />
-      </a>
-      <p className="mt-1 truncate text-sm text-ink-3">{shop}</p>
-      <SyncBadge className="mt-2" />
-      <nav aria-label="Primary" className="mt-10">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-r border-line bg-paper/75 px-5 py-6 md:flex">
+      <div className="flex items-center justify-between gap-2">
+        <a
+          href="#/welcome"
+          aria-label="BillFlow — Welcome page"
+          title="Welcome page"
+          data-testid="sidebar-welcome"
+          className="inline-flex w-fit rounded-lg transition-opacity hover:opacity-80"
+        >
+          <Wordmark />
+        </a>
+        <ThemeToggle className="-mr-2 h-10 w-10" />
+      </div>
+      <div className="mt-2 rounded-2xl border border-line bg-ivory/70 px-3.5 py-2.5">
+        <p className="truncate text-sm font-medium text-ink">{shop}</p>
+        <SyncBadge className="mt-0.5" />
+      </div>
+      <nav aria-label="Primary" className="mt-6">
         <ul className="space-y-1">
           {ITEMS.map(({ name, href, label, icon: Icon }) => {
             const active = isActive(route, name);
@@ -80,21 +87,38 @@ export function Sidebar({ route }: { route: Route }) {
                 <a
                   href={href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-12 items-center gap-3 rounded-full px-4 font-medium transition-colors ${
+                  className={`flex min-h-11 items-center justify-between gap-3 rounded-full px-4 text-[0.95rem] font-medium transition-colors ${
                     active ? 'bg-emerald-tint text-emerald-deep' : 'text-ink-2 hover:bg-sand'
                   }`}
                 >
-                  <Icon size={20} strokeWidth={1.8} aria-hidden />
-                  {label}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Icon size={19} strokeWidth={active ? 2 : 1.75} aria-hidden />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  {name === 'billing' && draftCount > 0 && (
+                    <span className="num rounded-full bg-amber px-2 py-0.5 text-xs leading-none text-white">{draftCount}</span>
+                  )}
                 </a>
               </li>
             );
           })}
+          <li>
+            <a
+              href="#/metrics"
+              aria-current={route.name === 'metrics' ? 'page' : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-full px-4 text-[0.95rem] font-medium transition-colors ${
+                route.name === 'metrics' ? 'bg-emerald-tint text-emerald-deep' : 'text-ink-2 hover:bg-sand'
+              }`}
+            >
+              <Gauge size={19} strokeWidth={route.name === 'metrics' ? 2 : 1.75} aria-hidden />
+              <span>Voice metrics</span>
+            </a>
+          </li>
         </ul>
       </nav>
-      <div className="mt-auto flex flex-col items-center gap-3 rounded-[1.5rem] border border-line bg-paper p-5 text-center">
+      <div className="mt-auto flex flex-col items-center gap-2.5 rounded-[1.5rem] border border-line bg-ivory/70 p-4 text-center">
         <MicButton size="inline" />
-        <p className="text-sm text-ink-3">Tap and speak</p>
+        <p className="text-xs font-medium text-ink-3">Tap and speak</p>
       </div>
     </aside>
   );

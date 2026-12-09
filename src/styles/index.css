@@ -29,11 +29,14 @@
   --color-line-strong: #cfc6b4;
   --color-emerald: #1e6a51;
   --color-emerald-deep: #154d3b;
+  --color-emerald-ink: #1e6a51;
   --color-emerald-tint: #e3eee6;
   --color-emerald-wash: #f0f5f1;
   --color-amber: #8a5a0b;
+  --color-amber-ink: #8a5a0b;
   --color-amber-tint: #f7ead0;
   --color-danger: #9f3527;
+  --color-danger-ink: #9f3527;
   --color-danger-tint: #f6e1db;
 
   --text-display: 2.75rem;
@@ -48,6 +51,46 @@
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --shadow-soft: 0 1px 2px rgb(29 27 24 / 0.04), 0 8px 24px -12px rgb(29 27 24 / 0.12);
+}
+
+:root[data-theme='dark'] {
+  --color-ivory: #111311;
+  --color-paper: #191c18;
+  --color-sand: #232722;
+  --color-ink: #f3efe6;
+  --color-ink-2: #cbc5b9;
+  --color-ink-3: #999386;
+  --color-line: #2a2f28;
+  --color-line-strong: #3e443b;
+  --color-emerald: #1f7556;
+  --color-emerald-deep: #185c43;
+  --color-emerald-ink: #52cb9d;
+  --color-emerald-tint: #173429;
+  --color-emerald-wash: #142720;
+  --color-amber: #9b650c;
+  --color-amber-ink: #e7aa4c;
+  --color-amber-tint: #332510;
+  --color-danger: #ad3b2c;
+  --color-danger-ink: #f0806f;
+  --color-danger-tint: #361b18;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px -12px rgb(0 0 0 / 0.55);
+}
+
+:root[data-theme='dark'] .text-emerald {
+  color: var(--color-emerald-ink);
+}
+:root[data-theme='dark'] .text-emerald-deep {
+  color: var(--color-emerald-ink);
+}
+:root[data-theme='dark'] .text-amber {
+  color: var(--color-amber-ink);
+}
+:root[data-theme='dark'] .text-danger {
+  color: var(--color-danger-ink);
+}
+:root[data-theme='dark'] .lp-grain {
+  mix-blend-mode: soft-light;
+  opacity: 0.04;
 }
 
 @layer base {
@@ -145,6 +188,7 @@
   }
   /* A row that is itself the tap target (opens a detail or an editor). */
   .row-link {
+    cursor: pointer;
     transition: background-color var(--dur-fast);
     border-radius: 0.75rem;
   }
@@ -182,6 +226,16 @@
     background: var(--color-paper);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
+  }
+  .kpi-card {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    padding: 1.15rem 1.25rem;
+    transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  }
+  .kpi-card:hover {
+    border-color: var(--color-line-strong);
   }
   .rule {
     border-color: var(--color-line);
@@ -429,6 +483,10 @@
     background: #fff !important;
     color: #000 !important;
     font-size: 11pt;
+  }
+  .receipt-print-a4 {
+    width: 100% !important;
+    max-width: 190mm;
   }
 }
 

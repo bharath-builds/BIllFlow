@@ -3,7 +3,7 @@ import { Copy, MessageCircle, MessageSquareText } from 'lucide-react';
 import { balanceOf } from '../domain/ledger';
 import { normalizePhone, smsLink, whatsappLink } from '../domain/reminders';
 import { closeReminder, savePhone, toast, useStore } from '../state/store';
-import { formatINR } from '../utils/money';
+import { formatMoney, getCurrencyMeta } from '../utils/money';
 import { Sheet } from './ui';
 
 /**
@@ -14,6 +14,10 @@ export function ReminderSheet() {
   const reminder = useStore((s) => s.reminder);
   const customers = useStore((s) => s.data.customers);
   const ledger = useStore((s) => s.data.ledger);
+  const settings = useStore((s) => s.data.settings);
+  const currency = settings.currency ?? 'INR';
+  const meta = getCurrencyMeta(currency);
+  const region = settings.diasporaRegion ?? meta.region;
   const customer = reminder ? customers.find((c) => c.id === reminder.customerId) : undefined;
   const [message, setMessage] = useState('');
   const [phone, setPhone] = useState('');
@@ -24,7 +28,7 @@ export function ReminderSheet() {
   }, [reminder, customer?.phone]);
 
   if (!reminder || !customer) return null;
-  const valid = normalizePhone(phone);
+  const valid = normalizePhone(phone, region);
   const balance = balanceOf(ledger, customer.id);
 
   const ensurePhone = () => {
@@ -76,7 +80,7 @@ export function ReminderSheet() {
       }
     >
       <p className="text-ink-2">
-        Pending balance <span className="num font-medium text-ink">{formatINR(balance)}</span>
+        Pending balance <span className="num font-medium text-ink">{formatMoney(balance, currency)}</span>
       </p>
       <label htmlFor="reminder-text" className="mt-4 block text-sm font-medium text-ink-2">
         Message — edit before sending
@@ -95,12 +99,20 @@ export function ReminderSheet() {
         id="reminder-phone"
         className="field num mt-1.5"
         inputMode="tel"
-        placeholder="10-digit mobile"
+        placeholder={meta.phonePlaceholder}
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
         aria-invalid={phone.length > 0 && !valid}
       />
-      {!valid && <p className="mt-1.5 text-sm text-amber">{phone ? 'Enter a valid 10-digit Indian mobile number.' : 'No number saved. Add one to open WhatsApp or SMS, or copy the message.'}</p>}
+      {!valid && (
+        <p className="mt-1.5 text-sm text-amber">
+          {phone
+            ? region === 'IN'
+              ? 'Enter a valid 10-digit Indian mobile number.'
+              : 'Enter a valid phone number with country code.'
+            : 'No number saved. Add one to open WhatsApp or SMS, or copy the message.'}
+        </p>
+      )}
       <p className="mt-4 text-sm text-ink-3">Opening WhatsApp or SMS only prepares the message. Nothing is sent until you press send there, and BillFlow cannot confirm delivery.</p>
     </Sheet>
   );

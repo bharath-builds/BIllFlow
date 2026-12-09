@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { emptyContext, executeCommand, runText, type ExecOutput, type ExecState } from '../state/executor';
-import type { CommandSource, ParsedItem, PriceKind, Unit, VoiceCommand } from '../types';
+import type { CommandSource, ParsedItem, PriceKind, ReportMetric, ReportPeriod, Unit, VoiceCommand } from '../types';
 import { rupeesToPaise } from '../utils/money';
 import { getLexicon } from '../voice/languages';
 import { normalize, tokenize } from '../voice/normalizer';
@@ -30,7 +30,7 @@ import type { AppData, Lang, Product } from '../types';
  */
 
 const UNITS: Unit[] = ['kg', 'g', 'l', 'ml', 'piece', 'packet', 'dozen'];
-const ACTIONS = ['add_items', 'choose', 'check_balance', 'record_payment', 'credit_bill', 'create_product', 'none'] as const;
+const ACTIONS = ['add_items', 'choose', 'update_qty', 'remove_item', 'apply_discount', 'report_query', 'check_balance', 'record_payment', 'credit_bill', 'create_product', 'none'] as const;
 const MAX_STEPS = 3;
 const MONEY: Action[] = ['record_payment', 'credit_bill'];
 type Action = (typeof ACTIONS)[number];
@@ -49,6 +49,10 @@ export type Proposal =
   | { action: 'add_items'; items: ProposedItem[] }
   /** A need several products fit ("bukhar ki goli"): the shopkeeper is asked which; nothing is added yet. */
   | { action: 'choose'; productIds: string[]; qty: number | null; unit: Unit | null }
+  | { action: 'update_qty'; productId: string; qty: number; unit: Unit | null }
+  | { action: 'remove_item'; productId: string }
+  | { action: 'apply_discount'; amount: number | null; percent: number | null }
+  | { action: 'report_query'; metric: ReportMetric; period: ReportPeriod }
   | { action: 'check_balance'; customerId: string }
   | { action: 'record_payment'; customerId: string; amount: number }
   | { action: 'credit_bill'; customerId: string }
@@ -88,6 +92,14 @@ const itemSchema = z.object({
 export const ProposalSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('add_items'), items: z.array(itemSchema).min(1).max(10) }),
   z.object({ action: z.literal('choose'), productIds: z.array(id).min(2).max(4), qty: num, unit: unitSchema }),
+  z.object({ action: z.literal('update_qty'), productId: id, qty: z.number().finite().positive(), unit: unitSchema }),
+  z.object({ action: z.literal('remove_item'), productId: id }),
+  z.object({ action: z.literal('apply_discount'), amount: opt(z.number().finite().nonnegative()), percent: opt(z.number().finite().positive().max(100)) }),
+  z.object({
+    action: z.literal('report_query'),
+    metric: z.enum(['sales', 'cash', 'upi', 'credit', 'repayments', 'outstanding', 'bills']),
+    period: z.enum(['today', 'yesterday', 'week', 'month']),
+  }),
   z.object({ action: z.literal('check_balance'), customerId: id }),
   z.object({ action: z.literal('credit_bill'), customerId: id }),
   z.object({ action: z.literal('record_payment'), customerId: id, amount: z.number().finite() }),
@@ -124,6 +136,18 @@ export function validateProposal(raw: unknown, g: Grounding): { ok: true; propos
     case 'choose':
       if (p.productIds.some((pid) => !g.productIds.has(pid)) || new Set(p.productIds).size !== p.productIds.length) return { ok: false, reason: 'unknown_product' };
       if (!said(p.qty)) return { ok: false, reason: 'invented_number' };
+      return { ok: true, proposal: p };
+    case 'update_qty':
+      if (!g.productIds.has(p.productId)) return { ok: false, reason: 'unknown_product' };
+      if (!said(p.qty)) return { ok: false, reason: 'invented_number' };
+      return { ok: true, proposal: p };
+    case 'remove_item':
+      return g.productIds.has(p.productId) ? { ok: true, proposal: p } : { ok: false, reason: 'unknown_product' };
+    case 'apply_discount':
+      if (p.amount === null && p.percent === null) return { ok: false, reason: 'bad_value' };
+      if (!said(p.amount) || !said(p.percent)) return { ok: false, reason: 'invented_number' };
+      return { ok: true, proposal: p };
+    case 'report_query':
       return { ok: true, proposal: p };
     case 'check_balance':
     case 'credit_bill':
@@ -195,6 +219,18 @@ export function toCommand(p: Proposal, text: string, products: ProductCandidate[
         items: [{ ...item({ productId: first, qty: p.qty, unit: p.unit, price: null, priceKind: null }), name, match: { productId: first, score: LLM_PICK_SCORE, alternatives: rest } }],
       };
     }
+    case 'update_qty':
+      return { ...base, intent: 'UPDATE_QUANTITY', target: item({ productId: p.productId, qty: p.qty, unit: p.unit, price: null, priceKind: null }) };
+    case 'remove_item':
+      return { ...base, intent: 'REMOVE_ITEM', target: item({ productId: p.productId, qty: null, unit: null, price: null, priceKind: null }) };
+    case 'apply_discount':
+      return {
+        ...base,
+        intent: 'APPLY_DISCOUNT',
+        ...(p.percent !== null ? { percent: p.percent } : { amountPaise: rupeesToPaise(p.amount!) }),
+      };
+    case 'report_query':
+      return { ...base, intent: 'REPORT_QUERY', metric: p.metric, period: p.period };
     case 'check_balance':
       return { ...base, intent: 'CHECK_BALANCE', customer: cust(p.customerId) };
     case 'record_payment':
@@ -222,6 +258,10 @@ const SYSTEM = `You help a billing app for an Indian shop understand ONE sentenc
 Reply with exactly one JSON object and nothing else. Allowed:
 {"action":"add_items","items":[{"productId":"<id from PRODUCTS>","qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen" or null,"price":<rupees said, or null>,"priceKind":"rate"|"total"|null}]}
 {"action":"choose","productIds":["<id>","<id>"],"qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen" or null}   (the shopkeeper asks for a need, a symptom or a use that 2 to 4 PRODUCTS fit, without saying which: the app asks which one)
+{"action":"update_qty","productId":"<id from CURRENT BILL/PRODUCTS>","qty":<number said>,"unit":"kg|g|l|ml|piece|packet|dozen" or null}
+{"action":"remove_item","productId":"<id from CURRENT BILL/PRODUCTS>"}
+{"action":"apply_discount","amount":<rupees said or null>,"percent":<percent said or null>}
+{"action":"report_query","metric":"sales|cash|upi|credit|repayments|outstanding|bills","period":"today|yesterday|week|month"}
 {"action":"check_balance","customerId":"<id from CUSTOMERS>"}
 {"action":"record_payment","customerId":"<id from CUSTOMERS>","amount":<rupees said>}
 {"action":"credit_bill","customerId":"<id from CUSTOMERS>"}   (put the current bill on the customer's account)

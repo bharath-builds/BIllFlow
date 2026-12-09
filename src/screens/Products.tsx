@@ -1,12 +1,12 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronRight, FileSpreadsheet, Package, Plus, Search, Trash2 } from 'lucide-react';
-import { Amount, EmptyState, PageHeader, Sheet } from '../components/ui';
+import { Amount, EmptyState, PageHeader, Sheet, Toggle } from '../components/ui';
 import { activeProducts, productName, searchProducts, UNITS, type ProductInput } from '../domain/catalog';
 import { stockLevels } from '../domain/inventory';
 import { navigate } from '../state/router';
 import { removeProduct, saveNewProduct, saveProduct, useStore } from '../state/store';
 import type { Lang, Product, Unit } from '../types';
-import { formatQty, parseRupeeInput, UNIT_LABEL } from '../utils/money';
+import { currencySymbol, formatQty, parseRupeeInput, UNIT_LABEL } from '../utils/money';
 
 const UNIT_NAMES: Record<Unit, string> = {
   kg: 'Kilogram (kg)',
@@ -213,12 +213,17 @@ function StockLine({ qtyMilli, unit, min }: { qtyMilli: number; unit: Unit; min:
 }
 
 function ProductSheet({ editing, onClose, onRemove }: { editing: Exclude<Editing, null>; onClose: () => void; onRemove: (p: Product) => void }) {
+  const currency = useStore((s) => s.data.settings.currency ?? 'INR');
+  const symbol = currencySymbol(currency);
   const current = editing.mode === 'edit' ? editing.product : null;
   const [name, setName] = useState(current?.name ?? '');
   const [unit, setUnit] = useState<Unit>(current?.unit ?? 'kg');
   const [price, setPrice] = useState(current?.ratePaise != null ? String(current.ratePaise / 100) : '');
   const [aliases, setAliases] = useState(current?.aliases.join(', ') ?? '');
   const [cost, setCost] = useState(current?.costPaise != null ? String(current.costPaise / 100) : '');
+  const [taxPct, setTaxPct] = useState(current?.taxRateBp != null ? String(current.taxRateBp / 100) : '');
+  const [trackStock, setTrackStock] = useState(Boolean(current?.trackStock));
+  const [minStock, setMinStock] = useState(current?.minStockMilli != null ? String(current.minStockMilli / 1000) : '');
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: FormEvent) => {
@@ -233,7 +238,19 @@ function ProductSheet({ editing, onClose, onRemove }: { editing: Exclude<Editing
       costPaise = parseRupeeInput(cost);
       if (costPaise === null) return setError('Enter the purchase price as a number, like 52 or 41.50.');
     }
-    const input: ProductInput = { name, unit, ratePaise, costPaise, aliases: aliases.split(/[,،\n]/) };
+    let taxRateBp: number | null = null;
+    if (taxPct.trim()) {
+      const pct = Number(taxPct.replace(',', '.'));
+      if (!Number.isFinite(pct) || pct < 0 || pct > 100) return setError('Enter a valid tax percentage (0–100).');
+      taxRateBp = Math.round(pct * 100);
+    }
+    let minStockMilli: number | null = null;
+    if (trackStock && minStock.trim()) {
+      const m = Number(minStock.replace(',', '.'));
+      if (!Number.isFinite(m) || m < 0) return setError('Enter a valid low-stock alert quantity.');
+      minStockMilli = Math.round(m * 1000);
+    }
+    const input: ProductInput = { name, unit, ratePaise, costPaise, taxRateBp, trackStock, minStockMilli, aliases: aliases.split(/[,،\n]/) };
     const err = current ? saveProduct(current.id, input) : saveNewProduct(input);
     if (err) setError(err);
     else onClose();
@@ -257,13 +274,39 @@ function ProductSheet({ editing, onClose, onRemove }: { editing: Exclude<Editing
           </select>
         </label>
         <label className="block text-sm font-medium text-ink-2">
-          Selling price per {UNIT_LABEL[unit]} (₹)
+          Selling price per {UNIT_LABEL[unit]} ({symbol})
           <input className="field num mt-1.5" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Leave empty if it changes daily" />
         </label>
         <label className="block text-sm font-medium text-ink-2">
-          Purchase price per {UNIT_LABEL[unit]} (₹, optional)
+          Purchase price per {UNIT_LABEL[unit]} ({symbol}, optional)
           <input className="field num mt-1.5" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="What you pay for it" />
         </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-medium text-ink-2">
+            GST / Tax rate (%, optional)
+            <select className="field num mt-1.5" value={taxPct} onChange={(e) => setTaxPct(e.target.value)} data-testid="product-tax">
+              <option value="">None (0%)</option>
+              <option value="5">5%</option>
+              <option value="12">12%</option>
+              <option value="18">18%</option>
+              <option value="28">28%</option>
+              {taxPct && !['5', '12', '18', '28'].includes(taxPct) && <option value={taxPct}>{taxPct}%</option>}
+            </select>
+          </label>
+          {trackStock && (
+            <label className="block text-sm font-medium text-ink-2">
+              Low-stock alert ({UNIT_LABEL[unit]})
+              <input className="field num mt-1.5" inputMode="decimal" value={minStock} onChange={(e) => setMinStock(e.target.value)} placeholder="e.g. 5" />
+            </label>
+          )}
+        </div>
+        <Toggle
+          id="product-track-stock"
+          checked={trackStock}
+          onChange={setTrackStock}
+          label="Track stock on hand"
+          description="Deduct automatically on saved bills and warn when running low."
+        />
         <label className="block text-sm font-medium text-ink-2">
           Other names (optional)
           <input className="field mt-1.5" value={aliases} onChange={(e) => setAliases(e.target.value)} placeholder="chawal, चावल, rice" />

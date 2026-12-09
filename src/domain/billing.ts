@@ -44,14 +44,38 @@ export function subtotalOf(items: BillItem[]): number {
 export interface Totals {
   subtotalPaise: number;
   discountPaise: number;
+  taxPaise?: number;
   totalPaise: number;
   itemCount: number;
 }
 
-export function totalsOf(draft: Pick<DraftBill, 'items' | 'discountPaise'>): Totals {
+/** Per-item tax breakdown when `taxEnabled` is true (discount distributed proportionally). */
+export function computeItemTaxes(draft: Pick<DraftBill, 'items' | 'discountPaise'>, taxEnabled = false): Map<string, number> {
+  const map = new Map<string, number>();
+  if (!taxEnabled || !draft.items.length) return map;
+  const subtotal = subtotalOf(draft.items);
+  const discount = Math.min(draft.discountPaise, subtotal);
+  for (const it of draft.items) {
+    const bp = it.taxRateBp ?? 0;
+    if (bp <= 0 || it.totalPaise <= 0) {
+      map.set(it.id, 0);
+      continue;
+    }
+    const share = subtotal > 0 ? Math.round((it.totalPaise / subtotal) * discount) : 0;
+    const taxable = Math.max(0, it.totalPaise - share);
+    map.set(it.id, Math.round((taxable * bp) / 10_000));
+  }
+  return map;
+}
+
+export function totalsOf(draft: Pick<DraftBill, 'items' | 'discountPaise'>, taxEnabled = false): Totals {
   const subtotalPaise = subtotalOf(draft.items);
   const discountPaise = Math.min(draft.discountPaise, subtotalPaise);
-  return { subtotalPaise, discountPaise, totalPaise: subtotalPaise - discountPaise, itemCount: draft.items.length };
+  if (!taxEnabled) return { subtotalPaise, discountPaise, totalPaise: subtotalPaise - discountPaise, itemCount: draft.items.length };
+  const taxMap = computeItemTaxes(draft, true);
+  let taxPaise = 0;
+  for (const v of taxMap.values()) taxPaise += v;
+  return { subtotalPaise, discountPaise, taxPaise, totalPaise: subtotalPaise - discountPaise + taxPaise, itemCount: draft.items.length };
 }
 
 /**
@@ -74,6 +98,7 @@ export interface NewItem {
   totalPaise?: number;
   uncertain?: boolean;
   rateFrom?: BillItem['rateFrom'];
+  taxRateBp?: number;
 }
 
 export function makeItem(input: NewItem): BillItem {
@@ -91,6 +116,7 @@ export function makeItem(input: NewItem): BillItem {
     totalPaise,
     ...(input.uncertain ? { uncertain: true } : {}),
     ...(input.rateFrom ? { rateFrom: input.rateFrom } : {}),
+    ...(input.taxRateBp != null && input.taxRateBp > 0 ? { taxRateBp: input.taxRateBp } : {}),
   };
 }
 
@@ -185,19 +211,30 @@ export function finalizeBill(
   method: PaymentMethod,
   customerId: string | null,
   now: number,
+  taxEnabled = false,
 ): Bill {
   if (!draft.items.length) throw new BillingError('EMPTY_BILL');
-  const t = totalsOf(draft);
+  const t = totalsOf(draft, taxEnabled);
   if (t.totalPaise <= 0) throw new BillingError('EMPTY_BILL');
+  const taxMap = computeItemTaxes(draft, taxEnabled);
+  const taxPaise = t.taxPaise ?? 0;
   return {
     id: draft.id,
     number,
-    items: draft.items.map((i) => ({ ...i })),
+    items: draft.items.map((i) => {
+      const itemTax = taxMap.get(i.id) ?? 0;
+      return {
+        ...i,
+        ...(taxEnabled && itemTax > 0 ? { taxPaise: itemTax } : {}),
+      };
+    }),
     subtotalPaise: t.subtotalPaise,
     discountPaise: t.discountPaise,
+    ...(taxEnabled && taxPaise > 0 ? { taxPaise } : {}),
     totalPaise: t.totalPaise,
     method,
     customerId,
     createdAt: now,
+    ...(draft.editingBillId ? { correctionOf: draft.editingBillId } : {}),
   };
 }
