@@ -13,8 +13,10 @@ import type { AppData } from '../types';
 import { resetDemoData, restoreBackup, setLanguage, toast, updateSettings, useStore } from '../state/store';
 import { LANGUAGE_ORDER, LANGUAGES, getPack } from '../voice/languages';
 import { recognitionSupported } from '../voice/recognition';
-import { speakingVoices, synthesisSupported, voiceKind, voiceQuality, voicesReady } from '../voice/synthesis';
+import { speakingVoices, stopSpeaking, synthesisSupported, voiceKind, voiceQuality, voicesReady } from '../voice/synthesis';
 import { replay } from '../state/voiceController';
+import { updateDevice, useDevice } from '../assistant/device';
+import { checkNatural, NATURAL_VOICES, resetNaturalHealth, type NaturalHealth } from '../voice/naturalVoice';
 
 function Capability({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
   return (
@@ -34,6 +36,9 @@ export function Settings() {
   const data = useStore((s) => s.data);
   const isDemo = useStore((s) => s.scope === 'demo');
   const { settings } = data;
+  const { tts } = useDevice().settings;
+  const naturalVoice = NATURAL_VOICES[settings.lang];
+  const [naturalHealth, setNaturalHealth] = useState<NaturalHealth | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [restoreCandidate, setRestoreCandidate] = useState<AppData | null>(null);
   const [newPin, setNewPin] = useState('');
@@ -67,6 +72,15 @@ export function Settings() {
       live = false;
     };
   }, [pack.speechLocale]);
+
+  useEffect(() => {
+    let live = true;
+    setNaturalHealth(null);
+    if (tts.natural) void checkNatural(tts.url, settings.lang).then((health) => live && setNaturalHealth(health));
+    return () => {
+      live = false;
+    };
+  }, [tts.natural, tts.url, settings.lang]);
 
   const preview = () => void replay(pack.messages.balance('Ramesh', '920'));
 
@@ -146,7 +160,7 @@ export function Settings() {
           <Toggle id="settings-speak" checked={settings.speak} onChange={(v) => updateSettings({ speak: v })} label="Spoken replies" description="Read totals, balances and questions aloud." />
           <Toggle id="settings-demo" checked={settings.demoMode} onChange={(v) => updateSettings({ demoMode: v })} label="Show guided demo" description="Step-by-step walkthrough on the home screen." />
         </div>
-        {synthesisSupported() && (
+        {(synthesisSupported() || tts.natural) && (
           <div className="mt-2 border-t border-line pt-4" data-testid="voice-settings">
             <label htmlFor="settings-voice" className="block text-sm font-medium text-ink-2">
               Assistant voice
@@ -155,20 +169,28 @@ export function Settings() {
               <select
                 id="settings-voice"
                 className="field"
-                value={settings.voiceURI ?? ''}
-                onChange={(e) => updateSettings({ voiceURI: e.target.value || null })}
-                disabled={!voiceOk}
+                value={tts.natural ? 'natural' : settings.voiceURI ?? ''}
+                onChange={(e) => {
+                  stopSpeaking();
+                  const natural = e.target.value === 'natural';
+                  resetNaturalHealth();
+                  updateDevice({ tts: { natural, naturalChosen: true } });
+                  if (!natural) updateSettings({ voiceURI: e.target.value || null });
+                }}
               >
-                <option value="">{voiceOk ? `Automatic — best ${pack.label} voice (${voices[0]?.name}${related ? ', a Hindi voice' : ''})` : `No ${pack.label} voice installed`}</option>
-                {voices.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name}
-                    {voiceQuality(v) >= 3 ? ' · natural' : ''}
-                    {v.localService ? ' · offline' : ''}
-                  </option>
-                ))}
+                <option value="natural">{naturalVoice.label}</option>
+                <optgroup label="Device voices">
+                  <option value="">{voiceOk ? `Automatic — ${voices[0]?.name}${related ? ' (Hindi)' : ''}` : `No ${pack.label} device voice installed`}</option>
+                  {voices.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name}
+                      {voiceQuality(v) >= 3 ? ' · natural' : ''}
+                      {v.localService ? ' · offline' : ''}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
-              <button type="button" className="btn btn-outline shrink-0" onClick={preview} disabled={!voiceOk}>
+              <button type="button" className="btn btn-outline shrink-0" onClick={preview} disabled={!tts.natural && !voiceOk}>
                 <Play size={16} aria-hidden /> Preview
               </button>
             </div>
@@ -187,7 +209,13 @@ export function Settings() {
               className="mt-2 h-12 w-full accent-[var(--color-emerald)]"
             />
             <p className="text-sm text-ink-3">
-              Voices come from this device. For the most natural sound, Chrome offers Google voices and Edge offers Microsoft “Natural” voices; on Android, install the Hindi/Indian-language voice data in Speech Services by Google.
+              {tts.natural
+                ? naturalHealth === null
+                  ? `Checking ${naturalVoice.label}…`
+                  : naturalHealth.voiceReady
+                    ? `${naturalVoice.label} is available. ${voiceOk ? `${voices.find((v) => v.voiceURI === settings.voiceURI)?.name ?? voices[0]?.name} is the device fallback if the voice service is unavailable.` : 'Replies appear as text if the voice service is unavailable.'}`
+                    : `${naturalVoice.label} is unavailable. ${naturalHealth.detail}`
+                : 'Replies use the selected device voice. Choose the natural voice above to use the BillFlow voice service.'}
             </p>
           </div>
         )}
@@ -198,9 +226,9 @@ export function Settings() {
             detail={recognitionSupported() ? `Available in this browser (${pack.speechLocale}). Chrome usually needs internet for this.` : 'Not available in this browser. Typing and manual billing work fully.'}
           />
           <Capability
-            ok={synthesisSupported() && voiceOk}
+            ok={Boolean(tts.natural && naturalHealth?.voiceReady) || (synthesisSupported() && voiceOk)}
             label={`Spoken replies in ${pack.label}`}
-            detail={!synthesisSupported() ? 'Speech output is not available in this browser.' : voiceOk ? (related ? `No ${pack.label} voice is installed, so a Hindi voice reads the replies (same script).` : 'A matching voice is installed on this device.') : `No ${pack.label} voice is installed on this device; replies are shown as text.`}
+            detail={tts.natural && naturalHealth?.voiceReady ? `Replies use ${naturalVoice.label}.` : !synthesisSupported() ? 'Speech output is not available in this browser.' : voiceOk ? (related ? `No ${pack.label} device voice is installed, so a Hindi voice reads the replies (same script).` : 'A matching device voice is available as a fallback.') : `No ${pack.label} device voice is installed; replies are shown as text when the voice service is unavailable.`}
           />
         </ul>
       </section>

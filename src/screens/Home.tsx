@@ -134,23 +134,6 @@ export function Home() {
       <div className="mt-6 grid grid-cols-1 gap-5">
         {/* Voice hero */}
         <section aria-label="Voice billing" className="card flex flex-col items-center justify-between px-5 py-6 text-center md:px-7">
-          <div className="flex w-full items-center justify-between gap-2">
-            <span
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold tracking-wide ${
-                status === 'listening'
-                  ? 'border-emerald/35 bg-emerald-tint text-emerald-deep'
-                  : status === 'processing' || status === 'speaking'
-                    ? 'border-amber/30 bg-amber-tint text-amber'
-                    : 'border-line bg-ivory text-ink-2'
-              }`}
-              lang={lang}
-            >
-              <span className={`h-2 w-2 rounded-full ${status === 'listening' ? 'bg-emerald animate-pulse' : status === 'processing' || status === 'speaking' ? 'bg-amber' : 'bg-emerald'}`} aria-hidden />
-              {status === 'listening' ? bi.statusListening : status === 'processing' ? 'Working it out…' : status === 'speaking' ? 'Speaking…' : bi.statusReady}
-            </span>
-            <span className="text-xs font-medium text-ink-3">Voice POS</span>
-          </div>
-
           <div className="my-4 flex flex-col items-center">
             <div className="relative flex items-center justify-center p-3">
               <span className={`absolute inset-0 rounded-full bg-emerald-tint ${status === 'listening' || status === 'processing' || status === 'speaking' ? 'anim-breathe' : ''}`} aria-hidden />

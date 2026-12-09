@@ -13,6 +13,7 @@ import type { Lang } from '../types';
 
 export interface NaturalVoice {
   voice: string;
+  label: string;
   /** Demo-only voice (non-commercial licence): shown with its credit, never in a commercial build. */
   demo: boolean;
   /** Slow engines are cut at commas as well as at sentence ends. */
@@ -23,15 +24,15 @@ export interface NaturalVoice {
 
 /** The voices the owner chose by blind listening (docs/ai/MODEL_EVALUATION.md). */
 export const NATURAL_VOICES: Record<Lang, NaturalVoice> = {
-  hi: { voice: 'kokoro:hf_alpha', demo: false, clauses: false },
-  en: { voice: 'kokoro:bf_emma', demo: false, clauses: false },
+  hi: { voice: 'kokoro:hf_alpha', label: 'Kokoro · Hindi (female)', demo: false, clauses: false },
+  en: { voice: 'kokoro:bf_emma', label: 'Kokoro · English (female)', demo: false, clauses: false },
   // OmniVoice for Telugu, chosen again on 2026-12-06 after hearing both side by side: about 1 s a reply,
   // against 3-6 s for Lalitha (Indic Parler-TTS, 'parler:Lalitha'), the commercial-licence pick, which the
   // voice service still offers for when a commercial build needs it.
-  te: { voice: 'omnivoice:female', demo: true, clauses: true },
-  ta: { voice: 'omnivoice:female', demo: true, clauses: true },
-  mr: { voice: 'omnivoice:female', demo: true, clauses: true },
-  bn: { voice: 'omnivoice:female', demo: true, clauses: true },
+  te: { voice: 'omnivoice:female', label: 'OmniVoice · Telugu (female)', demo: true, clauses: true },
+  ta: { voice: 'omnivoice:female', label: 'OmniVoice · Tamil (female)', demo: true, clauses: true },
+  mr: { voice: 'omnivoice:female', label: 'OmniVoice · Marathi (female)', demo: true, clauses: true },
+  bn: { voice: 'omnivoice:female', label: 'OmniVoice · Bengali (female)', demo: true, clauses: true },
 };
 
 export const DEMO_CREDIT = 'Voice: OmniVoice by k2-fsa (CC BY-NC 4.0), used for a non-commercial demo.';
