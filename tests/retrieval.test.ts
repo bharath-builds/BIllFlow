@@ -198,5 +198,5 @@ describe('retrieval accuracy (synthetic set: 300 utterances, 3 shops, 3 language
     expect(all.clarifyOk).toBe(all.clarify);
     expect(all.confident / all.total).toBeGreaterThanOrEqual(0.9);
     expect((all.confident + all.confirmed) / all.total).toBeGreaterThanOrEqual(0.98);
-  });
+  }, 30_000); // 300 utterances: wall-clock limit for a busy machine, not a speed check
 });

@@ -136,7 +136,7 @@ bash scripts/start-whisper.sh
 ```
 
 It listens on `127.0.0.1:8080` only (`WHISPER_PORT` changes the port). When the
-browser is offline, the mic uses it automatically.
+browser is offline, the mic uses it automatically. The stage launcher also starts Whisper when the binary and model are installed. If browser recognition reports a network failure while Wi-Fi is connected, the mic starts a new listening turn with an available local engine. Repeat the interrupted phrase.
 
 Every service here listens on `127.0.0.1` only. None of them is reachable from
 other machines, and none should be exposed without authentication.

@@ -19,8 +19,7 @@ text ─► parser ─┬─ understood ─► executor ─► reply ─► spok
 
 | Part | File | Status |
 |---|---|---|
-| Provider interfaces (STT, LLM, TTS, VAD) | `src/ai/providers.ts` | Built |
-| Turns and cancellation | `src/ai/turns.ts`, `state/store.ts`, `state/voiceController.ts` | Built |
+| Turns and cancellation | `src/state/turns.ts`, `state/store.ts`, `state/voiceController.ts` | Built |
 | Parser (six languages) | `src/voice/parser.ts`, `voice/languages/*` | Built; 120/120 on the recording script |
 | Planner (zod + grounding + multi-step) | `src/assistant/assist.ts` | Built |
 | Bound confirmations | `src/state/executor.ts`, `domain/billing.ts` (`draftFingerprint`) | Built |

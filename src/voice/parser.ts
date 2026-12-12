@@ -26,6 +26,7 @@ import { lookupUnit, foldNumbers, type Token } from './numbers';
 import { ME_WORDS, DEMONSTRATIVES, LAST, MORE, NEGATION, POINTED, PRONOUNS, references, SAME } from './references';
 import { detectReport, detectSplit, HALF_WORDS } from './finaleParse';
 import { displayName, nameFromReply, newCustomerRequest, notNewCustomer } from './languages/newCustomer';
+import { asksReceipt, asksStopListening, detectLanguageSwitch, detectScreen } from './languages/navigation';
 import { asksAvailable, asksPrice, asksReadBill, asksStock, generalInsight } from './languages/insights';
 import { CONTINUE, EXPLAIN, GREETING, isRefund, isWhole, LAST_BILL, PAUSE, REPEAT, saysAny, saysMinus, THANKS, unsupportedKind } from './languages/conversation';
 
@@ -507,7 +508,7 @@ function parseSegment(tokens: Token[], lex: Lexicon, match: Matcher, segmentHasR
     ...(variant ? { variant } : {}),
     raw: tokens.map((t) => t.text).join(' '),
     name: nameForMatch.join(' '),
-    match: { productId: m.productId, score: m.score, alternatives: m.alternatives, ...(extra.length ? { extra } : {}) },
+    match: { productId: m.productId, score: m.score, alternatives: m.alternatives, ...(m.productId && m.score < MATCH_CONFIDENT ? { confirmName: true } : {}), ...(extra.length ? { extra } : {}) },
     qtyMilli: qty === null ? null : Math.round(qty * 1000),
     unit,
     pricePaise: price === null ? null : rupeesToPaise(price),
@@ -563,7 +564,7 @@ function parseItems(tokens: Token[], lex: Lexicon, match: Matcher, normalized: s
   // A fragment with no product words ("…, kilo ka 90") belongs to the previous item.
   const merged: Token[][] = [];
   for (const seg of splitSegments(tokens, lex)) {
-    const named = seg.some((t) => t.type === 'word' && !isStopWord(t.text, lex) && !isVariantToken(t));
+    const named = seg.some((t) => t.type === 'word' && !isStopWord(t.text, lex) && !isVariantToken(t) && !['chahiye', 'chaiye', 'चाहिए'].includes(t.text));
     if (!named && merged.length) merged[merged.length - 1] = [...merged[merged.length - 1], ...seg];
     else merged.push(seg);
   }
@@ -649,7 +650,19 @@ export function resolveCustomer(tokens: Token[], lex: Lexicon, match: Matcher, c
     if (tied.length > 1) return { name: titleCase(best.text), customerId: null, score: best.score, candidates: tied };
     return { name: c.name, customerId: c.id, score: best.score };
   }
-  const heard = best && best.score >= CUSTOMER_SUGGEST ? best.text : words.slice(0, 3).join(' ');
+  // A new name said with a joined case ending ("ప్రియకి", "प्रियाला") is kept without it.
+  // A new name is the unbroken run of name words where it starts ("Kavita ko 3 kilo atta" → Kavita,
+  // "కవితకి మూడు కిలోల గోధుమ పిండి" → కవిత), never the words after a number or a product.
+  const set = new Set(words);
+  const start = tokens.findIndex((t) => t.type === 'word' && t.text === words[0]);
+  const run: string[] = [];
+  for (let i = start; i >= 0 && i < tokens.length && run.length < 3; i++) {
+    const t = tokens[i];
+    if (t.type !== 'word' || !set.has(t.text)) break;
+    run.push(t.text);
+  }
+  const newName = (run.length ? run : words.slice(0, 3)).map((w) => nativeStem(w) ?? w).join(' ');
+  const heard = best && best.score >= CUSTOMER_SUGGEST ? best.text : newName;
   return {
     name: titleCase(heard),
     customerId: null,
@@ -693,7 +706,12 @@ export function extractPhone(normalized: string): string | undefined {
 export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   const lex = getLexicon(ctx.lang);
   // "haan, yaad rakho" / "basmati, always": the remember words are noted, then read as the rest of the reply.
-  let normalized = glueNumberedNames(normalize(raw), ctx.products);
+  // Recognisers insert pauses and hesitation words into otherwise continuous orders.
+  const spoken = normalize(raw)
+    .replace(/^(?:(?:um+|uh+|erm+) (?:, )?)+/u, '')
+    .replace(/(?:^| )saath (?:mein|me)(?= |$)/gu, ' aur')
+    .trim();
+  let normalized = glueNumberedNames(spoken, ctx.products);
   let remember = false;
   for (let p = findPhrase(normalized, lex.keywords.remember); p !== null; p = findPhrase(normalized, lex.keywords.remember)) {
     normalized = stripPhrase(normalized, p);
@@ -721,7 +739,14 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   if (isWhole(normalized, REPEAT)) return make('REPEAT');
   if (isWhole(normalized, GREETING)) return make('GREETING');
   if (isWhole(normalized, THANKS)) return make('THANKS');
+  if (asksStopListening(normalized)) return make('STOP_LISTENING');
   if (isWhole(normalized, PAUSE)) return make('PAUSE');
+  // "Telugu mein baat karo", "customers dikhao", "receipt bhejo": moving around the app, said as a whole sentence.
+  const switchLang = detectLanguageSwitch(normalized);
+  if (switchLang) return make('SET_LANGUAGE', { switchLang });
+  const screen = detectScreen(normalized);
+  if (screen) return make('NAVIGATE', { screen });
+  if (asksReceipt(normalized)) return make('SHOW_RECEIPT');
   if (isWhole(normalized, CONTINUE)) return make('CONTINUE');
   if (isWhole(normalized, EXPLAIN)) return make('EXPLAIN');
   // "pichla bill cancel karo", "cancel the last bill": reverse the last saved bill (asks first).
@@ -832,14 +857,23 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   }
   // "half on account" with the other half unclear: never put the whole bill on the account.
   if (has('credit') && words.some((w, i) => HALF_WORDS.has(w) && !lookupUnit(words[i + 1] ?? '', lex) && !match([words[i + 1] ?? '']).productId)) return make('UNKNOWN');
+  // "show Ramesh account", "how much is on Ramesh's account": a question about the account, not "put it on".
+  if (words.includes('account') && /\b(how much|what|show|tell|check|see|balance|owe|owes)\b/.test(normalized) && !tokens.some((t) => t.type === 'num')) {
+    const who = customer();
+    if (who?.customerId) return make('CHECK_BALANCE', { customer: who });
+  }
   if (has('credit')) {
     // "do surf aur ek vim, sab Ramesh ke khate mein": the items go on the bill first. Only items
     // said with a quantity ("do surf", "ek vim"): in "khate mein daal do", "daal" means "put", not dal.
     // The customer's name is taken out first: in "give Ramesh 2 kg rice on credit" it would otherwise be read as an item.
-    const keys = ctx.customers.flatMap((c) => c.name.split(/\s+/).map(phoneticKey)).filter((k) => k.length >= 3);
-    const itemTokensForCredit = tokens.filter((t) => t.type !== 'word' || t.text.length < 3 || !keys.some((k) => keySimilarity(phoneticKey(t.text), k) >= CUSTOMER_MIN));
+    // A new customer's name ("Priya ko 2 kilo chawal udhaar") is taken out the same way.
+    const who = customer();
+    const names = [...ctx.customers.map((c) => c.name), ...(who?.name && !who.customerId ? [who.name] : [])];
+    const keys = names.flatMap((n) => n.split(/\s+/).map(phoneticKey)).filter((k) => k.length >= 3);
+    const isName = (w: string) => [w, nativeStem(w)].some((x) => x && keys.some((k) => keySimilarity(phoneticKey(x), k) >= CUSTOMER_MIN));
+    const itemTokensForCredit = tokens.filter((t) => t.type !== 'word' || t.text.length < 3 || !isName(t.text));
     const withQty = withoutCustomerWords(parseItems(itemTokensForCredit, lex, match, normalized, ctx.variants), ctx.customers).filter((i) => i.match.productId && (i.qtyMilli !== null || lex.numbers.has(i.raw.split(' ')[0])));
-    return make('SAVE_CREDIT_BILL', { customer: customer(), ...(refs.pronoun ? { byPronoun: true } : {}), ...(withQty.length ? { items: withQty } : {}) });
+    return make('SAVE_CREDIT_BILL', { customer: who, ...(refs.pronoun ? { byPronoun: true } : {}), ...(withQty.length ? { items: withQty } : {}) });
   }
   // An instruction to save ("cash mila", "save karo", "bill kar do") saves the bill as cash.
   if (has('cash')) return make('SAVE_CASH_BILL');
@@ -870,7 +904,13 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     return make('UPDATE_QUANTITY', { qtyChange: 'sub', ...(productItems.length ? { target: productItems[0] } : { ref: 'last', target: bare }) });
   }
   // "cheeni nahi, gud chahiye", "not lux, dettol", "nahi, basmati": a correction.
-  if (refs.negation && !has('remove') && exactItems.length >= 1 && exactItems.length <= 2) return make('REPLACE_ITEM', { items: negatedFirst(exactItems, words) });
+  if (refs.negation && !has('remove') && exactItems.length >= 1 && exactItems.length <= 2) {
+    // "nahi, chawal teen kilo": the correction word first corrects the product; "chawal nahi chahiye" takes it back.
+    const neg = words.findIndex((w) => NEGATION.has(w));
+    const at = words.indexOf(exactItems[0].name.split(' ')[0]);
+    const correctionFirst = exactItems.length === 1 && neg >= 0 && at > neg;
+    return make('REPLACE_ITEM', { items: negatedFirst(exactItems, words), ...(correctionFirst ? { correctionFirst: true } : {}) });
+  }
   // "nahi nahi, teen kilo kar do", "no, make that five": the last line's quantity.
   if (!productItems.length && bare && (has('update') || refs.negation || refs.last)) return make('UPDATE_QUANTITY', { ref: 'last', target: bare });
   // "aur ek kilo wahi", "same wala ek aur", "isi ka ek aur", "ek aur de do": more of the last line.

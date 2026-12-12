@@ -39,6 +39,7 @@ import { buildReminder } from '../domain/reminders';
 import { periodSummary, todaySummary } from '../domain/reports';
 import { finaleMessages, type FinaleMessages } from '../voice/languages/finale';
 import { turnMessages, type TurnMessages } from '../voice/languages/turns';
+import { LANGUAGE_SWITCHED, NO_RECEIPT, openedScreen, RECEIPT_OPENED, STOPPED_LISTENING } from '../voice/languages/navigation';
 import type {
   AppData,
   BillItem,
@@ -342,8 +343,8 @@ class Exec {
           break;
         }
         // Part of what was said is not in the product's name ("tomato ketchup"): ask, never add a guess.
-        if (it.match.productId && it.match.extra?.length) {
-          this.setPending({ kind: 'choose_product', options: [it.match.productId], parsed: it, queue, learnable: !lowConfidence, doubt: true });
+        if (it.match.productId && (it.match.extra?.length || it.match.confirmName)) {
+          this.setPending({ kind: 'choose_product', options: [it.match.productId], parsed: it, queue, learnable: !lowConfidence, doubt: !!it.match.extra?.length });
           question = this.chooseQuestion([it.match.productId]);
           break;
         }
@@ -504,6 +505,11 @@ class Exec {
       old = this.findLine(items[0]);
       neu = items[1];
     } else if (items.length === 1) {
+      if (onBill.length && cmd.correctionFirst) {
+        // "nahi, chawal teen kilo": that line's quantity. "nahi, maggi" with Maggi already on the bill: nothing to change, so ask.
+        if (items[0].qtyMilli !== null) return this.updateQuantity({ ...cmd, intent: 'UPDATE_QUANTITY', target: items[0], ref: undefined });
+        return this.out('REPLACE_ITEM', 'question', this.m.unknown);
+      }
       if (onBill.length) return this.removeItem({ ...cmd, intent: 'REMOVE_ITEM', target: items[0] }); // "lux nahi chahiye"
       old = this.lastLine();
       neu = items[0];
@@ -1604,6 +1610,20 @@ class Exec {
         return this.out('THANKS', 'info', this.t.thanks);
       case 'PAUSE':
         return this.out('PAUSE', 'info', this.t.paused);
+      case 'STOP_LISTENING':
+        return this.out('STOP_LISTENING', 'info', STOPPED_LISTENING[this.data.settings.lang], { stopListening: true });
+      case 'NAVIGATE':
+        return this.out('NAVIGATE', 'info', openedScreen(this.data.settings.lang, cmd.screen ?? 'home'), { navigate: cmd.screen ?? 'home' });
+      case 'SET_LANGUAGE': {
+        const lang = cmd.switchLang ?? this.data.settings.lang;
+        this.data = { ...this.data, settings: { ...this.data.settings, lang } };
+        return this.out('SET_LANGUAGE', 'success', LANGUAGE_SWITCHED[lang]);
+      }
+      case 'SHOW_RECEIPT': {
+        const b = lastBill(this.data);
+        if (!b) return this.out('SHOW_RECEIPT', 'info', NO_RECEIPT[this.data.settings.lang]);
+        return this.out('SHOW_RECEIPT', 'info', RECEIPT_OPENED[this.data.settings.lang](b.number), { openReceipt: b.id });
+      }
       case 'CONTINUE': {
         const d = this.data.draft;
         if (this.ctx.pending) return this.out('CONTINUE', 'question', this.repeatQuestion(this.ctx.pending));
@@ -1635,7 +1655,7 @@ export function executeCommand(state: ExecState, cmd: VoiceCommand, now = Date.n
 }
 
 /** Intents that leave an open question open. */
-const KEEPS_QUESTION: ReadonlySet<Intent> = new Set(['UNKNOWN', 'BILL_TOTAL', 'REPEAT', 'EXPLAIN', 'GREETING', 'THANKS', 'PAUSE', 'CONTINUE', 'SHOW_LAST_BILL', 'HELP', 'UNSUPPORTED', 'PRICE_QUERY', 'INSIGHT']);
+const KEEPS_QUESTION: ReadonlySet<Intent> = new Set(['UNKNOWN', 'BILL_TOTAL', 'REPEAT', 'EXPLAIN', 'GREETING', 'THANKS', 'PAUSE', 'CONTINUE', 'SHOW_LAST_BILL', 'HELP', 'UNSUPPORTED', 'PRICE_QUERY', 'INSIGHT', 'NAVIGATE', 'SHOW_RECEIPT', 'STOP_LISTENING']);
 
 /** Keep the reply (for "dobara bolo") and how the numbers were worked out (for "kaise?"). */
 function remembered(out: ExecOutput, explain: string | null): ExecOutput {

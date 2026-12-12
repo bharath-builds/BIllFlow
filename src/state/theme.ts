@@ -75,10 +75,6 @@ export function toggleTheme(): void {
   setThemePreference(currentResolved === 'dark' ? 'light' : 'dark');
 }
 
-export function getThemeState(): { preference: ThemePreference; resolved: ResolvedTheme } {
-  return { preference: currentPref, resolved: currentResolved };
-}
-
 let cachedSnapshot = { preference: currentPref, resolved: currentResolved };
 function snapshot() {
   if (cachedSnapshot.preference !== currentPref || cachedSnapshot.resolved !== currentResolved) {

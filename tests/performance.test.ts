@@ -34,5 +34,5 @@ describe('performance (5,000 products)', () => {
     console.log(`5,000 products: first utterance (builds the index) ${first.toFixed(0)} ms, then ${each.toFixed(1)} ms per utterance`);
     expect(runText({ data, ctx: emptyContext() }, 'lambu 2 kilo', { now: 2_000 }).data.draft.items[0]?.productId).toBe('p42');
     expect(each).toBeLessThan(150);
-  });
+  }, 30_000); // wall-clock limit for a busy machine; the real check is the 150 ms per utterance above
 });

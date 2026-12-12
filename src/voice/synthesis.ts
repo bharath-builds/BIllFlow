@@ -7,7 +7,7 @@ import { emitAudioStart } from './audioStart';
  * the app stays silent and shows the reply as text.
  */
 
-import { naturalSpeaking, stopNatural } from './naturalVoice';
+import { stopNatural } from './naturalVoice';
 
 export function synthesisSupported(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
@@ -101,17 +101,10 @@ export function voiceKind(locale: string): 'own' | 'related' | 'none' {
   return !voices.length ? 'none' : related ? 'related' : 'own';
 }
 
-let speaking = false;
-
-export function isSpeaking(): boolean {
-  return speaking || naturalSpeaking();
-}
-
 /** Stops whichever voice is talking: the natural voice and the device voice. */
 export function stopSpeaking(): void {
   stopNatural();
   if (!synthesisSupported()) return;
-  speaking = false;
   window.speechSynthesis.cancel();
 }
 
@@ -139,7 +132,6 @@ export function speak(text: string, locale: string, opts: SpeakOptions = {}): Pr
     u.rate = Math.min(1.3, Math.max(0.7, opts.rate ?? 0.95));
     u.pitch = 1;
     const finish = (ok: boolean) => {
-      speaking = false;
       clearTimeout(guard);
       resolve(ok);
     };
@@ -148,7 +140,6 @@ export function speak(text: string, locale: string, opts: SpeakOptions = {}): Pr
     u.onend = () => finish(true);
     u.onerror = () => finish(false);
     u.onstart = () => emitAudioStart();
-    speaking = true;
     window.speechSynthesis.speak(u);
   });
 }

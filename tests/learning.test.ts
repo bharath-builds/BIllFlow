@@ -57,7 +57,8 @@ describe('learning product names from explicit confirmations', () => {
   it('a near match confirmed with "haan, hamesha" is learned; plain "haan" is not', async () => {
     const data = await shop('hi', 'Name,Price,Unit\nPyaaz,35,kg\nAloo,30,kg\n');
     const unsure = say(start(data), 'pyas 2 kilo');
-    expect(unsure.out.ctx.pending?.kind).toBe('confirm_uncertain');
+    expect(unsure.out.ctx.pending?.kind).toBe('choose_product');
+    expect(unsure.state.data.draft.items).toHaveLength(0);
     expect(say(unsure.state, 'haan').state.data.learned).toEqual([]);
     const taught = say(unsure.state, 'haan, hamesha');
     expect(taught.out.result.message).toContain('"pyas" matlab Pyaaz');

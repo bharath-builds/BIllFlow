@@ -6,8 +6,10 @@ what mentors will experience. Everything else we have is weaker evidence:
 | Level | What it is | What it proves | Status (12 Dec) |
 |---|---|---|---|
 | A. Automated text | Typed sentences run through the app's own code (unit tests, benchmarks, the blind evaluation set) | The app understands the **words** and handles money safely | Done: see `ROUND_1_READINESS.md` |
-| B. Synthetic audio | Computer-generated speech fed to the local speech models | The local models can hear clean, synthetic speech | Last run 6 Dec (`services/voice/bench/stt-*.json`, `heldout-*.json`); not re-run for this audit. Chrome's own speech recognition, used by default, cannot be tested this way |
-| C. Human microphone | This sheet | Accents, noise, hesitation, real speed, real hand-off | **Not done yet** |
+| B. Synthetic audio | Computer-generated speech fed to the local speech models | The local models can hear clean, synthetic speech | 12 Dec rerun of the held-out synthetic set across both local recognisers. See `services/voice/bench/heldout-summary.json`. Browser cloud recognition needs a separate trial. |
+| C. Human microphone | This sheet | Accents, noise, hesitation, real speed, real hand-off | Builder reports a successful microphone check on 12 Dec. Independent tester results pending. |
+
+On 12 Dec the builder reported that the microphone check went well. The task requested was to create a three-item bill, correct a quantity and put the bill on a customer account. Language, expected and actual balance, assistance, noise level and timing were not recorded. The grid below is reserved for observed trials.
 
 ## Rules for the blind runs
 

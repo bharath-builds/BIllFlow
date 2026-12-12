@@ -166,20 +166,6 @@ export const UNIT_LABEL: Record<Unit, string> = {
   pair: 'pair',
 };
 
-/** Words used when speaking units back in Hinglish / English. */
-export const UNIT_SPOKEN: Record<Unit, string> = {
-  kg: 'kilo',
-  g: 'gram',
-  l: 'litre',
-  ml: 'ml',
-  packet: 'packet',
-  piece: 'piece',
-  dozen: 'dozen',
-  metre: 'metre',
-  strip: 'strip',
-  pair: 'pair',
-};
-
 /**
  * Convert a quantity spoken in one unit into the product's base unit when the
  * two are compatible (grams → kg, ml → litres). Returns null if incompatible.

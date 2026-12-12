@@ -10,7 +10,7 @@ import { getDevice, setSttHealth, usesNaturalVoice } from '../assistant/device';
 import { vocabularyPrompt, whisperListen, whisperReachable } from '../voice/whisper';
 import { INDIC_STT_LANGS, indicListen, indicSttReachable } from '../voice/indicStt';
 import type { ListenHandlers } from '../voice/recognition';
-import { turns } from '../ai/turns';
+import { turns } from './turns';
 import { watchForBargeIn } from '../voice/bargeIn';
 import { bestHeard, getState, openAssistant, setVoice, subscribe, submitText, submitTextAssisted } from './store';
 import { markFirstAudio, markSpeechEnd } from './metrics';
@@ -35,6 +35,7 @@ async function cachedReachable(key: string, check: () => Promise<boolean>): Prom
 /** Forget cached health answers (after a failed turn, or from the stage check). */
 export function resetVoiceHealth() {
   healthCache.clear();
+  recentBrowserFailure = null;
 }
 
 /**
@@ -58,6 +59,7 @@ let lastHeard = 0;
 let stopTapped = false;
 let listenId = 0;
 type ListenTurn = { id: number; lang: Lang; scope: ReturnType<typeof getState>['scope'] };
+let recentBrowserFailure: { lang: Lang; scope: ListenTurn['scope']; at: number; code: RecognitionErrorCode } | null = null;
 const isCurrentListen = (turn: ListenTurn) => turn.id === listenId && turn.lang === getState().data.settings.lang && turn.scope === getState().scope;
 
 // A recognizer's language cannot change mid-session. Discard the old session
@@ -132,6 +134,8 @@ export async function respond(result: CommandResult | null | undefined) {
   // Cancelled, or a newer turn started while speaking: that one owns what happens next.
   if (turn !== undefined && turns.active?.id !== turn) return;
   setVoice({ status: settled });
+  // "mic band karo": the conversation ends here, by voice.
+  if (result.stopListening) conversing = false;
   if (conversing && getDevice().settings.voice.conversation) startListening(true);
 }
 
@@ -149,31 +153,37 @@ export function startListening(continuing = false) {
   session?.abort();
   session = null;
   openAssistant(false);
+  const failed = recentBrowserFailure;
+  const retryLocal = failed && failed.lang === turn.lang && failed.scope === turn.scope && Date.now() - failed.at < 30_000;
+  routeListen(turn, retryLocal ? failed.code : undefined);
+}
+
+function routeListen(turn: ListenTurn, browserFailure?: RecognitionErrorCode) {
   const { stt } = getDevice().settings;
   const lang = turn.lang;
   // Every language listens the same way as Hindi: the browser's recognition, which copes best with a noisy
   // counter. IndicConformer on this computer is used when switched on in Settings, or with no internet.
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  if ((stt.indic || offline) && INDIC_STT_LANGS.includes(lang) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
+  if ((stt.indic || offline || browserFailure) && INDIC_STT_LANGS.includes(lang) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
     setVoice({ status: 'listening', interim: '', error: null });
     // IndicConformer in the speech service on this computer, if it answers within 1.5 s.
     void cachedReachable(`indic|${stt.indicUrl}|${lang}`, () => indicSttReachable(stt.indicUrl, lang)).then((ok) => {
       if (!isCurrentListen(turn) || getState().voice.status !== 'listening') return;
       if (ok) session = indicListen(stt.indicUrl, lang, handlers(turn));
-      else otherListen(turn);
+      else otherListen(turn, browserFailure);
     });
     return;
   }
-  otherListen(turn);
+  otherListen(turn, browserFailure);
 }
 
 /** Whisper on this computer if chosen and answering, else the browser's recognition. */
-function otherListen(turn: ListenTurn) {
+function otherListen(turn: ListenTurn, browserFailure?: RecognitionErrorCode) {
   const { stt } = getDevice().settings;
   // Offline, the browser's recognition (Chrome sends audio to a server) cannot work: Whisper on
   // this computer is tried even when it is not the chosen engine.
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  if ((stt.provider === 'whisper' || offline) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
+  if ((stt.provider === 'whisper' || offline || browserFailure) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
     setVoice({ status: 'listening', interim: '', error: null });
     // Decide within 1.5 s: whisper on this computer, or the browser's recognition.
     void cachedReachable(`whisper|${stt.url}`, () => whisperReachable(stt.url)).then((ok) => {
@@ -181,21 +191,36 @@ function otherListen(turn: ListenTurn) {
       setSttHealth(ok ? 'ok' : 'down');
       const { data } = getState();
       if (ok) session = whisperListen(stt.url, turn.lang, vocabularyPrompt(data), handlers(turn));
-      else if (offline) setVoice({ status: 'error', interim: '', error: voiceErrors(data.settings.lang).offline });
+      else if (browserFailure) {
+        recentBrowserFailure = null;
+        setVoice({ status: 'error', interim: '', error: errorText(browserFailure) });
+      } else if (offline) setVoice({ status: 'error', interim: '', error: voiceErrors(data.settings.lang).offline });
       else browserListen(turn);
     });
     return;
   }
-  browserListen(turn);
+  if (browserFailure) setVoice({ status: 'error', interim: '', error: errorText(browserFailure) });
+  else browserListen(turn);
 }
 
 function browserListen(turn: ListenTurn) {
-  if (!recognitionSupported()) {
-    setVoice({ status: 'error', interim: '', error: errorText('unsupported') });
-    return;
-  }
+  const callbacks = handlers(turn);
+  const onError = (code: RecognitionErrorCode) => {
+    if (!isCurrentListen(turn)) return;
+    if (stopTapped || !['network', 'service', 'unsupported', 'language'].includes(code)) {
+      callbacks.onError(code);
+      return;
+    }
+    // The laptop can be on Wi-Fi while the browser speech service is unreachable.
+    // Start a fresh local listen. Late results from the browser belong to the failed turn.
+    session = null;
+    recentBrowserFailure = { lang: turn.lang, scope: turn.scope, at: Date.now(), code };
+    routeListen({ ...turn, id: ++listenId }, code);
+  };
+  if (!recognitionSupported()) return onError('unsupported');
   setVoice({ status: 'listening', interim: '', error: null });
-  session = listen(getPack(turn.lang).speechLocale, handlers(turn));
+  const started = listen(getPack(turn.lang).speechLocale, { ...callbacks, onError });
+  if (isCurrentListen(turn)) session = started;
 }
 
 function handlers(turn: ListenTurn): ListenHandlers {
@@ -242,7 +267,8 @@ function handlers(turn: ListenTurn): ListenHandlers {
 /** Stop listening and process whatever was heard. If nothing was heard, hands-free listening ends too. */
 export function stopListening() {
   stopTapped = true;
-  session?.stop();
+  if (session) session.stop();
+  else if (getState().voice.status === 'listening') cancelVoice();
 }
 
 export function cancelVoice() {

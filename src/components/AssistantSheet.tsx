@@ -53,7 +53,25 @@ function AssistantMark() {
   );
 }
 
+/**
+ * How the latest turn was handled, from what actually happened: who understood it (BillFlow's own
+ * parser, or the local AI whose answer was checked before use), how long it took, and what it did
+ * to the books. Shown so anyone watching can see the engine, not just the reply.
+ */
+function TurnTrace({ ex, waiting }: { ex: Exchange; waiting: boolean }) {
+  if (ex.source === 'manual' || !ex.via) return null;
+  const who = ex.via === 'llm' ? 'Local AI, answer checked' : ex.via === 'basic' ? 'Own parser (local AI unavailable)' : 'Own parser';
+  const time = ex.ms === undefined ? '' : ex.ms < 1000 ? `${ex.ms} ms` : `${(ex.ms / 1000).toFixed(1)} s`;
+  const books = ex.result.mutated ? 'Books updated' : waiting ? 'Waiting for your yes: nothing saved' : 'Books unchanged';
+  return (
+    <p className="mt-1 px-1 text-[0.72rem] text-ink-3" data-testid="turn-trace">
+      {[who, time, books].filter(Boolean).join(' · ')}
+    </p>
+  );
+}
+
 function ExchangeView({ ex, latest, speaking }: { ex: Exchange; latest: boolean; speaking: boolean }) {
+  const waiting = useStore((s) => Boolean(s.ctx.pending));
   const Icon = SOURCE_ICON[ex.source as keyof typeof SOURCE_ICON] ?? Keyboard;
   return (
     <li className={`min-w-0 ${latest ? 'anim-rise' : 'opacity-60'}`}>
@@ -76,6 +94,7 @@ function ExchangeView({ ex, latest, speaking }: { ex: Exchange; latest: boolean;
           >
             {ex.result.message}
           </p>
+          {latest && <TurnTrace ex={ex} waiting={waiting} />}
           {latest && (
             <div className="mt-1 flex items-center gap-2">
               {speaking ? (

@@ -50,10 +50,6 @@ export function getProductDetails(data: AppData, id: string): ProductCandidate |
   };
 }
 
-export function getStockLevel(data: AppData, id: string): number | null {
-  return getProductDetails(data, id)?.stockMilli ?? null;
-}
-
 /** Up to `limit` products that best fit the words, best first (L1–L3, learned names included). */
 export function searchProducts(data: AppData, words: string[], limit = 5): ProductCandidate[] {
   const products = activeProducts(data.products);
@@ -86,10 +82,6 @@ export function findCustomer(data: AppData, words: string[], limit = 3): Custome
       const c = data.customers.find((x) => x.id === id)!;
       return { id: c.id, name: c.name, balancePaise: balanceOf(data.ledger, c.id) };
     });
-}
-
-export function getOutstandingBalance(data: AppData, customerId: string): number | null {
-  return data.customers.some((c) => c.id === customerId) ? balanceOf(data.ledger, customerId) : null;
 }
 
 /** The text that describes a product for semantic search: every name it is known by. */

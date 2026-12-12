@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TurnManager } from '../src/ai/turns';
-import { sentences } from '../src/ai/providers';
+import { TurnManager } from '../src/state/turns';
 import { OllamaProvider } from '../src/assistant/llm';
 
 describe('turns', () => {
@@ -31,8 +30,4 @@ describe('turns', () => {
     expect(seen?.aborted).toBe(true);
   });
 
-  it('splits replies into sentences for streaming speech', () => {
-    expect(sentences('Bill saved. Total ek sau rupaye. Aur kuch?')).toEqual(['Bill saved.', 'Total ek sau rupaye.', 'Aur kuch?']);
-    expect(sentences('बिल बन गया। और कुछ?')).toEqual(['बिल बन गया।', 'और कुछ?']);
-  });
 });

@@ -371,6 +371,8 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
   // The parser understood, or it would ask a question the model may be able to answer
   // from meaning or context ("which rice?" after "basmati", "who is unke?"). The model
   // gets one try; if its proposal fails validation, the parser's question stands.
+  // Preserve the remaining items when the parser has already separated a multi-item order.
+  if (det.ctx.pending?.kind === 'choose_product' && det.ctx.pending.queue.length) return { ...det, via: 'parser' };
   const parserAsks = opts.consultOnQuestion === true && !det.result.mutated && det.ctx.pending !== null && QUESTIONS.includes(det.ctx.pending.kind);
   // The parser matched a product but part of the sentence was left over ("tomato ketchup",
   // "white flour for cake"): the model may know the right product, or that there is none.
@@ -386,6 +388,8 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
   const query = glosses.length ? `${text} (${glosses.join(', ')})` : text;
   // A stalled model or search must not hold the counter: after LLM_TURN_LIMIT_MS from here (search and model
   // together) the parser's answer stands, whatever the provider does with its own timeout.
+  // A spoken clarification is already available. Give a local model a short chance to resolve it.
+  const budget = opts.source === 'voice' && (parserDoubts || parserAsks) ? 2_500 : LLM_TURN_LIMIT_MS;
   const ctl = new AbortController();
   opts.signal?.addEventListener('abort', () => ctl.abort());
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -393,7 +397,7 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
     timer = setTimeout(() => {
       ctl.abort();
       reject(new Error('the local AI took too long'));
-    }, LLM_TURN_LIMIT_MS);
+    }, budget);
   });
   limit.catch(() => undefined);
   let products: Awaited<ReturnType<typeof hybridSearchProducts>>;
@@ -412,7 +416,7 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
   const short = shortLabels(products, customers, context);
   let raw: unknown;
   try {
-    raw = short.back(await Promise.race([opts.llm.completeJson(buildMessages(text, short.products, short.customers, opts.history ?? [], short.context, glosses), LLM_TURN_LIMIT_MS, ctl.signal), limit]));
+    raw = short.back(await Promise.race([opts.llm.completeJson(buildMessages(text, short.products, short.customers, opts.history ?? [], short.context, glosses), budget, ctl.signal), limit]));
   } catch {
     clearTimeout(timer);
     return { ...det, via: 'basic', rejected: 'unavailable' };
@@ -436,12 +440,21 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
   );
   // The quantity or amount the parser heard ("sava kilo", "50 ka") is kept: the model only chooses the product.
   const heard = det.ctx.pending?.kind === 'choose_product' ? det.ctx.pending.parsed : null;
-  if (heard && (heard.qtyMilli !== null || heard.pricePaise !== null)) {
-    for (const p of steps) {
-      if (p.action === 'add_items' && p.items.length === 1) {
-        p.items[0] = { ...p.items[0], qty: heard.qtyMilli === null ? null : heard.qtyMilli / 1000, unit: heard.unit ?? p.items[0].unit, price: heard.pricePaise === null ? null : heard.pricePaise / 100, priceKind: heard.pricePaise === null ? null : heard.priceKind };
-      }
-      if (p.action === 'choose') Object.assign(p, { qty: heard.qtyMilli === null ? p.qty : heard.qtyMilli / 1000, unit: heard.unit ?? p.unit });
+  if (heard) {
+    const [pick] = steps;
+    if (steps.length !== 1) return { ...det, via: 'parser' };
+    const qty = heard.qtyMilli === null ? null : heard.qtyMilli / 1000;
+    if (pick.action === 'add_items' && pick.items.length === 1) {
+      pick.items[0] = {
+        ...pick.items[0], qty, unit: heard.unit,
+        price: heard.pricePaise === null ? null : heard.pricePaise / 100,
+        priceKind: heard.priceKind,
+      };
+    } else if (pick.action === 'choose' && heard.pricePaise === null) {
+      pick.qty = qty;
+      pick.unit = heard.unit;
+    } else {
+      return { ...det, via: 'parser' };
     }
   }
   const cmds = steps.map((p) => toCommand(p, text, products, customers, opts.source ?? 'text', opts.confidence, state.data.settings.lang));

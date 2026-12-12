@@ -46,13 +46,6 @@ export function totalOutstanding(data: Pick<AppData, 'ledger' | 'customers'>): n
   return sum;
 }
 
-/** Money the shop holds for customers who paid more than they owed (after a reversal or a move). */
-export function totalAdvances(data: Pick<AppData, 'ledger' | 'customers'>): number {
-  let sum = 0;
-  for (const v of allBalances(data).values()) sum += Math.max(0, -v);
-  return sum;
-}
-
 /** The advance one customer has with the shop: what the shop owes back. Zero when they owe or are square. */
 export function advanceOf(ledger: LedgerEntry[], customerId: string): number {
   return Math.max(0, -balanceOf(ledger, customerId));
@@ -389,12 +382,6 @@ export function moveBillToCustomer(data: AppData, billId: string, customerId: st
       billCounter: number,
     },
   };
-}
-
-/** Customers whose name or first name is the same as this one ("Ramesh" → Ramesh Kumar, Ramesh Gupta). */
-export function sameNameCustomers(customers: Customer[], name: string): Customer[] {
-  const first = name.trim().toLowerCase().split(/\s+/)[0];
-  return customers.filter((c) => c.name.trim().toLowerCase().split(/\s+/)[0] === first);
 }
 
 export function reversePayment(data: AppData, paymentId: string, now: number): AppData {

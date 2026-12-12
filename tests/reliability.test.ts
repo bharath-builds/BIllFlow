@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { assist, LLM_TURN_LIMIT_MS } from '../src/assistant/assist';
 import type { LlmProvider } from '../src/assistant/llm';
 import { loadData, saveData, type KeyValueStore } from '../src/storage/persistence';
@@ -83,4 +83,20 @@ describe('local AI down, slow or wrong: the shop keeps working and money stays s
     for (const line of ['Ramesh ne 100 diye', 'cheeni 1 kilo', 'Ramesh ke khate mein', 'kitna hua']) await assist(st, line, { llm, now: NOW });
     expect(llm.calls).toBe(0);
   });
+});
+
+it('asks the available spoken product question promptly when the local model hangs', async () => {
+  const s = fresh('hi');
+  const llm = new BrokenLlm('hang');
+  vi.useFakeTimers();
+  try {
+    const turn = assist(s, 'rice pudding 1 kilo', { llm, now: NOW, source: 'voice' });
+    await vi.advanceTimersByTimeAsync(2_500);
+    const out = await turn;
+    expect(llm.calls).toBe(1);
+    expect(out.ctx.pending?.kind).toBe('choose_product');
+    expect(out.data.draft.items).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
 });

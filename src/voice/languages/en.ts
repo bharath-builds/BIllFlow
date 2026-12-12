@@ -36,7 +36,7 @@ export const en: LanguagePack = {
       'due', 'dues', 'how much pending from', 'how much to collect', 'show account', 'history', 'statement', 'ledger'],
     payment: ['paid', 'gave', 'received', 'payment from', 'deposited', 'repaid', 'returned', 'paid back', 'gave back', 'settled',
       'got', 'cleared'],
-    credit: ['credit', 'on account', 'to account', 'account of', 'khata', 'udhaar', 'udhar', 'add to', 'put it on', 's account', 'her account', 'his account', 'their account', 'my account', 'bill it to', 'charge it to', 'charge to', 'her khata', 'his khata', 'on her name', 'on his name',
+    credit: ['credit', 'account', 'on account', 'to account', 'account of', 'khata', 'udhaar', 'udhar', 'add to', 'put it on', 's account', 'her account', 'his account', 'their account', 'my account', 'bill it to', 'charge it to', 'charge to', 'her khata', 'his khata', 'on her name', 'on his name',
       'pay later', 'will pay later', 'pays later', 'write it to', 'write it in'],
     cash: ['cash', 'save bill', 'cash bill', 'paid cash', 'save the bill', 'save this bill', 'bill save', 'finish the bill', 'finish bill', 'complete the bill', 'close the bill', 'bill done', 'checkout', 'save', 'save it', 'done with the bill',
       'make the bill', 'make bill', 'bill it', 'finish it', 'complete it', 'final bill'],

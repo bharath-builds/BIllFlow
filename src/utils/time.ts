@@ -28,14 +28,6 @@ export function formatTime(ts: number): string {
   }).format(new Date(ts));
 }
 
-export function formatDate(ts: number): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    timeZone: SHOP_TZ,
-    day: 'numeric',
-    month: 'short',
-  }).format(new Date(ts));
-}
-
 export function formatDayLabel(key: string, now: number): string {
   if (key === dayKey(now)) return 'Today';
   if (key === dayKey(now - 86_400_000)) return 'Yesterday';

@@ -380,7 +380,7 @@ No shopkeeper tests, recordings or feedback exist. The items needing people are:
 | Adaptive learning doc | PARTIAL | No dedicated doc |
 | `docs/PITCH_DECK.md`, `DEMO_SCRIPT.md` | **Stale** | Round 2 claims ("No LLM", "150+ tests") |
 | Debug logs | VERIFIED | None in `src/` |
-| Unused code | PARTIAL | `src/ai/providers.ts` is used only by a test |
+| Unused code | DONE | `src/ai/providers.ts` and 12 never-called functions removed (12 Dec) |
 | Uncommitted changes | Listed | `services/voice/bench/demo-rehearsal.json` modified. Untracked: the PDF, `pitch-deck/`, launch-film outputs, `understanding-all-run.json`, `understanding-dev-audit.json`, and this file. |
 
 ---

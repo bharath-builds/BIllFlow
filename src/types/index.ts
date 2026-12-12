@@ -331,6 +331,14 @@ export type Intent =
   | 'PRICE_QUERY'
   /** "who owes me the most", "sabse zyada kya bika", "stock of rice", "low stock": read from the books. Changes nothing. */
   | 'INSIGHT'
+  /** "customers dikhao", "settings kholo": open a screen. Changes nothing. */
+  | 'NAVIGATE'
+  /** "Telugu mein baat karo", "switch to Hindi": change the speaking language. */
+  | 'SET_LANGUAGE'
+  /** "receipt bhejo", "bill WhatsApp karo": open the last saved bill's receipt to share or print. */
+  | 'SHOW_RECEIPT'
+  /** "mic band karo", "stop listening": end hands-free listening. */
+  | 'STOP_LISTENING'
   | 'UNKNOWN';
 
 export type ReportMetric = 'sales' | 'cash' | 'upi' | 'credit' | 'repayments' | 'outstanding' | 'bills';
@@ -351,6 +359,8 @@ export interface ProductMatch {
    * match may be the wrong product, so it is asked about, never just added.
    */
   extra?: string[];
+  /** Ask about a weak phonetic match before putting it on the bill. */
+  confirmName?: boolean;
 }
 
 export interface ParsedItem {
@@ -398,6 +408,10 @@ export type CommandSource = 'voice' | 'text' | 'demo' | 'manual';
 
 export interface VoiceCommand {
   intent: Intent;
+  /** NAVIGATE: the screen to open. */
+  screen?: import('../voice/languages/navigation').Screen;
+  /** SET_LANGUAGE: the language to switch to. */
+  switchLang?: Lang;
   raw: string;
   normalized: string;
   items?: ParsedItem[];
@@ -419,6 +433,8 @@ export interface VoiceCommand {
   ref?: 'last';
   /** "ek aur" adds to the line's quantity; "ek kilo kam" takes away from it. */
   qtyChange?: 'add' | 'sub';
+  /** "nahi, chawal teen kilo": the correction word came before the product (a correction of it, not "don't want it"). */
+  correctionFirst?: boolean;
   /** A pronoun ("unke", "her") stood for the customer: the one just talked about may be meant. */
   byPronoun?: boolean;
   /** SAVE_SPLIT_BILL: how the amount said (amountPaise) was paid now. */
@@ -502,6 +518,10 @@ export interface CommandResult {
   mutated: boolean;
   /** A bill was just saved: the UI can show its receipt. */
   receiptBillId?: string;
+  /** SHOW_RECEIPT: open this bill's receipt sheet. */
+  openReceipt?: string;
+  /** STOP_LISTENING: end hands-free listening after this reply. */
+  stopListening?: boolean;
   /** Internal: a repeat or explanation, so the reply remembered for "dobara bolo" stays the earlier one. */
   keepReply?: boolean;
 }

@@ -42,7 +42,7 @@ with two or three steps.
 
 - **One bill per draft.** The draft id is the bill's key, so the same draft can never be saved twice (`DUPLICATE_BILL`). It persists across reloads.
 - **One turn at a time.**
-  - Every turn gets an id and an AbortSignal (`src/ai/turns.ts`).
+  - Every turn gets an id and an AbortSignal (`src/state/turns.ts`).
   - A newer turn, or the cancel button, aborts the model request at once.
   - A stale result is dropped before anything is applied, because the planner only proposes and `apply()` commits.
 - **Committed is committed.** Dropping a stale reply never reverses a commit: commits happen synchronously, for the current turn only, and are undone only through an explicit, confirmed reversal.

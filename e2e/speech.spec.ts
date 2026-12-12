@@ -26,6 +26,8 @@ async function enterTeluguDemo(page: Page) {
     }
     Object.defineProperty(window, 'SpeechRecognition', { value: Recognition });
   }, TELUGU);
+  // The local AI is "running" for these tests, whether or not Ollama is on this computer.
+  await page.route('**/api/tags', (route) => route.fulfill({ json: { models: [{ name: 'qwen3:4b' }, { name: 'bge-m3:latest' }] } }));
   await page.route('**/api/embed', (route) => {
     const body = route.request().postDataJSON() as { input: string | string[] };
     const inputs = Array.isArray(body.input) ? body.input : [body.input];

@@ -29,19 +29,6 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; tit
   );
 }
 
-export function Stat({ label, paise, hint, tone = 'default', testId }: { label: string; paise: number; hint?: string; tone?: 'default' | 'emerald' | 'amber'; testId?: string }) {
-  const color = tone === 'emerald' ? 'text-emerald' : tone === 'amber' ? 'text-amber' : 'text-ink';
-  return (
-    <div className="min-w-0">
-      <p className="text-sm text-ink-3">{label}</p>
-      <p className={`mt-1 text-[1.6rem] leading-tight font-[450] ${color}`} data-testid={testId}>
-        <Amount paise={paise} />
-      </p>
-      {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
-    </div>
-  );
-}
-
 export function EmptyState({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">

@@ -5,7 +5,7 @@ import { createCustomer, LedgerError, loadBillForEdit, moveBillToCustomer, updat
 import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { assist } from '../assistant/assist';
-import { getDevice, llmProvider, resetVoiceDefaults, semanticIndex, setAiHealth } from '../assistant/device';
+import { llmProvider, resetVoiceDefaults, semanticIndex, setAiHealth } from '../assistant/device';
 import { createEmptyData, createSeedData } from '../data/seed';
 import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
@@ -14,7 +14,7 @@ import { getCurrencyMeta } from '../utils/money';
 import { recordCommand } from './metrics';
 import { emptyContext, executeCommand, requestReversal, runText, structured, withDraft, type ExecOutput } from './executor';
 import { navigate } from './router';
-import { turns } from '../ai/turns';
+import { turns } from './turns';
 import { turnMessages } from '../voice/languages/turns';
 
 export type VoiceStatus = 'idle' | 'listening' | 'transcribing' | 'processing' | 'clarify' | 'speaking' | 'success' | 'error';
@@ -26,6 +26,10 @@ export interface Exchange {
   source: CommandSource;
   result: CommandResult;
   at: number;
+  /** How this turn was understood: BillFlow's own parser, the local AI (checked before use), or the parser after the AI failed. */
+  via?: 'parser' | 'llm' | 'basic';
+  /** How long understanding and acting took, in ms. */
+  ms?: number;
 }
 
 export interface Toast {
@@ -137,15 +141,16 @@ export function setVoice(patch: Partial<UiState['voice']>) {
 }
 
 /** Apply an executor result to the UI: data, conversation, history and navigation. */
-function apply(out: ExecOutput, heard: string, source: CommandSource): CommandResult {
+function apply(out: ExecOutput, heard: string, source: CommandSource, trace: { via?: Exchange['via']; ms?: number } = {}): CommandResult {
   recordCommand(state.scope, state.data, out, source);
-  const exchange: Exchange = { id: ++seq, heard, source, result: out.result, at: Date.now() };
+  const exchange: Exchange = { id: ++seq, heard, source, result: out.result, at: Date.now(), ...trace };
   const patch: Partial<UiState> = {
     data: out.data,
     ctx: out.ctx,
     exchanges: [...state.exchanges, exchange].slice(-20),
     highlight: out.result.touchedItemIds ?? state.highlight,
     ...(out.result.receiptBillId ? { lastReceipt: out.result.receiptBillId } : {}),
+    ...(out.result.openReceipt ? { receiptOpen: out.result.openReceipt, assistantOpen: false } : {}),
   };
   // Questions and confirmations must be visible, wherever they came from.
   if (out.ctx.pending || out.result.tone === 'question') patch.assistantOpen = true;
@@ -174,8 +179,9 @@ function apply(out: ExecOutput, heard: string, source: CommandSource): CommandRe
 export function submitText(text: string, source: CommandSource, confidence?: number): CommandResult | null {
   const clean = text.trim();
   if (!clean) return null;
+  const t0 = performance.now();
   const out = runText({ data: state.data, ctx: state.ctx }, clean, { source, confidence });
-  return apply(out, clean, source);
+  return apply(out, clean, source, { via: 'parser', ms: Math.round(performance.now() - t0) });
 }
 
 /**
@@ -199,6 +205,7 @@ export async function submitTextAssisted(text: string, source: CommandSource, co
   const turn = turns.begin();
   const llm = llmProvider();
   if (!llm) return submitText(clean, source, confidence);
+  const t0 = performance.now();
   const before = { data: state.data, ctx: state.ctx };
   const history = state.exchanges.slice(-6).map((e) => ({ heard: e.heard, reply: e.result.message }));
   const out = await assist(before, clean, { llm, source, confidence, history, signal: turn.signal, semantic: semanticIndex() });
@@ -210,10 +217,8 @@ export async function submitTextAssisted(text: string, source: CommandSource, co
   else if (out.via === 'llm') setAiHealth('ok');
   // The books changed while the model was thinking (a tap elsewhere): answer from the parser on the new state.
   if (state.data !== before.data || state.ctx !== before.ctx) return submitText(clean, source, confidence);
-  return apply(out, clean, source);
+  return apply(out, clean, source, { via: out.via, ms: Math.round(performance.now() - t0) });
 }
-
-export const localAiOn = () => getDevice().settings.ai.enabled;
 
 export function runCommand(intent: Intent, extra: Partial<VoiceCommand> = {}, heard = ''): CommandResult {
   const out = executeCommand({ data: state.data, ctx: state.ctx }, structured(intent, extra));
@@ -521,10 +526,6 @@ export function updateSettings(patch: Partial<ShopSettings>) {
 
 export function setLanguage(lang: Lang) {
   updateSettings({ lang });
-}
-
-export function finishOnboarding(patch: Partial<ShopSettings>) {
-  updateSettings({ ...patch, onboarded: true });
 }
 
 /** Replace this shop's books with a backup file's (Settings → Restore). The shop name and language here are kept. */

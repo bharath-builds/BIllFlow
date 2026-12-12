@@ -47,10 +47,6 @@ function set(patch: Partial<CloudState>) {
   listeners.forEach((l) => l());
 }
 
-export function getCloud(): CloudState {
-  return state;
-}
-
 export function useCloud(): CloudState {
   return useSyncExternalStore(
     (l) => (listeners.add(l), () => listeners.delete(l)),

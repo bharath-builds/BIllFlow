@@ -27,7 +27,7 @@ export const hi: LanguagePack = {
   multipliers: { sau: 100, so: 100, hazaar: 1000, hazar: 1000, hajar: 1000, lakh: 100000, 'सौ': 100, 'हज़ार': 1000, 'हजार': 1000, 'लाख': 100000, lakhs: 100000, crore: 10000000, karod: 10000000, karor: 10000000, 'करोड़': 10000000, 'करोड': 10000000 },
   fractions: {
     aadha: 0.5, adha: 0.5, aadhi: 0.5, adhi: 0.5, paav: 0.25, pav: 0.25, dedh: 1.5, dhai: 2.5, dhaai: 2.5,
-    'आधा': 0.5, 'आधी': 0.5, 'पाव': 0.25, 'डेढ़': 1.5, 'डेढ': 1.5, 'ढाई': 2.5,
+    'आधा': 0.5, 'आधी': 0.5, 'पाव': 0.25, 'पौना': 0.75, 'पौनी': 0.75, pauna: 0.75, pauni: 0.75, 'डेढ़': 1.5, 'डेढ': 1.5, 'ढाई': 2.5,
   },
   numberPrefixes: { saadhe: 0.5, sadhe: 0.5, sava: 0.25, sawa: 0.25, paune: -0.25, 'साढ़े': 0.5, 'साढे': 0.5, 'सवा': 0.25, 'पौने': -0.25 },
   ambiguousNumbers: ['do', 'so', 'saath', 'sath', 'sat', 'दो', 'tin', 'che'],

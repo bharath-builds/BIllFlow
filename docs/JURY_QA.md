@@ -3,7 +3,7 @@
 For the finale. Each answer points at evidence in the repo. If a question goes beyond what we've measured, say so.
 
 **Is this a real product or a mock-up?**
-Real. Bills, udhaar, payments, refunds and reports are stored and recalculated from an append-only ledger. 1,114 unit tests, 27 browser tests and 8 live database isolation tests pass (12 Dec; `docs/FINALE_DAY_PLAN.md`). Nothing on screen is faked; the guided demo chips are labelled "text simulation".
+Real. Bills, udhaar, payments, refunds and reports are stored and recalculated from an append-only ledger. 2,029 unit tests, 27 browser tests and 8 live database isolation tests (12 Dec evening). The unit tests include 508 benchmark sentences replayed as regression tests (never a wrong product or wrong money) and 240 seeded property checks on the money engine (`tests/benchmark-corpus.test.ts`, `tests/money-properties.test.ts`). Nothing on screen is faked; the guided demo chips are labelled "text simulation".
 
 **How accurate is it?**
 On 300 sentences we wrote in six languages, the parser alone gets 80.7% exactly right and **0 wrong**; the rest it asks about or declines. With the local AI it was 86.7–88% (5–6 Dec). On a held-out set, 68% right, 1 wrong product, 0 wrong money. **These are not real-shop numbers**: no shopkeeper has tested it yet (`docs/BENCHMARK_RESULTS.md`).

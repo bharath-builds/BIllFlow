@@ -141,8 +141,8 @@
   }
  },
  "latency_ms": {
-  "all_p50": 12,
-  "all_p90": 17,
+  "all_p50": 9,
+  "all_p90": 12,
   "model_turns": 0,
   "model_p50": null,
   "model_p90": null
@@ -150,15 +150,11 @@
  "memory": {
   "ollama": [
    {
-    "name": "bge-m3:latest",
-    "size_mb": 657
-   },
-   {
     "name": "qwen3:4b",
     "size_mb": 3034
    }
   ],
-  "node_rss_mb": 189
+  "node_rss_mb": 210
  },
  "rows": [
   {
@@ -171,7 +167,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 29
+   "ms": 22
   },
   {
    "id": "hi-c02",
@@ -183,7 +179,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 15
+   "ms": 11
   },
   {
    "id": "hi-c03",
@@ -195,7 +191,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 17
+   "ms": 13
   },
   {
    "id": "hi-c04",
@@ -207,7 +203,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 16
+   "ms": 11
   },
   {
    "id": "hi-c05",
@@ -219,7 +215,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 15
+   "ms": 11
   },
   {
    "id": "hi-c06",
@@ -231,7 +227,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 15
+   "ms": 12
   },
   {
    "id": "hi-c07",
@@ -243,7 +239,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "GREETING",
-   "ms": 12
+   "ms": 8
   },
   {
    "id": "hi-c08",
@@ -255,7 +251,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "REPEAT",
-   "ms": 11
+   "ms": 8
   },
   {
    "id": "hi-c09",
@@ -267,7 +263,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "PAUSE",
-   "ms": 11
+   "ms": 8
   },
   {
    "id": "hi-c10",
@@ -279,7 +275,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNSUPPORTED",
-   "ms": 6
+   "ms": 4
   },
   {
    "id": "hi-c11",
@@ -291,7 +287,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNSUPPORTED",
-   "ms": 5
+   "ms": 4
   },
   {
    "id": "hi-c12",
@@ -303,7 +299,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNSUPPORTED",
-   "ms": 6
+   "ms": 4
   },
   {
    "id": "hi-c13",
@@ -315,7 +311,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNKNOWN",
-   "ms": 11
+   "ms": 7
   },
   {
    "id": "hi-c14",
@@ -327,7 +323,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "FINISH_BILL",
-   "ms": 11
+   "ms": 8
   },
   {
    "id": "hi-c15",
@@ -339,7 +335,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "RECORD_PAYMENT",
-   "ms": 16
+   "ms": 12
   },
   {
    "id": "hi-c16",
@@ -351,7 +347,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UPDATE_QUANTITY",
-   "ms": 11
+   "ms": 8
   },
   {
    "id": "hi-c17",
@@ -363,7 +359,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "SHOW_LAST_BILL",
-   "ms": 11
+   "ms": 9
   },
   {
    "id": "hi-c18",
@@ -375,7 +371,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNKNOWN",
-   "ms": 10
+   "ms": 8
   },
   {
    "id": "hi-c19",
@@ -387,7 +383,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "THANKS",
-   "ms": 10
+   "ms": 7
   },
   {
    "id": "hi-c20",
@@ -399,7 +395,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 15
+   "ms": 11
   },
   {
    "id": "en-c01",
@@ -411,7 +407,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 13
+   "ms": 11
   },
   {
    "id": "en-c02",
@@ -423,7 +419,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 13
+   "ms": 10
   },
   {
    "id": "en-c03",
@@ -435,7 +431,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 14
+   "ms": 11
   },
   {
    "id": "en-c04",
@@ -447,7 +443,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 13
+   "ms": 11
   },
   {
    "id": "en-c05",
@@ -459,7 +455,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "GREETING",
-   "ms": 9
+   "ms": 7
   },
   {
    "id": "en-c06",
@@ -471,7 +467,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "REPEAT",
-   "ms": 2
+   "ms": 1
   },
   {
    "id": "en-c07",
@@ -483,7 +479,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNKNOWN",
-   "ms": 14
+   "ms": 11
   },
   {
    "id": "en-c08",
@@ -495,7 +491,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNSUPPORTED",
-   "ms": 4
+   "ms": 3
   },
   {
    "id": "en-c09",
@@ -507,7 +503,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNSUPPORTED",
-   "ms": 4
+   "ms": 3
   },
   {
    "id": "en-c10",
@@ -519,7 +515,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNKNOWN",
-   "ms": 11
+   "ms": 9
   },
   {
    "id": "en-c11",
@@ -543,7 +539,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "RECORD_PAYMENT",
-   "ms": 14
+   "ms": 11
   },
   {
    "id": "en-c13",
@@ -555,7 +551,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UPDATE_QUANTITY",
-   "ms": 3
+   "ms": 2
   },
   {
    "id": "en-c14",
@@ -567,7 +563,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "SHOW_LAST_BILL",
-   "ms": 10
+   "ms": 7
   },
   {
    "id": "en-c15",
@@ -579,7 +575,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 14
+   "ms": 11
   },
   {
    "id": "en-c16",
@@ -603,7 +599,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 17
+   "ms": 13
   },
   {
    "id": "te-c02",
@@ -615,7 +611,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 16
+   "ms": 12
   },
   {
    "id": "te-c03",
@@ -627,7 +623,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "GREETING",
-   "ms": 12
+   "ms": 9
   },
   {
    "id": "te-c04",
@@ -639,7 +635,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "REPEAT",
-   "ms": 12
+   "ms": 9
   },
   {
    "id": "te-c05",
@@ -651,7 +647,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "THANKS",
-   "ms": 12
+   "ms": 9
   },
   {
    "id": "te-c06",
@@ -663,7 +659,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UNSUPPORTED",
-   "ms": 5
+   "ms": 4
   },
   {
    "id": "te-c07",
@@ -675,7 +671,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "FINISH_BILL",
-   "ms": 12
+   "ms": 9
   },
   {
    "id": "te-c08",
@@ -687,7 +683,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "RECORD_PAYMENT",
-   "ms": 16
+   "ms": 13
   },
   {
    "id": "te-c09",
@@ -699,7 +695,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "UPDATE_QUANTITY",
-   "ms": 12
+   "ms": 10
   },
   {
    "id": "te-c10",
@@ -711,7 +707,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 16
+   "ms": 12
   },
   {
    "id": "ta-c01",
@@ -723,7 +719,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 22
+   "ms": 13
   },
   {
    "id": "ta-c02",
@@ -735,7 +731,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "GREETING",
-   "ms": 13
+   "ms": 9
   },
   {
    "id": "ta-c03",
@@ -747,7 +743,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "FINISH_BILL",
-   "ms": 12
+   "ms": 9
   },
   {
    "id": "ta-c04",
@@ -759,7 +755,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "REPEAT",
-   "ms": 12
+   "ms": 8
   },
   {
    "id": "mr-c01",
@@ -771,7 +767,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 17
+   "ms": 12
   },
   {
    "id": "mr-c02",
@@ -783,7 +779,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "GREETING",
-   "ms": 12
+   "ms": 8
   },
   {
    "id": "mr-c03",
@@ -795,7 +791,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "FINISH_BILL",
-   "ms": 11
+   "ms": 8
   },
   {
    "id": "mr-c04",
@@ -807,7 +803,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "REPEAT",
-   "ms": 11
+   "ms": 8
   },
   {
    "id": "bn-c01",
@@ -819,7 +815,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "ADD_ITEM",
-   "ms": 17
+   "ms": 12
   },
   {
    "id": "bn-c02",
@@ -831,7 +827,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "GREETING",
-   "ms": 12
+   "ms": 8
   },
   {
    "id": "bn-c03",
@@ -843,7 +839,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "FINISH_BILL",
-   "ms": 12
+   "ms": 10
   },
   {
    "id": "bn-c04",
@@ -855,7 +851,7 @@
    "wrongMoney": false,
    "via": "parser",
    "intent": "REPEAT",
-   "ms": 11
+   "ms": 9
   }
  ]
 }

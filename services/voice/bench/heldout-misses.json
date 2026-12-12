@@ -185,6 +185,14 @@
  },
  {
   "model": "whisper-large-v3-turbo-q5",
+  "id": "en-h03",
+  "intent": "ADD_ITEM",
+  "said": "two kilo onion eighty rupees",
+  "heard": "2 kg onion - 80 rupees.",
+  "got": "UNKNOWN"
+ },
+ {
+  "model": "whisper-large-v3-turbo-q5",
   "id": "en-h08",
   "intent": "SAVE_UPI_BILL",
   "said": "paid with phonepe",

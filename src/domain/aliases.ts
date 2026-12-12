@@ -182,7 +182,10 @@ export const ALIAS_DICTIONARY: DictEntry[] = [
   ...OTHER,
 ];
 
-const keysOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean).map(phoneticKey).filter((k) => k.length >= 2);
+// Catalogue tokens are written names. Keep the English brand word “good” distinct from “gud” (jaggery).
+const catalogueKey = (word: string) => word === 'good' ? word : phoneticKey(word);
+
+const keysOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{M}]+/u).filter(Boolean).map(catalogueKey).filter((k) => k.length >= 2);
 
 const triggerKeys = ALIAS_DICTIONARY.map((e) => e.triggers.map((t) => keysOf(t)).filter((k) => k.length > 0));
 

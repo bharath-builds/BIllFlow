@@ -5,6 +5,18 @@ Audit date: Saturday 12 December 2026 (finale Sunday 13 December). First pass co
 > **Disclosure: the blind evaluation set is no longer untouched.** Its failures were read case by case to find the pre-freeze issues fixed in section 5a. The fixes are general and tested with different sentences (`tests/finale-risks.test.ts`), but the after-fix numbers on this set are no longer independent evidence. A fresh blind set would be needed for that; the human tests (section 6) are now the independent check.
 This report gives evidence and risks; it does **not** score us against the judging criteria. Only mentors do that.
 
+## Latest counter checks on 12 December
+
+| Check | Result |
+|---|---|
+| 285 previously inspected text scenarios, separately with Qwen enabled and disabled | Each run finished 249 correctly, asked for clarification on 27, declined 9 and scored 0 wrong. Two clarifications met the case's acceptance criteria. See `services/voice/bench/r1eval-counter-on.json` and `r1eval-counter-off.json`. |
+| Held-out synthetic speech | The local recognisers produced the expected command intent in 80 of 105 engine/utterance pairs. IndicConformer ranged from 9/15 in Hindi and Bengali to 15/15 in Telugu. Whisper reached 8/15 in Hindi and 13/15 in English. These tests score command type. |
+| Synthetic English transaction | Whisper and the billing engine handled three items, a spoken quantity correction and a credit confirmation. The bill was ₹250 and Ramesh’s balance went from ₹250 to ₹500. Reproduce with `COUNTER_AUDIO=1 npm run test:live -- counter-audio` on the stage Mac. |
+| Browser fallback | In Chromium with browser recognition unavailable, a synthetic microphone recording went through local Whisper and produced “Sugar 2 kilo, 90 rupees.” |
+| Human microphone | The builder reported a successful check. The independent tester grid, including timing and exact balances, is still open. |
+
+The following sections record the earlier pre-freeze audit. The newer checks above supersede its status for weak product matches, hesitation words, quarter-kilo quantities and microphone testing.
+
 ## 1. Readiness against the four criteria
 
 | Criterion (weight) | What the evidence shows | Readiness | Biggest open risk |

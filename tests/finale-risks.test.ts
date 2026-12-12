@@ -141,3 +141,86 @@ describe('6. absurd repayments are refused, never converted', () => {
     expect(say(s, 'Ramesh ne 100 diye', 'haan').state.data.ledger).toHaveLength(s.data.ledger.length + 1);
   });
 });
+
+describe('hesitations and counter orders', () => {
+  it('keeps pauses and connectors out of multi-item bills', () => {
+    const r = say(fresh('hi'), 'uh, do kilo cheeni, saath mein ek kilo chawal');
+    expect(lines(r.state)).toEqual([['Cheeni', 2], ['Chawal', 1]]);
+    expect(r.state.ctx.pending).toBeNull();
+  });
+  it.each(['पौना किलो चावल', 'pauna kilo chawal'])('bills three quarters of a kilo for %s', (text) => {
+    expect(lines(say(fresh('hi'), text).state)).toEqual([['Chawal', 0.75]]);
+  });
+  it('attaches the quantity after an availability question to the product', () => {
+    expect(lines(say(fresh('hi'), 'maggi hai kya, char packet chahiye').state)).toEqual([['Maggi', 4]]);
+  });
+  it('keeps a weak suggestion out of the draft when a different item follows', () => {
+    const s = { data: benchShop('te'), ctx: emptyContext() };
+    const asked = say(s, 'రెండు హార్లిక్స్');
+    expect(asked.state.ctx.pending?.kind).toBe('choose_product');
+    expect(lines(asked.state)).toEqual([]);
+    const next = say(asked.state, 'అర కిలో బెల్లం');
+    expect(lines(next.state)).toEqual([['Jaggery', 0.5]]);
+    expect(next.state.ctx.pending).toBeNull();
+  });
+});
+
+it('a model consulted for a product choice cannot discount the bill', async () => {
+  const s = say({ data: benchShop('te'), ctx: emptyContext() }, '2 maggi').state;
+  const llm = { name: 'wrong-action', health: async () => true, completeJson: async () => ({ action: 'apply_discount', amount: 2, percent: null }) };
+  const out = await assist(s, 'రెండు కిలో బియ్యం', { llm, consultOnQuestion: true });
+  expect(out.ctx.pending?.kind).toBe('choose_product');
+  expect(out.data.draft).toEqual(s.data.draft);
+  expect(out.data.bills).toEqual(s.data.bills);
+});
+
+describe('7. "no, <product> <quantity>" corrects that line, it never removes it', () => {
+  const order = (lang: Parameters<typeof fresh>[0], first: string) => say(fresh(lang), first).state;
+  const rice = (s: ExecState) => s.data.draft.items.find((i) => i.name.toLowerCase().includes('chawal') || i.productId === 'p_rice');
+
+  it.each([
+    ['hi', 'nahi, chawal teen kilo'],
+    ['hi', 'nahi chawal 3 kilo'],
+    ['hi', 'नहीं, चावल तीन किलो'],
+    ['hi', 'nahi nahi, teen kilo chawal'],
+    ['en', 'no, rice 3 kg'],
+    ['en', 'no no, 3 kilo rice'],
+  ] as const)('%s: %s', (lang, text) => {
+    const before = order(lang, 'do kilo chawal, ek Maggi aur aadha litre doodh');
+    const r = say(before, text);
+    expect(r.last.intent).toBe('UPDATE_QUANTITY');
+    expect(rice(r.state)?.qtyMilli).toBe(3000);
+    expect(r.state.data.draft.items).toHaveLength(3);
+  });
+
+  it.each([
+    ['te', 'రెండు కిలో బియ్యం, ఒక మ్యాగీ', 'కాదు, బియ్యం మూడు కిలోలు'],
+    ['ta', 'அரிசி 2 கிலோ, ஒரு மேகி', 'இல்ல, அரிசி 3 கிலோ'],
+    ['mr', 'तांदूळ 2 किलो, एक मॅगी', 'नाही, तांदूळ 3 किलो'],
+    ['bn', 'চাল 2 কেজি, একটা ম্যাগি', 'না, চাল 3 কেজি'],
+  ] as const)('%s: %s → %s', (lang, first, text) => {
+    const r = say(order(lang, first), text);
+    expect(r.last.intent).toBe('UPDATE_QUANTITY');
+    expect(rice(r.state)?.qtyMilli).toBe(3000);
+    expect(r.state.data.draft.items).toHaveLength(2);
+  });
+
+  it('"chawal nahi chahiye" still removes rice', () => {
+    const r = say(order('hi', 'do kilo chawal, ek Maggi'), 'chawal nahi chahiye');
+    expect(r.last.intent).toBe('REMOVE_ITEM');
+    expect(rice(r.state)).toBeUndefined();
+  });
+
+  it('"nahi, maggi" with Maggi already on the bill changes nothing and asks', () => {
+    const before = order('hi', 'do kilo chawal, ek Maggi');
+    const r = say(before, 'nahi, maggi do');
+    expect(lines(r.state)).toEqual(lines(before));
+    expect(r.last.tone).toBe('question');
+  });
+
+  it('"chawal nahi, cheeni" still replaces rice with sugar', () => {
+    const r = say(order('hi', 'do kilo chawal'), 'chawal nahi, cheeni');
+    expect(rice(r.state)).toBeUndefined();
+    expect(r.state.data.draft.items.some((i) => i.name.toLowerCase().includes('cheeni'))).toBe(true);
+  });
+});

@@ -11,6 +11,7 @@ NAME="ggml-large-v3-turbo-q5_0.bin"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 for candidate in "${WHISPER_MODEL:-}" "$HERE/models/whisper/$NAME" "$HOME/.cache/whisper/$NAME"; do
   if [ -n "$candidate" ] && [ -f "$candidate" ]; then
+    if [ "${1:-}" = "--check" ]; then command -v whisper-server >/dev/null; exit $?; fi
     exec whisper-server -m "$candidate" --host 127.0.0.1 --port "${WHISPER_PORT:-8080}"
   fi
 done

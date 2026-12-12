@@ -25,7 +25,7 @@ vi.mock('../src/voice/synthesis', () => ({ speak: vi.fn(), stopSpeaking: vi.fn()
 
 import { updateDevice } from '../src/assistant/device';
 import { getState, setLanguage } from '../src/state/store';
-import { cancelVoice, resetVoiceHealth, startListening } from '../src/state/voiceController';
+import { cancelVoice, resetVoiceHealth, startListening, stopListening } from '../src/state/voiceController';
 import { indicSttReachable } from '../src/voice/indicStt';
 
 beforeEach(() => {
@@ -74,5 +74,33 @@ describe('speaking language changes', () => {
     await pending;
     await Promise.resolve();
     expect(listeners.sessions).toHaveLength(1);
+  });
+});
+
+describe('local fallback with Wi-Fi still connected', () => {
+  it('starts a local listen after a browser network error and ignores late browser words', async () => {
+    setLanguage('te');
+    updateDevice({ stt: { indic: false } });
+    startListening();
+    const browser = listeners.sessions[0];
+    browser.handlers.onError('network');
+    await vi.waitFor(() => expect(listeners.sessions).toHaveLength(2));
+    expect(listeners.sessions[1].locale).toBe('te');
+    browser.handlers.onFinal('old order');
+    expect(getState().voice.status).toBe('listening');
+    listeners.sessions[1].handlers.onInterim('పప్పు');
+    expect(getState().voice.interim).toBe('పప్పు');
+    startListening();
+    await vi.waitFor(() => expect(listeners.sessions).toHaveLength(3));
+    expect(listeners.sessions[2].locale).toBe('te');
+  });
+  it('honours a stop while discovering the local recogniser', async () => {
+    setLanguage('te');
+    startListening();
+    stopListening();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(listeners.sessions).toHaveLength(0);
+    expect(getState().voice.status).toBe('idle');
   });
 });

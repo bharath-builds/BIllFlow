@@ -79,10 +79,6 @@ export type NaturalResult =
 let current: { abort: AbortController; audio: HTMLAudioElement | null } | null = null;
 let downUntil = 0;
 
-export function naturalSpeaking(): boolean {
-  return current !== null;
-}
-
 export function stopNatural(): void {
   if (!current) return;
   current.abort.abort();
