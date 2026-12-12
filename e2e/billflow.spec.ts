@@ -319,7 +319,8 @@ test.describe('BillFlow', () => {
     const page = await context.newPage();
     await enterDemo(page);
     await page.getByTestId('mic-hero').click();
-    await expect(page.getByRole('alert')).toContainText('awaaz pehchanna nahi hai');
+    // No recognition in the browser: with local Whisper running the app tries it and reports the blocked mic; without it, no recognition.
+    await expect(page.getByRole('alert')).toContainText(/awaaz pehchanna nahi hai|Mic ki permission band hai/);
     await page.getByTestId('command-input').fill('Ramesh ka kitna baaki hai?');
     await page.getByTestId('command-input').press('Enter');
     await expect(page.getByTestId('assistant-response')).toHaveText('Ramesh ka 250 rupaye baaki hai.');

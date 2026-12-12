@@ -71,37 +71,36 @@ export function Home() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-32 md:px-10 md:pb-16">
-      <header className="pt-7 md:pt-10">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Eyebrow className="truncate">{shopName}</Eyebrow>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <a
-                href="#/settings"
-                className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-xs font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-                aria-label="Region, currency and language settings"
-                data-testid="home-region-pill"
-              >
-                <Globe size={13} className="text-emerald" aria-hidden />
-                <span>{currencyMeta.regionLabel}</span>
-                <span aria-hidden className="text-ink-3">·</span>
-                <span className="num">{currencyMeta.symbol.trim()} {currencyMeta.code}</span>
-                <span aria-hidden className="text-ink-3">·</span>
-                <span lang={lang}>{LANGUAGES[lang].nativeLabel}</span>
-              </a>
-              <SyncBadge className="md:hidden" />
-            </div>
-          </div>
+      <header className="pt-5 md:pt-10">
+        {/* Phones: shop name and three round buttons on one line; region and storage on the next. */}
+        <div className="flex items-center justify-between gap-2">
+          <Eyebrow className="min-w-0 flex-1 truncate">{shopName}</Eyebrow>
           {/* Phones have no sidebar, so Welcome, Theme and Settings sit in the top bar. */}
-          <div className="-mt-2 -mr-2 flex shrink-0 items-center gap-1 md:hidden">
-            <a href="#/welcome" className="chip px-3.5" aria-label="Welcome page" data-testid="home-welcome-top">
-              <ArrowLeft size={16} strokeWidth={1.8} aria-hidden /> Welcome
+          <div className="-mr-2 flex shrink-0 items-center md:hidden">
+            <a href="#/welcome" className="icon-btn h-11 w-11" aria-label="Welcome page" title="Welcome page" data-testid="home-welcome-top">
+              <ArrowLeft size={20} strokeWidth={1.8} aria-hidden />
             </a>
             <ThemeToggle />
-            <a href="#/settings" className="icon-btn" aria-label="Settings" data-testid="home-settings">
-              <Settings size={22} strokeWidth={1.8} aria-hidden />
+            <a href="#/settings" className="icon-btn h-11 w-11" aria-label="Settings" title="Settings" data-testid="home-settings">
+              <Settings size={21} strokeWidth={1.8} aria-hidden />
             </a>
           </div>
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 md:mt-1.5">
+          <a
+            href="#/settings"
+            className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-xs font-medium whitespace-nowrap text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
+            aria-label="Region, currency and language settings"
+            data-testid="home-region-pill"
+          >
+            <Globe size={13} className="shrink-0 text-emerald" aria-hidden />
+            <span>{currencyMeta.regionLabel}</span>
+            <span aria-hidden className="text-ink-3">·</span>
+            <span className="num">{currencyMeta.symbol.trim()}&nbsp;{currencyMeta.code}</span>
+            <span aria-hidden className="text-ink-3">·</span>
+            <span lang={lang}>{LANGUAGES[lang].nativeLabel}</span>
+          </a>
+          <SyncBadge className="whitespace-nowrap md:hidden" />
         </div>
         <div className="mt-3">
           {showNativeBadge && (
