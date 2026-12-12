@@ -77,7 +77,7 @@ npm run test:e2e   # Playwright, through the real UI
 npm run test:db    # live database isolation, rolled back (needs .env.local)
 ```
 
-- **2,041 unit tests**, including:
+- **2,054 unit tests**, including:
   - every development benchmark sentence (508, six languages) replayed as a regression test;
   - 240 seeded property checks on the money engine;
   - money-integrity, reliability and off-script suites.

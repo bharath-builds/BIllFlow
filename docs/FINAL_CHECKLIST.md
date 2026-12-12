@@ -3,7 +3,7 @@
 Tick each box as you go. If anything fails, write down **the exact words you said and what the app did**.
 
 Automated results on 12 Dec evening (already done, nothing for you to run):
-- 2,041 unit tests, 27 browser tests and 8 database tests pass; lint, types and build pass.
+- 2,054 unit tests, 27 browser tests and 8 database tests pass; lint, types and build pass.
 - Benchmarks with the AI off: 300 sentences 253 correct, 150 fresh 108, 58 conversations 54. **0 wrong product, 0 wrong money** in all three.
 
 ---

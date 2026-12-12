@@ -722,7 +722,7 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   const base = { raw, normalized, source: ctx.source ?? 'text', confidence: ctx.confidence, ...(remember ? { remember: true } : {}) } as const;
   const match: Matcher = (w) => matchProduct(w, ctx.products, { learned: ctx.learned, sales: ctx.sales });
   const make = (intent: Intent, extra: Partial<VoiceCommand> = {}): VoiceCommand => ({ ...base, intent, ...extra });
-  const has = (g: KeywordGroup) => findPhrase(normalized, lex.keywords[g]) !== null;
+  const has = (g: KeywordGroup) => findPhrase(normalized, lex.keywords[g]) !== null || (g === 'credit' && onAccount(words));
   const amountRupees = firstAmount(tokens);
   const amountPaise = amountRupees === null ? undefined : rupeesToPaise(amountRupees);
 
@@ -1009,6 +1009,19 @@ function repeatedCorrection(tokens: Token[]): { qtyMilli: number; unit: ParsedIt
   if (q.type === 'num' && q.value > 0) return { qtyMilli: Math.round(q.value * 1000), unit };
   if (q.type === 'word' && (q.text === 'do' || q.text === 'दो')) return { qtyMilli: 2000, unit };
   return null;
+}
+
+/**
+ * "khata" as recognisers spell it (katha, kata, khaata, kahta, kathe, kate, katte, "cutter", खाते, काते, कथा …)
+ * followed by "in" / "on" (mein, me, main, mem, pe, par, में, पे …): "put it on the account". Then "dal do"
+ * is "put", never the product dal.
+ */
+const LEDGER_LATIN = /^(k|c)h?a{1,2}h?t{1,2}h?(a{1,2}|e|ey|ay|er)$/;
+const LEDGER_NATIVE = new Set(['खाता', 'खाते', 'खाता', 'काता', 'काते', 'कता', 'कते', 'कथा', 'कथे', 'खता', 'खते', 'खत्ता', 'कट्टा', 'खात', 'कत्ता']);
+const ON_WORDS = new Set(['mein', 'me', 'main', 'mai', 'mem', 'men', 'mei', 'pe', 'par', 'pai', 'में', 'मे', 'मैं', 'मै', 'पे', 'पर']);
+const isLedgerWord = (w: string) => LEDGER_NATIVE.has(w) || w === 'cutter' || LEDGER_LATIN.test(w);
+function onAccount(words: string[]): boolean {
+  return words.some((w, i) => isLedgerWord(w) && ON_WORDS.has(words[i + 1] ?? ''));
 }
 
 function bareQuantity(tokens: Token[], raw: string): ParsedItem | null {

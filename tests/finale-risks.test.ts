@@ -224,3 +224,31 @@ describe('7. "no, <product> <quantity>" corrects that line, it never removes it'
     expect(r.state.data.draft.items.some((i) => i.name.toLowerCase().includes('cheeni'))).toBe(true);
   });
 });
+
+describe('8. any spelling of "khata ... mein dal do" puts the bill on the account, never adds dal', () => {
+  const withNani = (lang: 'hi' | 'en') => say(say(say(fresh(lang), 'naya customer Nani').state, 'haan').state, 'do kilo chawal').state;
+  it.each([
+    'Nani ke katha mein dal do',
+    'Nani ke khaata mein dal do',
+    'Nani ke kahta mein daal do',
+    'Nani ke kate mem dal do',
+    'Nani ke katte me dal do',
+    'Nani ke cutter mein dal do',
+    'Nani ke khatha main dal dijiye',
+    'नानी के कथा में दाल दो',
+    'नानी के खाते mein dal do',
+    'नानी के काते में डाल दो',
+  ])('%s', (text) => {
+    for (const lang of ['hi', 'en'] as const) {
+      const r = say(withNani(lang), text);
+      expect(r.last.intent).toBe('SAVE_CREDIT_BILL');
+      expect(r.state.ctx.pending?.kind).toBe('confirm_credit');
+      expect(r.state.data.draft.items.map((i) => i.name)).toEqual(['Chawal']);
+    }
+  });
+
+  it.each(['dal 2 kilo', 'ek kilo daal', 'दाल एक किलो'])('"%s" still adds dal', (text) => {
+    const r = say(fresh('hi'), text);
+    expect(r.state.data.draft.items.some((i) => /dal|daal/i.test(i.name))).toBe(true);
+  });
+});
