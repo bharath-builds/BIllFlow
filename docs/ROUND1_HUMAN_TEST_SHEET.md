@@ -90,7 +90,7 @@ Shop: K = grocery (kirana), M = medical, C = clothing, S = stationery. Lang: the
 | U04 | K/hi | Ramesh brings ₹100 towards his dues. | Confirm asked; Ramesh down by 100 |
 | U05 | K/te | Sunita pays part of her dues, in Telugu. | Balance down by the amount |
 | U06 | K/hi | Ask how much Ramesh owes, then say that he paid some of it (without naming him again). | Payment for Ramesh |
-| U07 | K/en | A customer pays more than they owe. | Offered only the balance |
+| U07 | K/en | A customer pays more than they owe. | A little more: offered only the balance, behind a question. Far more (for example 10× the balance): refused, nothing recorded |
 | U08 | K/hi | Start recording a payment, then say no. | Nothing recorded |
 | U09 | K/hi | Undo the last bill you saved. | Reversed after a question; balance restored |
 | U10 | K/hi | Ask who owes the most. | Names and amounts; nothing changed |

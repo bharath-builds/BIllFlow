@@ -82,6 +82,8 @@ export interface Messages {
   confirmPayment(name: string, amount: string, next: string): string;
   duplicatePayment(name: string, amount: string): string;
   overpayment(name: string, balance: string): string;
+  /** A payment far above the balance ("50 crore"): refused, never turned into a different amount. */
+  paymentTooLarge(name: string, said: string, balance: string): string;
   paymentSaved(name: string, amount: string, balance: string): string;
   needAmount: string;
   customerNotFound(name: string): string;

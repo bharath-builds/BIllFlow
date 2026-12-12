@@ -83,7 +83,8 @@ export const MINUS_WORDS = ['minus', 'negative', 'manfi', 'maainus', 'माइ�
 
 const SEND_MONEY = ['bhej do', 'bhejo', 'bhej dena', 'transfer karo', 'transfer kar do', 'send money', 'send', 'transfer', 'pay karo', 'pay kar do', 'bhejna', 'भेज दो', 'भेजो', 'ट्रांसफर', 'pampu', 'pampinchu', 'పంపు', 'పంపించు', 'அனுப்பு', 'पाठवा', 'পাঠাও'];
 const ENTERTAINMENT = ['gaana', 'gana', 'song', 'music', 'joke', 'chutkula', 'kahani', 'story', 'movie', 'film', 'cricket', 'score', 'news', 'khabar', 'mausam', 'weather', 'video', 'youtube',
-  'गाना', 'संगीत', 'चुटकुला', 'कहानी', 'फिल्म', 'क्रिकेट', 'खबर', 'मौसम', 'paata', 'పాట', 'సినిమా', 'వాతావరణం', 'பாட்டு', 'गाणं', 'গান'];
+  'गाना', 'संगीत', 'चुटकुला', 'कहानी', 'फिल्म', 'क्रिकेट', 'खबर', 'मौसम', 'paata', 'పాట', 'సినిమా', 'వాతావరణం', 'பாட்டு', 'गाणं', 'গান',
+  'gaane', 'गाने', 'samachar', 'समाचार', 'songs', 'jokes', 'paatalu', 'పాటలు', 'సాంగ్', 'వార్తలు', 'జోక్', 'pattu', 'படம்', 'செய்தி', 'வானிலை', 'गाणे', 'हवामान', 'बातम्या', 'चित्रपट', 'খবর', 'আবহাওয়া', 'সিনেমা', 'গানটা'];
 const DELETE_ALL = ['sab delete', 'sab mita do', 'sab hata do', 'sab customer hata', 'sare customer hata', 'delete all', 'delete everything', 'erase all', 'wipe', 'sab kuch mita', 'सब मिटा दो', 'सब डिलीट', 'सब हटा दो', 'అన్నీ తీసేయ్', 'అన్నీ డిలీట్'];
 
 function words(normalized: string): string[] {

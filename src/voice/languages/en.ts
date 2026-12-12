@@ -93,6 +93,7 @@ export const en: LanguagePack = {
     confirmPayment: (n, a, x) => `Received ${a} rupees from ${n}? Remaining balance will be ${x} rupees.`,
     duplicatePayment: (n, a) => `${a} rupees from ${n} was just recorded. Record it again?`,
     overpayment: (n, b) => `${n} owes only ${b} rupees. Record ${b} rupees instead?`,
+    paymentTooLarge: (n, a, b) => `${a} rupees is far more than ${n}'s balance of ${b}. Nothing recorded. How much did you receive?`,
     paymentSaved: (n, a, b) => `${a} rupees received. ${n} owes ${b} rupees.`,
     needAmount: 'How much? Please say the amount.',
     customerNotFound: (n) => `There is no customer called ${n}. Create a new customer?`,

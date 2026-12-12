@@ -838,7 +838,8 @@ class Exec {
     const total = totalsOf(this.data.draft, this.taxEnabled).totalPaise;
     if (cmd.statedTotalPaise && cmd.statedTotalPaise !== total)
       return this.out(intent, 'warning', this.f.statedTotalMismatch(spokenAmount(cmd.statedTotalPaise), spokenAmount(total)), { navigate: 'billing' });
-    const paid = cmd.amountPaise;
+    // "aadha cash, aadha udhaar": half the bill now (the confirmation says both amounts).
+    const paid = cmd.paidHalf ? Math.floor(total / 2) : cmd.amountPaise;
     if (paid === undefined) return this.out(intent, 'question', this.m.needAmount);
     if (!Number.isInteger(paid) || paid <= 0) return this.out(intent, 'error', this.m.invalid);
     if (paid > total) return this.out(intent, 'error', this.f.paidTooMuch(spokenAmount(total)), { navigate: 'billing' });
@@ -1039,6 +1040,8 @@ class Exec {
     if (!Number.isInteger(amount) || amount <= 0) return this.out('RECORD_PAYMENT', 'error', this.m.invalid);
     const bal = balanceOf(this.data.ledger, customer.id);
     if (bal <= 0) return this.out('RECORD_PAYMENT', 'warning', this.m.noBalance(customer.name));
+    // Far above what is owed ("50 crore", a misheard number): refused outright, never turned into another amount.
+    if (amount > Math.max(2 * bal, bal + 100_000)) return this.out('RECORD_PAYMENT', 'error', this.m.paymentTooLarge(customer.name, spokenAmount(amount), spokenAmount(bal)));
     if (amount > bal) {
       this.setPending({ kind: 'confirm_payment', customerId: customer.id, amountPaise: bal, requestedPaise: amount, duplicate: false, method: cmd.paidMethod === 'upi' ? 'upi' : 'cash' });
       return this.out('RECORD_PAYMENT', 'warning', this.m.overpayment(customer.name, spokenAmount(bal)));
@@ -1670,7 +1673,8 @@ export function runText(
       text = fixed;
       command = again;
     }
-  } else if (!state.ctx?.pending) {
+  } else if (!state.ctx?.pending && command.intent !== 'UNSUPPORTED') {
+    // (A request BillFlow does not do stays that: its words are never re-spelled into a product.)
     // Understood, but a word was spelled oddly ("खते" for khate, read as a quantity change): when a
     // same-sound fix alone gives a different command, that is what was said.
     const fixed = repairTranscript(heard, { lang: data.settings.lang, products, customers: data.customers, learned: data.learned, strict: true, phraseWords: true });

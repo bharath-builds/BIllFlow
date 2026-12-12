@@ -44,6 +44,7 @@ const ITEM_START = new Set([',', 'aur', 'और', 'and', 'or', 'pehle', 'pahle',
 
 function wordValue(word: string, next: string | undefined, lex: Lexicon, prev?: string): number | null {
   if (DIGITS.test(word)) return Number(word);
+  if (word === 'do' && (next === 'you' || next === 'u')) return null; // English "do you have…"
   const startsItem = TWO_WORDS.has(word) && next !== undefined && (prev === undefined || ITEM_START.has(prev));
   if (lex.ambiguous.has(word) && !isNumberish(next, lex) && !startsItem) return null;
   if (lex.numbers.has(word)) return lex.numbers.get(word)!;

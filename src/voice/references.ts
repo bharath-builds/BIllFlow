@@ -108,11 +108,16 @@ export interface References {
 /** "ek aur", "aur ek", "one more": two words that together mean another one. */
 const MORE_PAIRS = ['ek aur', 'aur ek', 'एक और', 'और एक', 'one more', 'ek or', 'do aur', 'teen aur', 'दो और', 'तीन और', 'two more', 'three more'];
 
+const TAG_NA = new Set(['na', 'ना', 'naa']);
+const TAG_BEFORE = new Set(['hai', 'है', 'hain', 'हैं', 'ho', 'हो', 'tha', 'था', 'thi']);
+
 export function references(words: string[]): References {
   const has = (s: Set<string>) => words.some((w) => s.has(w));
   const text = ` ${words.join(' ')} `;
   const more = has(MORE) || MORE_PAIRS.some((p) => text.includes(` ${p} `));
-  return { same: has(SAME), more, last: has(LAST), negation: has(NEGATION), pronoun: has(PRONOUNS) };
+  // "cheeni hai na?": a tag question, not "no".
+  const negation = words.some((w, i) => NEGATION.has(w) && !(TAG_NA.has(w) && TAG_BEFORE.has(words[i - 1] ?? '')));
+  return { same: has(SAME), more, last: has(LAST), negation, pronoun: has(PRONOUNS) };
 }
 
 /** Split "Sunita ka hisaab dikhao phir unke liye ek parle g jodo" into its two requests. */

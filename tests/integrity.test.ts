@@ -58,9 +58,12 @@ describe('invalid payments cannot corrupt balances', () => {
     expect(ramesh(s)).toBe(250);
     expect(s.data.payments).toHaveLength(0);
   });
-  it('more than the balance records at most the balance, never a negative balance', () => {
+  it('far more than the balance is refused, never converted into another amount', () => {
     const s = say(fresh('hi'), 'Ramesh ne 10000 diye', 'haan').state;
-    expect(ramesh(s)).toBeGreaterThanOrEqual(0);
+    expect(ramesh(s)).toBe(250);
+  });
+  it('a little more than the balance asks first and records at most the balance, never a negative balance', () => {
+    const s = say(fresh('hi'), 'Ramesh ne 300 diye', 'haan').state;
     expect(ramesh(s)).toBe(0);
   });
   it('"nahi" to a payment question records nothing', () => {

@@ -10,7 +10,12 @@ export interface SplitSaid {
   restMethod: PaymentMethod;
   /** "Ramesh ka bill 305": the total the shopkeeper said, to check against the bill. */
   statedTotalRupees: number | null;
+  /** "aadha cash, aadha udhaar": half the bill paid now (paidRupees is then 0). */
+  paidHalf?: boolean;
 }
+
+/** "half": "aadha cash aadha khate mein", "half cash half credit", "సగం క్యాష్ సగం ఖాతాలో". */
+export const HALF_WORDS = new Set(['aadha', 'aadhe', 'aadhi', 'adha', 'adhe', 'आधा', 'आधे', 'आधी', 'half', 'sagam', 'సగం', 'సగము', 'paadhi', 'பாதி', 'ardha', 'अर्धा', 'अर्धे', 'अर्धी', 'adhek', 'ardhek', 'অর্ধেক', 'আধা']);
 
 /** Single words that put the rest on an account ("rest on Ramesh account", "baaki Ramesh khate"). */
 const ACCOUNT_WORDS = ['account', 'khata', 'khate', 'khaate', 'credit', 'udhaar', 'udhar', 'खाता', 'खाते', 'उधार', 'ఖాతా', 'ఖాతాలో', 'అప్పు', 'appu', 'khatalo'];
@@ -27,9 +32,14 @@ const nums = (tokens: Token[]) => tokens.flatMap((t, i) => (t.type === 'num' ? [
  */
 export function detectSplit(normalized: string, lex: Lexicon, upiWords: string[], namesCustomer: (text: string) => boolean = () => false): SplitSaid | null {
   const rest = findPhrase(normalized, lex.keywords.splitRest);
-  if (!rest) return null;
   const padded = ` ${normalized} `;
-  const at = padded.indexOf(` ${rest}`);
+  // "aadha cash aadha Imran ke khate mein": the second "half" starts the rest.
+  const halves = normalized.split(/\s+/).filter((w) => HALF_WORDS.has(w));
+  let at = rest ? padded.indexOf(` ${rest}`) : -1;
+  if (!rest && halves.length >= 2) {
+    const first = padded.indexOf(` ${halves[0]} `);
+    at = padded.indexOf(` ${halves[1]} `, first + halves[0].length + 1);
+  }
   if (at < 0) return null;
   const before = padded.slice(0, at).trim();
   const after = padded.slice(at).trim();
@@ -46,8 +56,13 @@ export function detectSplit(normalized: string, lex: Lexicon, upiWords: string[]
   if (!saidPaid) return null;
   const tokens = foldNumbers(tokenize(before), lex);
   const found = nums(tokens);
+  const half = before.split(/\s+/).some((w) => HALF_WORDS.has(w));
+  // "aadha" / "half" also reads as the number 0.5: with no other amount said, it is half the bill, never ₹0.50.
+  if (half && found.every((f) => f.value < 1)) return restMethod === (saidUpi ? 'upi' : 'cash') ? null : { paidRupees: 0, paidMethod: saidUpi ? 'upi' : 'cash', restMethod, statedTotalRupees: null, paidHalf: true };
   if (!found.length) return null;
   const paid = found[found.length - 1];
+  // Never a part payment of less than a rupee.
+  if (paid.value < 1) return null;
   let statedTotalRupees: number | null = null;
   if (found.length >= 2) {
     const first = found[0];

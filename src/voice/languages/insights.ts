@@ -62,7 +62,20 @@ const PRICE_ASK = [
   // "how many rupees": a currency word with no number is a question, not a price.
   'kitne rupaye', 'kitne rupay', 'kitne paise', 'कितने रुपये', 'कितने पैसे', 'how many rupees', 'किती रुपये', 'किती पैसे', 'kiti rupaye',
   'কত টাকা', 'koto taka', 'எத்தனை ரூபாய்', 'எவ்வளவு ரூபாய்', 'ఎన్ని రూపాయలు', 'enni rupayalu',
+  // "per kilo, how much?": the way a price is usually asked at a counter.
+  'kilo kitna', 'kilo kitne', 'kilo ka kitna', 'किलो कितना', 'किलो कितने', 'किलो का कितना',
+  'కిలో ఎంత', 'కేజీ ఎంత', 'లీటర్ ఎంత', 'ప్యాకెట్ ఎంత', 'ఎంతకి', 'ఎంత అవుతుంది', 'kilo entha', 'kilo enta', 'enthaki', 'entha avutundi',
+  'கிலோ எவ்வளவு', 'kilo evvalavu', 'கிலோ என்ன', 'कितीला', 'kitila', 'किलो किती', 'kilo kiti', 'কেজি কত', 'kg koto', 'kilo koto', 'কত করে', 'koto kore',
 ];
+
+/** "ghee hai na?", "do you have eggs", "బెల్లం ఉందా": is it available. A question only when no quantity is said. */
+const AVAILABLE = [
+  'hai kya', 'hai na', 'hai ki nahi', 'milega', 'milegi', 'milenge', 'mil jayega', 'available', 'do you have', 'have you got', 'you have', 'is there',
+  'है क्या', 'है ना', 'है कि नहीं', 'मिलेगा', 'मिलेगी', 'मिलेंगे',
+  'ఉందా', 'ఉన్నాయా', 'దొరుకుతుందా', 'undha', 'unda', 'unnaya', 'dorukutunda',
+  'இருக்கா', 'இருக்கிறதா', 'கிடைக்குமா', 'irukka', 'kidaikkuma', 'आहे का', 'मिळेल का', 'ahe ka', 'milel ka', 'আছে কি', 'আছে নাকি', 'পাওয়া যাবে', 'ache ki', 'ache naki',
+];
+export const asksAvailable = (normalized: string) => saysAny(normalized, AVAILABLE);
 
 /**
  * "ఎవరి బాకీ ఎక్కువ", "అందరికన్నా బాకీ ఎవరిది ఎక్కువ ఉంది", "kiska baaki zyada hai", "whose dues are highest":

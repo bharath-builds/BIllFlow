@@ -23,7 +23,7 @@ export const te: LanguagePack = {
     'లీటర్': 'l', 'లీటరు': 'l', 'లీటర్లు': 'l', 'ప్యాకెట్': 'packet', 'ప్యాకెట్లు': 'packet', 'ముక్క': 'piece', 'ముక్కలు': 'piece',
     'డజన్': 'dozen',
   },
-  currency: ['రూపాయలు', 'రూపాయి', 'రూపాయల', 'rupayalu', 'rupaayalu', 'రూపాయలకు', 'రూపాయికి', 'rupayalaku'],
+  currency: ['రూపాయలు', 'రూపాయి', 'రూపాయల', 'rupayalu', 'rupaayalu', 'rupayala', 'rupaayala', 'rupai', 'రూపాయలకు', 'రూపాయికి', 'rupayalaku', 'rupayiki'],
   perWords: ['ప్రతి', 'కు', 'ki'],
   keywords: {
     confirm: ['avunu', 'aunu', 'sare', 'అవును', 'సరే', 'ఓకే',
@@ -97,6 +97,7 @@ export const te: LanguagePack = {
     confirmPayment: (n, a, x) => `${n} నుండి ${a} రూపాయలు అందాయా? మిగిలిన బాకీ ${x} రూపాయలు.`,
     duplicatePayment: (n, a) => `${n} నుండి ${a} రూపాయలు ఇప్పుడే నమోదు చేశాను. మళ్ళీ నమోదు చేయాలా?`,
     overpayment: (n, b) => `${n} బాకీ ${b} రూపాయలు మాత్రమే. ${b} రూపాయలు నమోదు చేయాలా?`,
+    paymentTooLarge: (n, a, b) => `${a} రూపాయలు ${n} బాకీ ${b} కంటే చాలా ఎక్కువ. ఏదీ నమోదు చేయలేదు. ఎంత అందింది?`,
     paymentSaved: (n, a, b) => `${a} రూపాయలు అందాయి. ${n} బాకీ ${b} రూపాయలు.`,
     needAmount: 'ఎంత మొత్తం? దయచేసి చెప్పండి.',
     customerNotFound: (n) => `${n} అనే కస్టమర్ లేరు. కొత్త కస్టమర్‌గా జోడించాలా?`,

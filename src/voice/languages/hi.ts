@@ -117,6 +117,7 @@ export const hi: LanguagePack = {
     confirmPayment: (n, a, x) => `${n} se ${a} rupaye mile? Baaki bachega ${x} rupaye.`,
     duplicatePayment: (n, a) => `${n} ke ${a} rupaye abhi record hue the. Phir se record karein?`,
     overpayment: (n, b) => `${n} ka sirf ${b} rupaye baaki hai. ${b} rupaye record karein?`,
+    paymentTooLarge: (n, a, b) => `${a} rupaye ${n} ke baaki ${b} se bahut zyada hai. Kuch record nahi kiya. Kitne rupaye mile?`,
     paymentSaved: (n, a, b) => `${a} rupaye received. ${n} ka ${b} rupaye baaki hai.`,
     needAmount: 'Kitne rupaye? Raqam boliye.',
     customerNotFound: (n) => `${n} naam ka customer nahi hai. Naya customer banayein?`,

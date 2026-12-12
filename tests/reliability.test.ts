@@ -68,6 +68,15 @@ describe('local AI down, slow or wrong: the shop keeps working and money stays s
     expect(o.data.draft.items).toHaveLength(1);
   }, 15_000);
 
+  it('a hanging semantic search counts toward the same time limit', async () => {
+    const st = say(fresh('hi'), 'cheeni 1 kilo').state;
+    const t = Date.now();
+    const semantic = { search: () => new Promise<never>(() => undefined) } as unknown as NonNullable<Parameters<typeof assist>[2]['semantic']>;
+    const o = await assist(st, 'kuch meetha dena bacchon ke liye', { llm: new BrokenLlm('hang'), semantic, now: NOW });
+    expect(Date.now() - t).toBeLessThan(LLM_TURN_LIMIT_MS + 1_000);
+    expect(o.data.draft.items).toHaveLength(1);
+  }, 15_000);
+
   it('money lines never reach the AI, even when it is up', async () => {
     const llm = new BrokenLlm('harmful');
     const st = fresh('hi');

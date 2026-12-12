@@ -384,17 +384,8 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
   // "bukhar ki goli": English glosses of complaints widen the search ("fever tablet"); they never pick.
   const glosses = symptomGlosses(text);
   const query = glosses.length ? `${text} (${glosses.join(', ')})` : text;
-  const products = await hybridSearchProducts(state.data, query, [...words, ...glosses.flatMap((g) => g.split(' '))], { semantic: opts.semantic, kindsOf: opts.kindsOf, signal: opts.signal });
-  const context = turnContext(state.data, state.ctx?.lastCustomerId ?? null);
-  const found = findCustomer(state.data, words);
-  // The customer being discussed is always offered, so "unke naam", "her account" can refer to them.
-  const customers = context.focusCustomer && !found.some((c) => c.id === context.focusCustomer!.id) ? [...found, context.focusCustomer] : found;
-  // The model sees short labels (p1, c1), not the shop's ids: a 4B model garbles long ids
-  // ("prod_161dfb81-…") when copying them. Its answer is mapped back before validation.
-  const short = shortLabels(products, customers, context);
-  let raw: unknown;
-  // A stalled model must not hold the counter: after LLM_TURN_LIMIT_MS the parser's answer stands, whatever the
-  // provider does with its own timeout (the slowest normal turn in the benchmarks is about 7.5 s).
+  // A stalled model or search must not hold the counter: after LLM_TURN_LIMIT_MS from here (search and model
+  // together) the parser's answer stands, whatever the provider does with its own timeout.
   const ctl = new AbortController();
   opts.signal?.addEventListener('abort', () => ctl.abort());
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -404,13 +395,29 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
       reject(new Error('the local AI took too long'));
     }, LLM_TURN_LIMIT_MS);
   });
+  limit.catch(() => undefined);
+  let products: Awaited<ReturnType<typeof hybridSearchProducts>>;
+  try {
+    products = await Promise.race([hybridSearchProducts(state.data, query, [...words, ...glosses.flatMap((g) => g.split(' '))], { semantic: opts.semantic, kindsOf: opts.kindsOf, signal: ctl.signal }), limit]);
+  } catch {
+    clearTimeout(timer);
+    return { ...det, via: 'basic', rejected: 'unavailable' };
+  }
+  const context = turnContext(state.data, state.ctx?.lastCustomerId ?? null);
+  const found = findCustomer(state.data, words);
+  // The customer being discussed is always offered, so "unke naam", "her account" can refer to them.
+  const customers = context.focusCustomer && !found.some((c) => c.id === context.focusCustomer!.id) ? [...found, context.focusCustomer] : found;
+  // The model sees short labels (p1, c1), not the shop's ids: a 4B model garbles long ids
+  // ("prod_161dfb81-…") when copying them. Its answer is mapped back before validation.
+  const short = shortLabels(products, customers, context);
+  let raw: unknown;
   try {
     raw = short.back(await Promise.race([opts.llm.completeJson(buildMessages(text, short.products, short.customers, opts.history ?? [], short.context, glosses), LLM_TURN_LIMIT_MS, ctl.signal), limit]));
   } catch {
-    return { ...det, via: 'basic', rejected: 'unavailable' };
-  } finally {
     clearTimeout(timer);
+    return { ...det, via: 'basic', rejected: 'unavailable' };
   }
+  clearTimeout(timer);
   const grounding: Grounding = {
     productIds: new Set(products.map((p) => p.id)),
     customerIds: new Set(customers.map((c) => c.id)),
@@ -427,6 +434,16 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
       ? { action: 'choose', productIds: p.items.map((i) => i.productId), qty: null, unit: null }
       : p,
   );
+  // The quantity or amount the parser heard ("sava kilo", "50 ka") is kept: the model only chooses the product.
+  const heard = det.ctx.pending?.kind === 'choose_product' ? det.ctx.pending.parsed : null;
+  if (heard && (heard.qtyMilli !== null || heard.pricePaise !== null)) {
+    for (const p of steps) {
+      if (p.action === 'add_items' && p.items.length === 1) {
+        p.items[0] = { ...p.items[0], qty: heard.qtyMilli === null ? null : heard.qtyMilli / 1000, unit: heard.unit ?? p.items[0].unit, price: heard.pricePaise === null ? null : heard.pricePaise / 100, priceKind: heard.pricePaise === null ? null : heard.priceKind };
+      }
+      if (p.action === 'choose') Object.assign(p, { qty: heard.qtyMilli === null ? p.qty : heard.qtyMilli / 1000, unit: heard.unit ?? p.unit });
+    }
+  }
   const cmds = steps.map((p) => toCommand(p, text, products, customers, opts.source ?? 'text', opts.confidence, state.data.settings.lang));
   if (cmds.some((c) => !c)) return { ...det, via: 'parser', rejected: 'nothing' };
   // Run the steps in order through the executor, exactly as if each were said.

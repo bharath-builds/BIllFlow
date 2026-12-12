@@ -22,11 +22,11 @@ import { glueNumberedNames, gluedName } from './numberedNames';
 import { isVariantToken, markSizes, variantLabel, variantWords } from './variants';
 import { keySimilarity, nativeStem, ngrams, phoneticKey, rankCandidates, type FuzzyCandidate } from './matcher';
 import { containsPhrase, findPhrase, normalize, stripPhrase, tokenize } from './normalizer';
-import { foldNumbers, type Token } from './numbers';
+import { lookupUnit, foldNumbers, type Token } from './numbers';
 import { ME_WORDS, DEMONSTRATIVES, LAST, MORE, NEGATION, POINTED, PRONOUNS, references, SAME } from './references';
-import { detectReport, detectSplit } from './finaleParse';
+import { detectReport, detectSplit, HALF_WORDS } from './finaleParse';
 import { displayName, nameFromReply, newCustomerRequest, notNewCustomer } from './languages/newCustomer';
-import { asksPrice, asksReadBill, asksStock, generalInsight } from './languages/insights';
+import { asksAvailable, asksPrice, asksReadBill, asksStock, generalInsight } from './languages/insights';
 import { CONTINUE, EXPLAIN, GREETING, isRefund, isWhole, LAST_BILL, PAUSE, REPEAT, saysAny, saysMinus, THANKS, unsupportedKind } from './languages/conversation';
 
 export interface ParseContext {
@@ -712,6 +712,9 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   // "-50", "minus 50": never read as a positive amount of money.
   if (saysMinus(raw, normalized) && amountPaise !== undefined) return make('UNKNOWN', { negativeAmount: true });
   if (isWholeReply(words, lex.keywords.confirm, lex)) return make('CONFIRM');
+  // "nahi nahi, do", "no no, three", "కాదు కాదు రెండు": a correction of the quantity just said, not "cancel".
+  const corrected = repeatedCorrection(tokens);
+  if (corrected) return make('UPDATE_QUANTITY', { ref: 'last', target: { ...emptyItem(raw), ...corrected } });
   if (isWholeReply(words, lex.keywords.cancel, lex)) return make('CANCEL');
   // "dobara bolo", "repeat that", "మళ్ళీ చెప్పు": say the last reply again. Checked before "ek aur"
   // style references, so a repeat request never adds to the bill.
@@ -748,13 +751,17 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     });
   }
   const refs = references(words);
+  // "ఒక మంచి పాట వినిపించు", "gaana sunao": a request BillFlow does not do is said plainly, before any product
+  // is guessed from its words. Only an exact product name in the sentence ("ek Song chocolate") outweighs it.
+  const notOurs = unsupportedKind(normalized);
+  if (notOurs && notOurs !== 'send_money' && !words.some((w) => match([w]).score >= 0.99)) return make('UNSUPPORTED', { unsupported: notOurs });
   // "305 ka bill, 100 cash mila, baaki Ramesh ke khate mein": part paid now, the rest elsewhere.
   const split = detectSplit(normalized, lex, UPI_WORDS, (after) => !!resolveCustomer(foldNumbers(tokenize(after), lex), lex, match, ctx.customers, ctx.learned)?.customerId);
   // Part paid now and "the rest" somewhere unclear: never saved as a full cash or UPI bill.
   if (!split && findPhrase(normalized, lex.keywords.splitRest) && (has('cash') || findPhrase(normalized, UPI_WORDS)) && /\d/.test(tokens.filter((t) => t.type === 'num').map((t) => String(t.value)).join(''))) return make('UNKNOWN');
   if (split) {
     return make('SAVE_SPLIT_BILL', {
-      amountPaise: rupeesToPaise(split.paidRupees),
+      ...(split.paidHalf ? { paidHalf: true } : { amountPaise: rupeesToPaise(split.paidRupees) }),
       paidMethod: split.paidMethod,
       restMethod: split.restMethod,
       ...(split.statedTotalRupees !== null ? { statedTotalPaise: rupeesToPaise(split.statedTotalRupees) } : {}),
@@ -787,13 +794,17 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   // "price of rice", "doodh ka rate kya hai", "do kilo cheeni kitne ki", "stock of rice": a question
   // about one product, with no money said. Answered without touching the bill (it used to add the item).
   const moneySaid = tokens.some((t, i) => t.type === 'cur' && (tokens[i - 1]?.type === 'num' || tokens[i + 1]?.type === 'num'));
-  if (!has('remove') && !moneySaid && (asksPrice(normalized) || asksStock(normalized))) {
+  // "ghee hai na?", "బెల్లం ఉందా": availability, asked with no quantity, is a stock question too.
+  const available = !tokens.some((t) => t.type === 'num') && asksAvailable(normalized);
+  if (!has('remove') && !moneySaid && (asksPrice(normalized) || asksStock(normalized) || available)) {
     const asked = withoutCustomerWords(parseItems(tokens, lex, match, normalized, ctx.variants), ctx.customers);
     const one = asked.length === 1 ? asked[0] : null;
     if (one?.match.productId && one.match.score >= MATCH_CONFIDENT && one.pricePaise === null) {
-      if (asksStock(normalized)) return make('INSIGHT', { insight: 'stock', target: one });
+      if (asksStock(normalized) || (available && !asksPrice(normalized))) return make('INSIGHT', { insight: 'stock', target: one });
       return make('PRICE_QUERY', { target: one });
     }
+    // A price or stock question never adds to the bill, even when the product is not clear.
+    if (!tokens.some((t) => t.type === 'num') && asked.some((i) => i.match.productId)) return make('UNKNOWN');
   }
   if (has('reminder')) return make('GENERATE_REMINDER', { customer: customer() });
   // "aaj ka hisaab" is the day's summary; "Ramesh ka hisaab" a customer's balance.
@@ -819,6 +830,8 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     if (refs.pronoun && !c?.customerId && !c?.suggestedId) return make('RECORD_PAYMENT', { byPronoun: true, amountPaise, paidMethod: 'cash', ...(c ? { customer: c } : {}) });
     if (c) return make('RECORD_PAYMENT', { customer: c, amountPaise, paidMethod: 'cash' });
   }
+  // "half on account" with the other half unclear: never put the whole bill on the account.
+  if (has('credit') && words.some((w, i) => HALF_WORDS.has(w) && !lookupUnit(words[i + 1] ?? '', lex) && !match([words[i + 1] ?? '']).productId)) return make('UNKNOWN');
   if (has('credit')) {
     // "do surf aur ek vim, sab Ramesh ke khate mein": the items go on the bill first. Only items
     // said with a quantity ("do surf", "ek vim"): in "khate mein daal do", "daal" means "put", not dal.
@@ -901,7 +914,8 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   }
   // "Ramesh ko 500 bhej do", "gaana sunao", "sab delete karo": not something BillFlow does.
   // Said plainly instead of reading the words as a product called "Ramesh" or "Mujhe".
-  const unsupported = !productItems.some((i) => i.match.score >= MATCH_CONFIDENT && i.qtyMilli !== null) ? unsupportedKind(normalized) : null;
+  // Only an exact product name outweighs a "not supported" word: "ek gaana sunao" is never a guessed product.
+  const unsupported = !productItems.some((i) => i.match.score >= 0.99 && i.qtyMilli !== null) ? unsupportedKind(normalized) : null;
   if (unsupported) return make('UNSUPPORTED', { unsupported });
   if (items.length) return make(items.length > 1 ? 'ADD_MULTIPLE_ITEMS' : 'ADD_ITEM', { items });
   // Only the total word ("total", "total kitna hua", "what is the total"), no number: the bill's total.
@@ -941,6 +955,20 @@ function negatedFirst(items: ParsedItem[], words: string[]): ParsedItem[] {
     return k < 0 ? Infinity : Math.abs(k + (k < neg ? i.name.split(' ').length - 1 : 0) - neg);
   };
   return at(items[1]) < at(items[0]) ? [items[1], items[0]] : items;
+}
+
+/** Only correction words, then one quantity: "nahi nahi, do", "no, 3 kilo", "వద్దు వద్దు, నాలుగు". */
+function repeatedCorrection(tokens: Token[]): { qtyMilli: number; unit: ParsedItem['unit'] } | null {
+  const rest = tokens.filter((t) => t.type !== 'sep');
+  let i = 0;
+  while (i < rest.length && rest[i].type === 'word' && NEGATION.has((rest[i] as Extract<Token, { type: 'word' }>).text)) i++;
+  if (i === 0 || i === rest.length) return null;
+  const q = rest[i];
+  const unit = rest[i + 1]?.type === 'unit' ? (rest[i + 1] as Extract<Token, { type: 'unit' }>).unit : null;
+  if (i + (unit ? 2 : 1) !== rest.length) return null;
+  if (q.type === 'num' && q.value > 0) return { qtyMilli: Math.round(q.value * 1000), unit };
+  if (q.type === 'word' && (q.text === 'do' || q.text === 'दो')) return { qtyMilli: 2000, unit };
+  return null;
 }
 
 function bareQuantity(tokens: Token[], raw: string): ParsedItem | null {

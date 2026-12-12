@@ -427,6 +427,8 @@ export interface VoiceCommand {
   restMethod?: PaymentMethod;
   /** SAVE_SPLIT_BILL: the bill total the shopkeeper said ("bill 305"), checked against the real total. */
   statedTotalPaise?: number;
+  /** SAVE_SPLIT_BILL: "aadha cash, aadha udhaar": half the bill is paid now. */
+  paidHalf?: boolean;
   /** REPORT_QUERY */
   metric?: ReportMetric;
   period?: ReportPeriod;
