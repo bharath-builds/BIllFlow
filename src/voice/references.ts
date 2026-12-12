@@ -52,15 +52,36 @@ export const NEGATION = set(
   ['না', 'na', 'নয়'],
 );
 
-/** "his / her / their": the customer just talked about. */
+/** "his / her / their", "usne / he / అతను": the customer just talked about. */
 export const PRONOUNS = set(
   ['unke', 'unka', 'unki', 'unko', 'inke', 'inka', 'inki', 'uske', 'uska', 'uski', 'usko', 'iske', 'iska', 'iski', 'isko',
-    'उनके', 'उनका', 'उनकी', 'उनको', 'इनके', 'इनका', 'इनकी', 'उसके', 'उसका', 'उसकी', 'इसके', 'इसका'],
-  ['his', 'her', 'their', 'them', 'him', 'she', 'he'],
-  ['ayana', 'aame', 'aayana', 'valla', 'ఆయన', 'ఆమె', 'ఆయనకి', 'ఆమెకి', 'వాళ్ళ', 'ఆయన', 'వారి'],
-  ['அவங்க', 'அவர்', 'அவங்களுக்கு', 'அவருக்கு'],
-  ['त्यांच्या', 'त्यांचे', 'त्याच्या', 'तिच्या'],
-  ['ওনার', 'তার', 'ওর', 'ওনাকে'],
+    'usne', 'isne', 'unhone', 'inhone', 'unne', 'inne', 'usney', 'isney',
+    'उनके', 'उनका', 'उनकी', 'उनको', 'इनके', 'इनका', 'इनकी', 'उसके', 'उसका', 'उसकी', 'इसके', 'इसका', 'उसने', 'इसने', 'उन्होंने', 'इन्होंने', 'उन्होने', 'इन्होने'],
+  ['his', 'her', 'their', 'them', 'him', 'she', 'he', 'they'],
+  ['ayana', 'aame', 'aayana', 'valla', 'atanu', 'athanu', 'aavida', 'vaadu', 'vallu', 'ఆయన', 'ఆమె', 'ఆయనకి', 'ఆమెకి', 'వాళ్ళ', 'వారి', 'అతను', 'అతడు', 'ఆవిడ', 'వాడు', 'వాళ్ళు', 'వారు', 'అతని', 'ఆమెది'],
+  ['அவங்க', 'அவர்', 'அவங்களுக்கு', 'அவருக்கு', 'அவன்', 'அவள்', 'அவரு', 'avar', 'avanga', 'avan', 'aval'],
+  ['त्यांच्या', 'त्यांचे', 'त्याच्या', 'तिच्या', 'त्याने', 'तिने', 'त्यांनी', 'tyane', 'tine', 'tyanni'],
+  ['ওনার', 'তার', 'ওর', 'ওনাকে', 'ও', 'উনি', 'সে', 'তিনি', 'ওনি', 'uni', 'she'],
+);
+
+/** "mujhe / mere ko / me / నాకు": the shopkeeper, never a customer's name. */
+export const ME_WORDS = set(
+  ['mujhe', 'mujhko', 'mere', 'mereko', 'mera', 'meri', 'hume', 'humein', 'hamein', 'humko', 'मुझे', 'मुझको', 'मेरे', 'मेरेको', 'मेरा', 'मेरी', 'हमें', 'हमको'],
+  ['me', 'my', 'us', 'i'],
+  ['naaku', 'naku', 'maaku', 'నాకు', 'మాకు', 'నా'],
+  ['enakku', 'engalukku', 'எனக்கு', 'எங்களுக்கு'],
+  ['mala', 'amhala', 'मला', 'आम्हाला'],
+  ['amake', 'amader', 'আমাকে', 'আমায়', 'আমাদের'],
+);
+
+/** "remove that", "use hata do", "அதை எடுத்துடுங்க": the thing just added. */
+export const POINTED = set(
+  ['use', 'ise', 'isse', 'usse', 'isko', 'usko', 'woh wala', 'yeh wala', 'उसे', 'इसे', 'इसको', 'उसको'],
+  ['that', 'it', 'this', 'that one', 'this one'],
+  ['adi', 'adhi', 'danni', 'dhanni', 'అది', 'దాన్ని', 'దీన్ని', 'ఇది'],
+  ['அதை', 'அத', 'இதை', 'atha', 'athai', 'அது'],
+  ['ते', 'तो', 'ती', 'हे', 'ते पण'],
+  ['ওটা', 'ওটাকে', 'এটা', 'এটাকে', 'ota', 'eta'],
 );
 
 /** "this bill", "yeh", "ఈ బిల్లు": pointing words, never a customer's name. */
@@ -85,7 +106,7 @@ export interface References {
 }
 
 /** "ek aur", "aur ek", "one more": two words that together mean another one. */
-const MORE_PAIRS = ['ek aur', 'aur ek', 'एक और', 'और एक', 'one more', 'ek or'];
+const MORE_PAIRS = ['ek aur', 'aur ek', 'एक और', 'और एक', 'one more', 'ek or', 'do aur', 'teen aur', 'दो और', 'तीन और', 'two more', 'three more'];
 
 export function references(words: string[]): References {
   const has = (s: Set<string>) => words.some((w) => s.has(w));

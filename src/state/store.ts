@@ -5,7 +5,7 @@ import { createCustomer, LedgerError, loadBillForEdit, moveBillToCustomer, updat
 import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { assist } from '../assistant/assist';
-import { getDevice, llmProvider, semanticIndex, setAiHealth } from '../assistant/device';
+import { getDevice, llmProvider, resetVoiceDefaults, semanticIndex, setAiHealth } from '../assistant/device';
 import { createEmptyData, createSeedData } from '../data/seed';
 import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
@@ -17,7 +17,7 @@ import { navigate } from './router';
 import { turns } from '../ai/turns';
 import { turnMessages } from '../voice/languages/turns';
 
-export type VoiceStatus = 'idle' | 'listening' | 'processing' | 'clarify' | 'speaking' | 'success' | 'error';
+export type VoiceStatus = 'idle' | 'listening' | 'transcribing' | 'processing' | 'clarify' | 'speaking' | 'success' | 'error';
 
 export interface Exchange {
   id: number;
@@ -567,6 +567,9 @@ export function resetDemoData() {
  * Products and regular customers are added on the next step, like a real shop's catalogue.
  */
 export function startDemoShop(settings: ShopSettings) {
+  // Every demo starts with the default voices: the browser's voice for Hindi and English, OmniVoice for the rest.
+  resetVoiceDefaults();
+  settings = { ...settings, voiceURI: null };
   clearData(); // the demo key
   const empty = createEmptyData(Date.now(), settings);
   switchScope('demo', { ...empty, settings: { ...settings, onboarded: true, demoMode: true } });

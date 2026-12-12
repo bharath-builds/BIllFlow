@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NATURAL_VOICES, naturalAvailable, resetNaturalHealth, speakNatural, speechPieces, stopNatural, warmAllNatural, warmNatural } from '../src/voice/naturalVoice';
+import { usesNaturalVoice } from '../src/assistant/device';
+import type { Lang } from '../src/types';
 
 /** A fake voice service: answers each /synth after `delay` ms, or fails on the listed pieces. */
 function service(opts: { delay?: number; failOn?: string[]; status?: number } = {}) {
@@ -145,7 +147,7 @@ describe('warmNatural', () => {
 });
 
 describe('warmAllNatural', () => {
-  it("warms the shop's language first, then the other five, and reports which are ready", async () => {
+  it("warms the shop's language first, then the other OmniVoice languages (Hindi and English use the browser's voice)", async () => {
     const order: string[] = [];
     const impl = (async (_url: string, init?: RequestInit) => {
       const { lang } = JSON.parse(String(init?.body)) as { lang: string };
@@ -153,7 +155,20 @@ describe('warmAllNatural', () => {
       return new Response('{}', { status: lang === 'ta' ? 503 : 200 });
     }) as typeof fetch;
     const ready = await warmAllNatural('http://x', 'te', impl);
-    expect(order).toEqual(['te', 'hi', 'en', 'ta', 'mr', 'bn']);
-    expect(ready).toEqual(['te', 'hi', 'en', 'mr', 'bn']);
+    expect(order).toEqual(['te', 'ta', 'mr', 'bn']);
+    expect(ready).toEqual(['te', 'mr', 'bn']);
+  });
+});
+
+describe('which voice each language uses by default', () => {
+  const tts = { natural: true, url: 'http://x' };
+  it('Hindi and English: the browser voice; Telugu, Tamil, Marathi, Bengali: OmniVoice', () => {
+    expect(['hi', 'en', 'te', 'ta', 'mr', 'bn'].map((l) => usesNaturalVoice(l as Lang, tts))).toEqual([false, false, true, true, true, true]);
+    for (const l of ['te', 'ta', 'mr', 'bn'] as const) expect(NATURAL_VOICES[l].voice).toBe('omnivoice:female');
+  });
+  it('a choice in Settings applies to that language only', () => {
+    expect(usesNaturalVoice('hi', { ...tts, byLang: { hi: true } })).toBe(true);
+    expect(usesNaturalVoice('te', { ...tts, byLang: { hi: true } })).toBe(true);
+    expect(usesNaturalVoice('te', { ...tts, byLang: { te: false } })).toBe(false);
   });
 });

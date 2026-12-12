@@ -17,8 +17,11 @@ Said plainly, so nothing on stage over-promises. Each item says what happens ins
 | A product name the shop doesn't sell ("mirchi" alone) | "Samajh nahi aaya", nothing added | None |
 | An ambiguous name ("tel" in a shop that sells three oils) | Asks which one, with prices | None |
 | "aadha kilo" with no product and no earlier line | Declined, nothing changed | None |
-| Tamil, Marathi, Bengali | Lower parser accuracy than hi/en/te (held-out: 16–17 of 25 correct, 0 wrong). Replies in these languages are partly English | None: unclear lines ask or decline |
-| Fresh-set case "the brown sweetener instead of sugar" | Adds sugar (should be jaggery). The one wrong verdict in 150 held-out sentences | Wrong product at its correct price; visible on the bill, removable |
+| Tamil, Marathi, Bengali | Lower parser accuracy than hi/en/te on indirect and multi-part sentences (0 wrong). All replies, including reports, prices and insights, are now in the language itself | None: unclear lines ask or decline |
+| "the brown sweetener instead of sugar", "cheeni ki jagah gud" | The product after "instead of" / before "ki jagah" is never added. If nothing else is recognised it says it didn't understand (with local AI on, the model may name jaggery) | None |
+| "ek aur kurkure" for a product the shop does not stock | Asks Kurkure's rate (fixed 12 Dec; it used to add one to the last line) | None |
+| A credit sale for a name that is not a customer yet, in one sentence ("give Priya 2 kg rice on credit") | "The bill is empty"; nothing changes | None. Bill first, then "Priya ke khate mein" |
+| "add kurkure" (no quantity, product not stocked) | Parser does not understand; the local AI is asked if on | None. "2 kurkure" or "ek aur kurkure" asks the rate |
 | Open conversation | Greetings, thanks, repeat, pause, "what did you do", last bill, and unsupported requests are handled. Anything else gets "not understood" | None |
 
 ## Voice

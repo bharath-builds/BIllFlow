@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { businessOf } from '../domain/business';
 import { profileOf } from '../data/businesses';
-import { ArrowRight, Hand, Keyboard, Mic, MicOff, RotateCcw, SendHorizontal, Sparkles, Volume2, X } from 'lucide-react';
+import { ArrowRight, Hand, Keyboard, Loader2, Mic, MicOff, RotateCcw, SendHorizontal, Sparkles, Volume2, X } from 'lucide-react';
 import { closeAssistant, markDemoStep, useStore, type Exchange } from '../state/store';
 import { cancelVoice, replay, startListening, stopListening, submitTyped } from '../state/voiceController';
 import { getPack } from '../voice/languages';
+import { LISTENING_COPY } from '../voice/languages/listening';
+import type { Lang } from '../types';
 import { MicButton } from './MicButton';
 import { PendingPanel } from './PendingPanel';
 import { Sheet } from './ui';
@@ -98,7 +100,7 @@ function ExchangeView({ ex, latest, speaking }: { ex: Exchange; latest: boolean;
 }
 
 /** While the microphone is open: the words as they arrive, with clear Cancel and Done. */
-function ListeningCard({ interim, label }: { interim: string; label: string }) {
+function ListeningCard({ interim, label, lang }: { interim: string; label: string; lang: Lang }) {
   return (
     <div className="anim-rise relative mt-4 overflow-hidden rounded-[1.5rem] bg-emerald-deep px-5 pt-5 pb-4 text-paper" aria-live="polite">
       <p className="relative flex items-center gap-2 text-[0.7rem] font-semibold tracking-[0.16em] text-emerald-tint/80 uppercase">
@@ -113,8 +115,8 @@ function ListeningCard({ interim, label }: { interim: string; label: string }) {
           ))}
         </span>
       </p>
-      <p className="relative mt-3 min-h-[3.4rem] font-serif text-[1.65rem] leading-snug break-words italic" data-testid="interim">
-        {interim || 'Speak now…'}
+      <p className="relative mt-3 min-h-[3.4rem] font-serif text-[1.65rem] leading-snug break-words italic" lang={lang} data-testid="interim">
+        {interim || LISTENING_COPY[lang].speakNow}
       </p>
       <div className="relative mt-4 grid grid-cols-[auto_1fr] gap-2">
         <button
@@ -164,10 +166,10 @@ export function AssistantSheet() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' });
-  }, [exchanges.length, voice.status]);
+  }, [exchanges.length, voice.status, voice.interim]);
 
   const close = () => {
-    if (voice.status === 'listening') cancelVoice();
+    if (voice.status === 'listening' || voice.status === 'transcribing' || voice.status === 'processing') cancelVoice();
     closeAssistant();
   };
 
@@ -179,6 +181,8 @@ export function AssistantSheet() {
   };
 
   const listening = voice.status === 'listening';
+  const processing = voice.status === 'processing' || voice.status === 'transcribing';
+  const processingLabel = voice.status === 'transcribing' ? LISTENING_COPY[lang].transcribing : LISTENING_COPY[lang].working;
   const title = listening ? pack.ui.listening : 'Assistant';
 
   return (
@@ -243,7 +247,7 @@ export function AssistantSheet() {
           ))}
         </ol>
       ) : (
-        !listening && (
+        !listening && !processing && (
           <div className="pt-1">
             <p className="text-ink-2">Speak or type a command — or say “help”. Try:</p>
             <ul className="mt-3 flex flex-wrap gap-2">
@@ -259,10 +263,32 @@ export function AssistantSheet() {
         )
       )}
 
-      {listening && <ListeningCard interim={voice.interim} label={`${pack.ui.listening.replace(/[.…]+$/, '')} · ${pack.label}`} />}
+      {listening && <ListeningCard interim={voice.interim} lang={lang} label={`${pack.ui.listening.replace(/[.…]+$/, '')} · ${pack.label}`} />}
+
+      {processing && (
+        <div className="anim-rise mt-4" aria-live="polite" data-testid="speech-processing">
+          {voice.interim && (
+            <div className="mb-2.5 flex flex-col items-end pl-10">
+              <span className="mb-1 inline-flex items-center gap-1 text-[0.72rem] text-ink-3">
+                <Mic size={12} aria-hidden /> You said
+              </span>
+              <p className="max-w-full rounded-[1.25rem] rounded-br-md bg-ink px-4 py-2.5 text-[1rem] break-words text-paper" lang={lang} data-testid="processing-transcript">
+                {voice.interim}
+              </p>
+            </div>
+          )}
+          <div className="flex items-center gap-2 rounded-2xl border border-line bg-paper px-4 py-3">
+            <Loader2 size={18} className="shrink-0 animate-spin text-emerald" aria-hidden />
+            <p className="flex-1 text-sm text-ink-2" lang={lang}>{processingLabel}</p>
+            <button type="button" onClick={cancelVoice} className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm text-ink-3 hover:bg-sand">
+              <X size={15} aria-hidden /> Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       <PendingPanel />
-      {nextDemo >= 0 && demoDone.length > 0 && !listening && (
+      {nextDemo >= 0 && demoDone.length > 0 && !listening && !processing && (
         <button type="button" onClick={runNextDemo} className="mt-4 flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-dashed border-line-strong px-4 py-2 text-left hover:bg-sand" data-testid="demo-next">
           <span className="min-w-0">
             <span className="eyebrow block">Next demo step · text simulation</span>

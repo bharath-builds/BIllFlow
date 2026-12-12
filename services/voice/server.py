@@ -341,10 +341,16 @@ class IndicConformerStt:
 
     def _load(self):
         if self._model is None:
+            import torch
             from transformers import AutoModel  # imported lazily: torch is heavy
 
+            # The upstream loader starts an ONNX thread pool for every RNNT
+            # language head. This service uses CTC only: release the unused
+            # sessions so live previews do not compete with dozens of idle pools.
+            torch.set_num_threads(2)
             self._model = AutoModel.from_pretrained(self.REPO, trust_remote_code=True)
             self._model.eval()
+            self._model.models = {name: self._model.models[name] for name in ("preprocessor", "encoder", "ctc_decoder")}
         return self._model
 
     def transcribe(self, audio: np.ndarray, lang: str) -> str:

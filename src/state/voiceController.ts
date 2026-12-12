@@ -5,14 +5,14 @@ import { speak, stopSpeaking } from '../voice/synthesis';
 import { speakNatural } from '../voice/naturalVoice';
 import { toSpeechText } from '../voice/speechText';
 import { toSpokenText } from '../voice/spoken';
-import type { CommandResult } from '../types';
-import { getDevice, setSttHealth } from '../assistant/device';
+import type { CommandResult, Lang } from '../types';
+import { getDevice, setSttHealth, usesNaturalVoice } from '../assistant/device';
 import { vocabularyPrompt, whisperListen, whisperReachable } from '../voice/whisper';
 import { INDIC_STT_LANGS, indicListen, indicSttReachable } from '../voice/indicStt';
 import type { ListenHandlers } from '../voice/recognition';
 import { turns } from '../ai/turns';
 import { watchForBargeIn } from '../voice/bargeIn';
-import { bestHeard, getState, openAssistant, setVoice, submitText, submitTextAssisted } from './store';
+import { bestHeard, getState, openAssistant, setVoice, subscribe, submitText, submitTextAssisted } from './store';
 import { markFirstAudio, markSpeechEnd } from './metrics';
 import { onAudioStart } from '../voice/audioStart';
 import { voiceErrors } from '../voice/languages/turns';
@@ -56,6 +56,21 @@ export const HANDS_FREE_IDLE_MS = 60_000;
 let lastHeard = 0;
 /** The shopkeeper tapped Stop during this listen: silence then ends hands-free listening instead of listening again. */
 let stopTapped = false;
+let listenId = 0;
+type ListenTurn = { id: number; lang: Lang; scope: ReturnType<typeof getState>['scope'] };
+const isCurrentListen = (turn: ListenTurn) => turn.id === listenId && turn.lang === getState().data.settings.lang && turn.scope === getState().scope;
+
+// A recognizer's language cannot change mid-session. Discard the old session
+// immediately when the shop or its speaking language changes.
+let observedLang = getState().data.settings.lang;
+let observedScope = getState().scope;
+subscribe(() => {
+  const state = getState();
+  if (observedLang === state.data.settings.lang && observedScope === state.scope) return;
+  observedLang = state.data.settings.lang;
+  observedScope = state.scope;
+  cancelVoice();
+});
 
 /** Voice errors in the shop's language (Hindi, English, Telugu written out; others in English). */
 const errorText = (code: RecognitionErrorCode): string => voiceErrors(getState().data.settings.lang)[code];
@@ -70,11 +85,12 @@ export async function say(message: string): Promise<boolean> {
   // Amounts and quantities become words first, so no voice can misread a price.
   const text = toSpeechText(toSpokenText(message, lang), lang);
   const { tts } = getDevice().settings;
-  if (tts.natural) {
+  if (usesNaturalVoice(lang, tts)) {
     const r = await speakNatural(text, { url: tts.url, lang, rate: speechRate });
     if (r.status === 'done') return true;
     if (r.status === 'stopped') return false;
     // The natural voice could not finish: the device voice says what is left, so nothing is lost.
+    console.warn(`[voice] ${lang}: natural voice failed (${r.reason}); the device voice reads the rest.`);
     return speak(r.rest, locale(), { voiceURI, rate: speechRate });
   }
   return speak(text, locale(), { voiceURI, rate: speechRate });
@@ -121,6 +137,7 @@ export async function respond(result: CommandResult | null | undefined) {
 
 /** `continuing` is the conversation listening again by itself; otherwise the shopkeeper pressed the mic. */
 export function startListening(continuing = false) {
+  const turn: ListenTurn = { id: ++listenId, lang: getState().data.settings.lang, scope: getState().scope };
   stopTapped = false;
   if (!continuing) {
     haptic(8);
@@ -128,25 +145,30 @@ export function startListening(continuing = false) {
     lastHeard = Date.now();
   }
   stopSpeaking();
+  turns.cancel();
   session?.abort();
+  session = null;
   openAssistant(false);
   const { stt } = getDevice().settings;
-  const lang = getState().data.settings.lang;
-  if (stt.indic && INDIC_STT_LANGS.includes(lang) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
+  const lang = turn.lang;
+  // Every language listens the same way as Hindi: the browser's recognition, which copes best with a noisy
+  // counter. IndicConformer on this computer is used when switched on in Settings, or with no internet.
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if ((stt.indic || offline) && INDIC_STT_LANGS.includes(lang) && typeof navigator !== 'undefined' && navigator.mediaDevices) {
     setVoice({ status: 'listening', interim: '', error: null });
-    // Telugu: IndicConformer in the speech service on this computer, if it answers within 1.5 s.
+    // IndicConformer in the speech service on this computer, if it answers within 1.5 s.
     void cachedReachable(`indic|${stt.indicUrl}|${lang}`, () => indicSttReachable(stt.indicUrl, lang)).then((ok) => {
-      if (getState().voice.status !== 'listening') return;
-      if (ok) session = indicListen(stt.indicUrl, lang, handlers());
-      else otherListen();
+      if (!isCurrentListen(turn) || getState().voice.status !== 'listening') return;
+      if (ok) session = indicListen(stt.indicUrl, lang, handlers(turn));
+      else otherListen(turn);
     });
     return;
   }
-  otherListen();
+  otherListen(turn);
 }
 
 /** Whisper on this computer if chosen and answering, else the browser's recognition. */
-function otherListen() {
+function otherListen(turn: ListenTurn) {
   const { stt } = getDevice().settings;
   // Offline, the browser's recognition (Chrome sends audio to a server) cannot work: Whisper on
   // this computer is tried even when it is not the chosen engine.
@@ -155,31 +177,37 @@ function otherListen() {
     setVoice({ status: 'listening', interim: '', error: null });
     // Decide within 1.5 s: whisper on this computer, or the browser's recognition.
     void cachedReachable(`whisper|${stt.url}`, () => whisperReachable(stt.url)).then((ok) => {
+      if (!isCurrentListen(turn) || getState().voice.status !== 'listening') return;
       setSttHealth(ok ? 'ok' : 'down');
-      if (getState().voice.status !== 'listening') return;
       const { data } = getState();
-      if (ok) session = whisperListen(stt.url, data.settings.lang, vocabularyPrompt(data), handlers());
+      if (ok) session = whisperListen(stt.url, turn.lang, vocabularyPrompt(data), handlers(turn));
       else if (offline) setVoice({ status: 'error', interim: '', error: voiceErrors(data.settings.lang).offline });
-      else browserListen();
+      else browserListen(turn);
     });
     return;
   }
-  browserListen();
+  browserListen(turn);
 }
 
-function browserListen() {
+function browserListen(turn: ListenTurn) {
   if (!recognitionSupported()) {
     setVoice({ status: 'error', interim: '', error: errorText('unsupported') });
     return;
   }
   setVoice({ status: 'listening', interim: '', error: null });
-  session = listen(locale(), handlers());
+  session = listen(getPack(turn.lang).speechLocale, handlers(turn));
 }
 
-function handlers(): ListenHandlers {
+function handlers(turn: ListenTurn): ListenHandlers {
   return {
-    onInterim: (text) => setVoice({ interim: text }),
+    onInterim: (text) => {
+      if (isCurrentListen(turn)) setVoice({ interim: text });
+    },
+    onTranscribing: () => {
+      if (isCurrentListen(turn)) setVoice({ status: 'transcribing' });
+    },
     onFinal: (heard, confidence, alternatives) => {
+      if (!isCurrentListen(turn)) return;
       session = null;
       lastHeard = Date.now();
       markSpeechEnd();
@@ -189,6 +217,7 @@ function handlers(): ListenHandlers {
       void submitTextAssisted(text, 'voice', text === heard ? confidence : undefined).then(respond);
     },
     onError: (code) => {
+      if (!isCurrentListen(turn)) return;
       session = null;
       if (code === 'aborted') return setVoice({ status: 'idle' });
       if (code === 'no-speech' && conversing) {
@@ -217,6 +246,7 @@ export function stopListening() {
 }
 
 export function cancelVoice() {
+  listenId++;
   conversing = false;
   turns.cancel();
   session?.abort();

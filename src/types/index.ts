@@ -327,6 +327,10 @@ export type Intent =
   | 'RECORD_REFUND'
   /** A request BillFlow does not do ("gaana sunao", "Ramesh ko 500 bhej do"): said plainly, never read as a product. */
   | 'UNSUPPORTED'
+  /** "doodh ka rate kya hai", "price of rice", "how much is sugar": the rate is read out. Changes nothing. */
+  | 'PRICE_QUERY'
+  /** "who owes me the most", "sabse zyada kya bika", "stock of rice", "low stock": read from the books. Changes nothing. */
+  | 'INSIGHT'
   | 'UNKNOWN';
 
 export type ReportMetric = 'sales' | 'cash' | 'upi' | 'credit' | 'repayments' | 'outstanding' | 'bills';
@@ -430,7 +434,13 @@ export interface VoiceCommand {
   negativeAmount?: boolean;
   /** UNSUPPORTED: what kind of request it was, for a fitting reply. */
   unsupported?: 'send_money' | 'entertainment' | 'delete_all' | 'other';
+  /** INSIGHT: which figure was asked for. `stock` uses `target` for the product. */
+  insight?: InsightKind;
+  /** "bill dikhao", "kya kya liya": read the lines back, not just the total. */
+  listItems?: boolean;
 }
+
+export type InsightKind = 'top_debtors' | 'top_products' | 'stock' | 'low_stock';
 
 export type PendingAction =
   | { kind: 'need_rate'; item: Omit<BillItem, 'ratePaise' | 'totalPaise' | 'id'>; queue: ParsedItem[]; /** "50 ka dhaniya" with no known rate: once the rate is said, the quantity is this amount's worth. */ amountPaise?: number }
@@ -452,6 +462,8 @@ export type PendingAction =
   | { kind: 'confirm_uncertain'; itemIds: string[]; learn?: LearnRequest[]; /** Asked because the line is unusually large ("150 litre tel"), not because it was hard to hear. */ large?: boolean }
   | { kind: 'confirm_customer'; heard: string; customerId: string; command: VoiceCommand; learnable: boolean }
   | { kind: 'confirm_learn'; learn: LearnRequest[] }
+  /** "chawal ka rate 70 kar do" with no chawal on the bill: change the saved rate, once confirmed. */
+  | { kind: 'confirm_rate'; productId: string; ratePaise: number }
   | { kind: 'create_product'; draft: ProductDraft; awaiting: 'name' | 'price' | 'unit' | 'confirm' }
   | { kind: 'confirm_reverse'; target: { type: 'bill' | 'payment'; id: string }; reason?: string };
 
@@ -459,6 +471,8 @@ export interface ConversationContext {
   pending: PendingAction | null;
   /** Last customer mentioned; lets "unko yaad dilao" style follow-ups work. */
   lastCustomerId: string | null;
+  /** The bill line last added or changed: "nahi, 3 kilo" corrects this one, not simply the bottom line. */
+  lastItemId?: string;
   /** The last reply said, for "dobara bolo" (repeat). Set by the store after each turn. */
   lastReply?: string;
   /** How the last answer was worked out, for "kaise?" (explain). */

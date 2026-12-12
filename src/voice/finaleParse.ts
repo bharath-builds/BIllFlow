@@ -25,7 +25,7 @@ const nums = (tokens: Token[]) => tokens.flatMap((t, i) => (t.type === 'num' ? [
  * The words after "baaki / rest / migatha" say where the rest goes; the words before say what was paid now.
  * Returns null unless both halves are clear: an unclear split is never guessed.
  */
-export function detectSplit(normalized: string, lex: Lexicon, upiWords: string[]): SplitSaid | null {
+export function detectSplit(normalized: string, lex: Lexicon, upiWords: string[], namesCustomer: (text: string) => boolean = () => false): SplitSaid | null {
   const rest = findPhrase(normalized, lex.keywords.splitRest);
   if (!rest) return null;
   const padded = ` ${normalized} `;
@@ -38,6 +38,8 @@ export function detectSplit(normalized: string, lex: Lexicon, upiWords: string[]
   if (findPhrase(after, lex.keywords.credit) || findPhrase(after, ACCOUNT_WORDS)) restMethod = 'credit';
   else if (findPhrase(after, upiWords)) restMethod = 'upi';
   else if (findPhrase(after, cashWords)) restMethod = 'cash';
+  // "250 cash, put the rest on Murugan": a customer named after "rest" means their account.
+  else if (namesCustomer(after)) restMethod = 'credit';
   if (!restMethod) return null;
   const saidUpi = findPhrase(before, upiWords) !== null;
   const saidPaid = saidUpi || findPhrase(before, cashWords) !== null || findPhrase(before, lex.keywords.paidNow) !== null || findPhrase(before, lex.keywords.payment) !== null;
@@ -79,7 +81,9 @@ export function detectReport(normalized: string, lex: Lexicon, upiWords: string[
       text = stripPhrase(text, phrase);
     }
   }
-  if (!findPhrase(normalized, k.question)) return null;
+  const asked = findPhrase(normalized, k.question) !== null;
+  // "is hafte ki bikri", "sales this week": a past period and a figure are a question even without "kitna".
+  if (!asked && (period === null || period === 'today')) return null;
   // Any amount said (after taking out "7 din") means this is not a question about a figure.
   if (foldNumbers(tokenize(text), lex).some((t) => t.type === 'num')) return null;
   let metric: ReportMetric | null = null;
@@ -90,5 +94,6 @@ export function detectReport(normalized: string, lex: Lexicon, upiWords: string[
   else if (findPhrase(normalized, k.metricCash)) metric = 'cash';
   else if (findPhrase(normalized, k.metricSales)) metric = 'sales';
   if (!metric) return null;
+  if (!asked && (!['sales', 'cash', 'upi', 'repayments'].includes(metric) || findPhrase(normalized, k.credit))) return null;
   return { metric, period: period ?? 'today' };
 }

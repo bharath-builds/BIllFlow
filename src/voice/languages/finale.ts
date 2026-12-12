@@ -173,7 +173,101 @@ const te: FinaleMessages = {
   noBillToCancel: 'రద్దు చేయడానికి బిల్లు లేదు.',
 };
 
-const MESSAGES: Partial<Record<Lang, FinaleMessages>> = { hi, en, te };
+const TA_PERIOD: Record<ReportPeriod, string> = { today: 'இன்று', yesterday: 'நேற்று', week: 'கடந்த 7 நாளில்', month: 'இந்த மாதம்' };
+const MR_PERIOD: Record<ReportPeriod, string> = { today: 'आज', yesterday: 'काल', week: 'गेल्या 7 दिवसांत', month: 'या महिन्यात' };
+const BN_PERIOD: Record<ReportPeriod, string> = { today: 'আজ', yesterday: 'গতকাল', week: 'গত 7 দিনে', month: 'এই মাসে' };
+
+const ta: FinaleMessages = {
+  paidLabel: (m) => (m === 'upi' ? 'UPI-யில்' : 'ரொக்கமாக'),
+  confirmSplit: (t, p, l, d, n, prev, next) => `${t} ரூபாய் பில்: ${p} ரூபாய் ${l}, ${d} ரூபாய் ${n} கணக்கில். முந்தைய பாக்கி ${prev}, புதிய பாக்கி ${next} ரூபாய். சேமிக்கவா?`,
+  splitCreditSaved: (p, l, d, n, b) => `பில் சேமிக்கப்பட்டது. ${p} ரூபாய் ${l}, ${d} ரூபாய் ${n} கணக்கில். மொத்த பாக்கி ${b} ரூபாய்.`,
+  splitPaidSaved: (c, u, t) => `பில் சேமிக்கப்பட்டது. ${c} ரூபாய் ரொக்கம், ${u} ரூபாய் UPI, மொத்தம் ${t} ரூபாய்.`,
+  paidTooMuch: (t) => `பில் ${t} ரூபாய் தான். அதற்கு மேல் பிரித்து வாங்க முடியாது.`,
+  statedTotalMismatch: (s, a) => `நீங்கள் ${s} ரூபாய் சொன்னீர்கள், ஆனால் பில் ${a} ரூபாய். முதலில் பில்லை சரி செய்யுங்கள்.`,
+  quickItem: 'பொருட்கள்',
+  chooseCustomer: (h, list) => `${h} என்ற பெயரில் பலர் உள்ளனர்: ${list}. யார்?`,
+  customerOption: (n, note, b) => `${n}${note ? ` (${note})` : ''}, பாக்கி ${b}`,
+  fullSummary: (s, b, c, u, cr, r) => `இன்று விற்பனை ${s} ரூபாய், ${b} பில்கள். ரொக்கம் ${c}, UPI ${u}, புதிய கடன் ${cr}, வசூல் ${r} ரூபாய்.`,
+  report: (m, p, a, n) => {
+    const P = TA_PERIOD[p];
+    switch (m) {
+      case 'sales': return `${P} விற்பனை ${a} ரூபாய், ${n} பில்கள்.`;
+      case 'cash': return `${P} ரொக்கமாக ${a} ரூபாய் வந்தது, விற்பனையும் வசூலும் சேர்த்து.`;
+      case 'upi': return `${P} UPI-யில் ${a} ரூபாய் வந்தது, ${n} பில்கள்.`;
+      case 'credit': return `${P} புதிய கடன் ${a} ரூபாய், ${n} பில்கள்.`;
+      case 'repayments': return `${P} வசூல் ${a} ரூபாய், ${n} முறை.`;
+      case 'outstanding': return `வாடிக்கையாளர்களின் மொத்த பாக்கி ${a} ரூபாய்.`;
+      case 'bills': return `${P} ${n} பில்கள், மொத்தம் ${a} ரூபாய்.`;
+    }
+  },
+  reportEmpty: (m, p) => {
+    const label: Record<ReportMetric, string> = { sales: 'விற்பனை', cash: 'ரொக்கம்', upi: 'UPI', credit: 'புதிய கடன்', repayments: 'வசூல்', outstanding: 'பாக்கி', bills: 'பில்' };
+    return m === 'outstanding' ? 'யாருக்கும் பாக்கி இல்லை.' : `${TA_PERIOD[p]} ${label[m]} எதுவும் பதிவாகவில்லை.`;
+  },
+  noBillToCancel: 'ரத்து செய்ய பில் இல்லை.',
+};
+
+const mr: FinaleMessages = {
+  paidLabel: (m) => (m === 'upi' ? 'UPI ने' : 'रोख'),
+  confirmSplit: (t, p, l, d, n, prev, next) => `${t} रुपयांचे बिल: ${p} रुपये ${l} मिळाले, ${d} रुपये ${n} च्या खात्यावर. आधीची बाकी ${prev}, नवी बाकी ${next} रुपये. जतन करू?`,
+  splitCreditSaved: (p, l, d, n, b) => `बिल जतन केले. ${p} रुपये ${l}, ${d} रुपये ${n} च्या खात्यावर. एकूण बाकी ${b} रुपये.`,
+  splitPaidSaved: (c, u, t) => `बिल जतन केले. ${c} रुपये रोख आणि ${u} रुपये UPI, एकूण ${t} रुपये.`,
+  paidTooMuch: (t) => `बिल फक्त ${t} रुपयांचे आहे. त्यापेक्षा जास्त विभागून घेता येत नाही.`,
+  statedTotalMismatch: (s, a) => `तुम्ही ${s} रुपये म्हणालात, पण बिल ${a} रुपयांचे आहे. आधी बिल दुरुस्त करा.`,
+  quickItem: 'सामान',
+  chooseCustomer: (h, list) => `${h} नावाचे एकापेक्षा जास्त ग्राहक आहेत: ${list}. कोणते?`,
+  customerOption: (n, note, b) => `${n}${note ? ` (${note})` : ''}, बाकी ${b}`,
+  fullSummary: (s, b, c, u, cr, r) => `आज ${s} रुपयांची विक्री, ${b} बिले. रोख ${c}, UPI ${u}, नवी उधारी ${cr}, उधारी परत ${r} रुपये.`,
+  report: (m, p, a, n) => {
+    const P = MR_PERIOD[p];
+    switch (m) {
+      case 'sales': return `${P} ${a} रुपयांची विक्री, ${n} बिले.`;
+      case 'cash': return `${P} रोख ${a} रुपये आले, विक्री आणि उधारी परत मिळून.`;
+      case 'upi': return `${P} UPI ने ${a} रुपये आले, ${n} बिले.`;
+      case 'credit': return `${P} नवी उधारी ${a} रुपये, ${n} बिले.`;
+      case 'repayments': return `${P} उधारी परत ${a} रुपये, ${n} वेळा.`;
+      case 'outstanding': return `सर्व ग्राहकांची एकूण बाकी ${a} रुपये.`;
+      case 'bills': return `${P} ${n} बिले, एकूण ${a} रुपये.`;
+    }
+  },
+  reportEmpty: (m, p) => {
+    const label: Record<ReportMetric, string> = { sales: 'विक्री', cash: 'रोख', upi: 'UPI', credit: 'नवी उधारी', repayments: 'उधारी परत', outstanding: 'बाकी', bills: 'बिल' };
+    return m === 'outstanding' ? 'कोणाचीही बाकी नाही.' : `${MR_PERIOD[p]} ${label[m]} नोंदलेली नाही.`;
+  },
+  noBillToCancel: 'रद्द करायला बिल नाही.',
+};
+
+const bn: FinaleMessages = {
+  paidLabel: (m) => (m === 'upi' ? 'UPI-তে' : 'নগদে'),
+  confirmSplit: (t, p, l, d, n, prev, next) => `${t} টাকার বিল: ${p} টাকা ${l}, ${d} টাকা ${n}-এর খাতায়। আগের বাকি ${prev}, নতুন বাকি ${next} টাকা। সেভ করব?`,
+  splitCreditSaved: (p, l, d, n, b) => `বিল সেভ হয়েছে। ${p} টাকা ${l}, ${d} টাকা ${n}-এর খাতায়। মোট বাকি ${b} টাকা।`,
+  splitPaidSaved: (c, u, t) => `বিল সেভ হয়েছে। ${c} টাকা নগদ আর ${u} টাকা UPI, মোট ${t} টাকা।`,
+  paidTooMuch: (t) => `বিল মাত্র ${t} টাকার। এর বেশি ভাগ করে নেওয়া যায় না।`,
+  statedTotalMismatch: (s, a) => `আপনি ${s} টাকা বললেন, কিন্তু বিল ${a} টাকার। আগে বিল ঠিক করুন।`,
+  quickItem: 'জিনিস',
+  chooseCustomer: (h, list) => `${h} নামে একাধিক খদ্দের আছেন: ${list}। কোনজন?`,
+  customerOption: (n, note, b) => `${n}${note ? ` (${note})` : ''}, বাকি ${b}`,
+  fullSummary: (s, b, c, u, cr, r) => `আজ ${s} টাকার বিক্রি, ${b}টি বিল। নগদ ${c}, UPI ${u}, নতুন ধার ${cr}, ধার শোধ ${r} টাকা।`,
+  report: (m, p, a, n) => {
+    const P = BN_PERIOD[p];
+    switch (m) {
+      case 'sales': return `${P} ${a} টাকার বিক্রি, ${n}টি বিল।`;
+      case 'cash': return `${P} নগদে ${a} টাকা এসেছে, বিক্রি আর ধার শোধ মিলিয়ে।`;
+      case 'upi': return `${P} UPI-তে ${a} টাকা এসেছে, ${n}টি বিল।`;
+      case 'credit': return `${P} নতুন ধার ${a} টাকা, ${n}টি বিল।`;
+      case 'repayments': return `${P} ধার শোধ ${a} টাকা, ${n} বার।`;
+      case 'outstanding': return `খদ্দেরদের মোট বাকি ${a} টাকা।`;
+      case 'bills': return `${P} ${n}টি বিল, মোট ${a} টাকা।`;
+    }
+  },
+  reportEmpty: (m, p) => {
+    const label: Record<ReportMetric, string> = { sales: 'বিক্রি', cash: 'নগদ', upi: 'UPI', credit: 'নতুন ধার', repayments: 'ধার শোধ', outstanding: 'বাকি', bills: 'বিল' };
+    return m === 'outstanding' ? 'কারও কোনো বাকি নেই।' : `${BN_PERIOD[p]} কোনো ${label[m]} নেই।`;
+  },
+  noBillToCancel: 'বাতিল করার মতো বিল নেই।',
+};
+
+const MESSAGES: Partial<Record<Lang, FinaleMessages>> = { hi, en, te, ta, mr, bn };
 
 export function finaleMessages(lang: Lang): FinaleMessages {
   return MESSAGES[lang] ?? en;

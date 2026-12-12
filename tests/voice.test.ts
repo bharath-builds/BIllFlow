@@ -12,6 +12,9 @@ describe('voice quality ranking', () => {
     expect(natural).toBeGreaterThan(legacy);
     expect(google).toBeGreaterThan(legacy);
   });
+  it('picks Google हिन्दी over an Apple Enhanced Hindi voice', () => {
+    expect(voiceQuality({ name: 'Google हिन्दी', localService: false })).toBeGreaterThan(voiceQuality({ name: 'Lekha (Enhanced)', localService: true }));
+  });
 });
 
 describe('speech text', () => {

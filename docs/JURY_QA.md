@@ -3,7 +3,7 @@
 For the finale. Each answer points at evidence in the repo. If a question goes beyond what we've measured, say so.
 
 **Is this a real product or a mock-up?**
-Real. Bills, udhaar, payments, refunds and reports are stored and recalculated from an append-only ledger. 901 unit tests, 17 browser tests and 8 live database isolation tests pass (`docs/FIX_NOTES.md`). Nothing on screen is faked; the guided demo chips are labelled "text simulation".
+Real. Bills, udhaar, payments, refunds and reports are stored and recalculated from an append-only ledger. 1,114 unit tests, 27 browser tests and 8 live database isolation tests pass (12 Dec; `docs/FINALE_DAY_PLAN.md`). Nothing on screen is faked; the guided demo chips are labelled "text simulation".
 
 **How accurate is it?**
 On 300 sentences we wrote in six languages, the parser alone gets 80.7% exactly right and **0 wrong**; the rest it asks about or declines. With the local AI it was 86.7–88% (5–6 Dec). On a held-out set, 68% right, 1 wrong product, 0 wrong money. **These are not real-shop numbers**: no shopkeeper has tested it yet (`docs/BENCHMARK_RESULTS.md`).
@@ -25,6 +25,9 @@ Hindi, English and Telugu are the strongest. Tamil, Marathi and Bengali work for
 
 **Why not just use Khatabook or Vyapar?**
 Their public docs show no voice billing. Voice billing apps do exist (e.g. Dukaan AI, Pilloo AI), so **we don't claim to be first**. What we show: spoken corrections, a spoken "haan" before any udhaar, deterministic money, local AI with no per-use cost, Telugu and Tamil voices, and vocabulary each shop teaches.
+
+**Can it answer questions about the shop?**
+Yes, from the books, without changing anything: the rate of a product ("doodh kitne ka hai"), who owes the most, the best sellers over 30 days, stock and low stock for tracked products, and today's/this week's sales. The saved rate can be changed by voice ("chawal ka rate 70 kar do"), and it asks first. Tests: `tests/off-script.test.ts`.
 
 **What happens when it doesn't understand?**
 It says so and changes nothing, or asks a specific question ("which oil?", "how many packets?"). Unsupported requests ("Ramesh ko 500 bhej do", "gaana sunao") get a plain "I can't do that here".

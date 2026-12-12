@@ -20,12 +20,17 @@ export interface NaturalVoice {
   clauses: boolean;
   /** How long to wait for the first piece before the device voice takes over (slow engines wait longer). */
   firstPieceTimeoutMs?: number;
+  /**
+   * The browser's own voice is the default for this language (Hindi: "Google हिन्दी" in Chrome; English: the
+   * browser's Indian English voice). The owner chose these over Kokoro on 12 Dec; Kokoro stays selectable.
+   */
+  deviceDefault?: boolean;
 }
 
 /** The voices the owner chose by blind listening (docs/ai/MODEL_EVALUATION.md). */
 export const NATURAL_VOICES: Record<Lang, NaturalVoice> = {
-  hi: { voice: 'kokoro:hf_alpha', label: 'Kokoro · Hindi (female)', demo: false, clauses: false },
-  en: { voice: 'kokoro:bf_emma', label: 'Kokoro · English (female)', demo: false, clauses: false },
+  hi: { voice: 'kokoro:hf_alpha', label: 'Kokoro · Hindi (female)', demo: false, clauses: false, deviceDefault: true },
+  en: { voice: 'kokoro:bf_emma', label: 'Kokoro · English (female)', demo: false, clauses: false, deviceDefault: true },
   // OmniVoice for Telugu, chosen again on 2026-12-06 after hearing both side by side: about 1 s a reply,
   // against 3-6 s for Lalitha (Indic Parler-TTS, 'parler:Lalitha'), the commercial-licence pick, which the
   // voice service still offers for when a commercial build needs it.
@@ -194,7 +199,8 @@ export async function speakNatural(text: string, opts: NaturalOptions): Promise<
       // Stopped from outside (barge-in, a new reply): say nothing more.
       if (current !== me || (signal.aborted && !timedOut)) return { status: 'stopped' };
       current = null;
-      markNaturalDown();
+      // Slow (still loading) is not down: the next reply tries the natural voice again.
+      if (!timedOut) markNaturalDown();
       me.abort.abort();
       return { status: 'failed', rest: pieces.slice(i).join(' '), reason: e instanceof Error ? e.message : String(e) };
     }
@@ -256,9 +262,10 @@ const ALL_LANGS: Lang[] = ['hi', 'en', 'te', 'ta', 'mr', 'bn'];
  * another, so a customer who switches language mid-conversation does not hit
  * a cold start. Resolves with the languages that are ready.
  */
-export async function warmAllNatural(url: string, first: Lang, fetchImpl: typeof fetch = fetch): Promise<Lang[]> {
+export async function warmAllNatural(url: string, first: Lang, fetchImpl: typeof fetch = fetch, use: (l: Lang) => boolean = (l) => !NATURAL_VOICES[l].deviceDefault): Promise<Lang[]> {
   const ready: Lang[] = [];
-  for (const lang of [first, ...ALL_LANGS.filter((l) => l !== first)]) {
+  // Only the languages that speak with the natural voice: Hindi and English use the browser's voice by default.
+  for (const lang of [first, ...ALL_LANGS.filter((l) => l !== first)].filter(use)) {
     if (await warmNatural(url, lang, fetchImpl)) ready.push(lang);
   }
   return ready;

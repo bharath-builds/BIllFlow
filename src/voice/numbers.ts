@@ -39,8 +39,8 @@ function isNumberish(word: string | undefined, lex: Lexicon): boolean {
 }
 
 /** "do surf aur ek vim": at the start of a request or a list item, Hindi "do" is two, not "give". */
-const TWO_WORDS = new Set(['do', 'दो']);
-const ITEM_START = new Set([',', 'aur', 'और', 'and', 'or']);
+const TWO_WORDS = new Set(['do', 'दो', 'oka']); // Telugu "oka Amul butter": one, at the start of an item
+const ITEM_START = new Set([',', 'aur', 'और', 'and', 'or', 'pehle', 'pahle', 'पहले', 'phir', 'fir', 'फिर', 'mariyu', 'inka', 'మరియు', 'ఇంకా']);
 
 function wordValue(word: string, next: string | undefined, lex: Lexicon, prev?: string): number | null {
   if (DIGITS.test(word)) return Number(word);
@@ -138,6 +138,12 @@ export function foldNumbers(words: string[], lex: Lexicon): Token[] {
         i += tail.length;
       }
       out.push({ type: 'num', value, text: words.slice(start, i).join(' '), spokenWord });
+      // "half a kilo", "quarter of a kilo": the article after a bare fraction is not "per" (it read as ₹0.50 a kilo).
+      // "50 a kilo" (a rate) keeps its "a": only a fraction word said alone is followed this way.
+      if (i - start === 1 && lex.fractions.has(words[start]) && value < 1) {
+        if (words[i] === 'of' && ARTICLES.has(words[i + 1] ?? '')) i += 2;
+        else if (ARTICLES.has(words[i] ?? '')) i += 1;
+      }
       continue;
     }
     const unit = lookupUnit(w, lex);

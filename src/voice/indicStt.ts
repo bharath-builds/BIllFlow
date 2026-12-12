@@ -44,8 +44,11 @@ export async function indicSttReachable(url: string, lang: Lang, timeoutMs = STT
 }
 
 /** Send one 16 kHz WAV sentence to the voice service. */
-export async function transcribeIndic(url: string, wav: Uint8Array, lang: Lang, fetcher: typeof fetch = (...a) => fetch(...a), timeoutMs = 20_000): Promise<{ text: string }> {
+export async function transcribeIndic(url: string, wav: Uint8Array, lang: Lang, fetcher: typeof fetch = (...a) => fetch(...a), timeoutMs = 20_000, signal?: AbortSignal): Promise<{ text: string }> {
   const ctl = new AbortController();
+  const abort = () => ctl.abort();
+  if (signal?.aborted) ctl.abort();
+  signal?.addEventListener('abort', abort, { once: true });
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const r = await fetcher(`${base(url)}/stt?lang=${lang}`, {
@@ -59,10 +62,11 @@ export async function transcribeIndic(url: string, wav: Uint8Array, lang: Lang, 
     return { text: (body.text ?? '').replace(/\s+/g, ' ').trim() };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
 }
 
-/** Record until a pause (or stop), then transcribe with IndicConformer. */
+/** Show growing transcripts while recording; deliver a final command after a pause or stop. */
 export function indicListen(url: string, lang: Lang, handlers: ListenHandlers): ListenSession {
-  return recordAndTranscribe((wav) => transcribeIndic(url, wav, lang), handlers);
+  return recordAndTranscribe((wav, signal) => transcribeIndic(url, wav, lang, undefined, undefined, signal), handlers);
 }

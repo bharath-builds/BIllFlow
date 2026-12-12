@@ -57,7 +57,7 @@ export function LocalAiSettings() {
         <Toggle
           id="ai-enabled"
           checked={settings.ai.enabled}
-          onChange={(v) => updateDevice({ ai: { enabled: v } })}
+          onChange={(v) => updateDevice({ ai: { enabled: v, enabledChosen: true } })}
           label="Language model for unclear sentences"
           description="Used only when the built-in assistant does not understand. It can suggest an item or action; money is still confirmed by you, and any number you did not say is rejected."
         />
@@ -135,7 +135,7 @@ export function LocalAiSettings() {
             checked={settings.stt.indic}
             onChange={(on) => updateDevice({ stt: { indic: on } })}
             label="Telugu, Tamil, Marathi, Bengali: IndicConformer on this computer"
-            description="When the BillFlow speech service is running on this computer (port 8766), Telugu, Tamil, Marathi and Bengali are heard by AI4Bharat’s IndicConformer (free, MIT): far more accurate for them than the browser or whisper. Audio stays on this computer. If the service is not running, the choice above is used."
+            description="Off by default: every language is heard like Hindi, by the browser, which copes best with a noisy shop. Switch on to hear Telugu, Tamil, Marathi and Bengali with AI4Bharat’s IndicConformer (free, MIT) in the speech service on this computer (port 8766). With no internet it is used anyway, when running. Resets when the app is opened again."
           />
         </div>
       </div>
@@ -226,7 +226,7 @@ function NaturalVoiceSettings() {
         checked={settings.tts.natural}
         onChange={(on) => updateDevice({ tts: { natural: on, naturalChosen: true } })}
         label="Natural voice on this computer"
-        description="Replies are read by a neural voice from the BillFlow voice service on this computer. If it is not running or is slow, the device voice reads the reply instead."
+        description="Telugu, Tamil, Marathi and Bengali replies are read by OmniVoice from the BillFlow voice service on this computer; Hindi and English use the browser's own voice. If the service is not running or is slow, the device voice reads the reply instead."
       />
       {settings.tts.natural && (
         <form

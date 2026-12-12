@@ -33,8 +33,8 @@ describe('product memory', () => {
     expect(r.last.message).toMatch(/Naya rate yaad rakha/);
   });
   it('adds unknown products with a price and learns them on save', () => {
-    const r = say(fresh(), 'maggi 2 packet 30', 'cash');
-    expect(r.state.data.products.some((p) => p.name === 'Maggi' && p.ratePaise === 1500)).toBe(true);
+    const r = say(fresh(), 'kurkure 2 packet 30', 'cash');
+    expect(r.state.data.products.some((p) => p.name === 'Kurkure' && p.ratePaise === 1500)).toBe(true);
   });
 });
 

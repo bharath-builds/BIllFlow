@@ -8,6 +8,7 @@ import { foldNumbers } from '../voice/numbers';
 import type { ChatMessage, LlmProvider } from './llm';
 import type { SemanticIndex } from './embeddings';
 import { symptomGlosses } from './symptoms';
+import { saysMinus } from '../voice/languages/conversation';
 import { findCustomer, getProductDetails, hybridSearchProducts, type CustomerCandidate, type ProductCandidate } from './tools';
 import { balanceOf } from '../domain/ledger';
 import type { AppData, Lang, Product } from '../types';
@@ -360,6 +361,9 @@ export function shortLabels(products: ProductCandidate[], customers: CustomerCan
 const QUESTIONS: string[] = ['choose_product', 'create_customer', 'confirm_customer'];
 
 /** One turn of the assistant. See the state machine above. */
+/** The longest a turn waits for the local AI before the parser's answer is used. */
+export const LLM_TURN_LIMIT_MS = 10_000;
+
 export async function assist(state: ExecState, text: string, opts: AssistOptions): Promise<ExecOutput & { via: Via; rejected?: Rejection | 'unavailable' }> {
   const now = opts.now ?? Date.now();
   const det = runText(state, text, { source: opts.source, confidence: opts.confidence, now });
@@ -373,6 +377,8 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
   // Always consulted: the parser's answer here is a question, never a change to the books.
   const parserDoubts = !det.result.mutated && det.ctx.pending?.kind === 'choose_product' && det.ctx.pending.doubt === true;
   if (det.result.intent !== 'UNKNOWN' && !parserAsks && !parserDoubts) return { ...det, via: 'parser' };
+  // "Ramesh ne -100 diye": the parser refused a negative amount. The model never gets a second try at it.
+  if (saysMinus(text, normalize(text))) return { ...det, via: 'parser' };
   // Words that are not numbers or keywords: what the retrieval tools search for.
   const words = tokenize(normalize(text));
   // "bukhar ki goli": English glosses of complaints widen the search ("fever tablet"); they never pick.
@@ -387,10 +393,23 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
   // ("prod_161dfb81-…") when copying them. Its answer is mapped back before validation.
   const short = shortLabels(products, customers, context);
   let raw: unknown;
+  // A stalled model must not hold the counter: after LLM_TURN_LIMIT_MS the parser's answer stands, whatever the
+  // provider does with its own timeout (the slowest normal turn in the benchmarks is about 7.5 s).
+  const ctl = new AbortController();
+  opts.signal?.addEventListener('abort', () => ctl.abort());
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      ctl.abort();
+      reject(new Error('the local AI took too long'));
+    }, LLM_TURN_LIMIT_MS);
+  });
   try {
-    raw = short.back(await opts.llm.completeJson(buildMessages(text, short.products, short.customers, opts.history ?? [], short.context, glosses), undefined, opts.signal));
+    raw = short.back(await Promise.race([opts.llm.completeJson(buildMessages(text, short.products, short.customers, opts.history ?? [], short.context, glosses), LLM_TURN_LIMIT_MS, ctl.signal), limit]));
   } catch {
     return { ...det, via: 'basic', rejected: 'unavailable' };
+  } finally {
+    clearTimeout(timer);
   }
   const grounding: Grounding = {
     productIds: new Set(products.map((p) => p.id)),

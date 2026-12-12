@@ -20,12 +20,13 @@ import { getLexicon, type KeywordGroup, type Lexicon } from './languages';
 import { COUNT_ONLY_UNITS } from './languages/shared';
 import { glueNumberedNames, gluedName } from './numberedNames';
 import { isVariantToken, markSizes, variantLabel, variantWords } from './variants';
-import { keySimilarity, ngrams, phoneticKey, rankCandidates, type FuzzyCandidate } from './matcher';
+import { keySimilarity, nativeStem, ngrams, phoneticKey, rankCandidates, type FuzzyCandidate } from './matcher';
 import { containsPhrase, findPhrase, normalize, stripPhrase, tokenize } from './normalizer';
 import { foldNumbers, type Token } from './numbers';
-import { DEMONSTRATIVES, NEGATION, PRONOUNS, references } from './references';
+import { ME_WORDS, DEMONSTRATIVES, LAST, MORE, NEGATION, POINTED, PRONOUNS, references, SAME } from './references';
 import { detectReport, detectSplit } from './finaleParse';
 import { displayName, nameFromReply, newCustomerRequest, notNewCustomer } from './languages/newCustomer';
+import { asksPrice, asksReadBill, asksStock, generalInsight } from './languages/insights';
 import { CONTINUE, EXPLAIN, GREETING, isRefund, isWhole, LAST_BILL, PAUSE, REPEAT, saysAny, saysMinus, THANKS, unsupportedKind } from './languages/conversation';
 
 export interface ParseContext {
@@ -68,7 +69,7 @@ function isAmountLinker(tok: Token | undefined): boolean {
   return !!tok && ((tok.type === 'word' && AMOUNT_LINKERS.has(tok.text)) || (tok.type === 'per' && LINKER_PER.has(tok.text)));
 }
 /** English "rice for 100": the number after "for" is what it costs. */
-const FOR_WORDS = new Set(['for']);
+const FOR_WORDS = new Set(['for', 'worth']);
 const RATE_LINKERS = new Set(['ka', 'ki', 'ke', 'का', 'की', 'के', 'per', 'er', 'এর', 'కి', 'చొప్పున', 'க்கு', 'che', 'चे', 'ला']);
 /** Paid by UPI (any app). Brand names are the same in every language. */
 export const UPI_WORDS = ['upi', 'online', 'phonepe', 'phone pe', 'gpay', 'google pay', 'paytm', 'qr', 'यूपीआई', 'ऑनलाइन', 'యూపీఐ', 'யுபிஐ', 'ইউপিআই',
@@ -76,8 +77,13 @@ export const UPI_WORDS = ['upi', 'online', 'phonepe', 'phone pe', 'gpay', 'googl
   'यूपीआय', 'यूपीआयने', 'यूपीआयवर', 'यूपीआईसे', 'యూపీఐతో', 'యూపీఐలో', 'யுபிஐயில்', 'யுபிஐல', 'ইউপিআইতে', 'ইউপিআইয়ে',
   // App names and "scanned", in each script.
   'scan', 'scanned', 'scan kiya', 'scan kar liya', 'g pay', 'pe pe', 'bhim', 'स्कैन', 'फोनपे', 'फ़ोनपे', 'फोन पे', 'फ़ोन पे', 'गूगल पे', 'जीपे', 'पेटीएम', 'भीम',
-  'ఫోన్ పే', 'ఫోన్పే', 'గూగుల్ పే', 'జీపే', 'ఆన్లైన్', 'స్కాన్', 'పేటీఎం', 'போன் பே', 'கூகுள் பே', 'ஸ்கேன்', 'ফোন পে', 'গুগল পে', 'স্ক্যান', 'পেটিএম'];
+  'ఫోన్ పే', 'ఫోన్పే', 'గూగుల్ పే', 'జీపే', 'ఆన్లైన్', 'స్కాన్', 'పేటీఎం', 'போன் பே', 'கூகுள் பே', 'ஸ்கேன்', 'ফোন পে', 'গুগল পে', 'স্ক্যান', 'পেটিএম',
+  'ஜிபே', 'ஜி பே', 'போன்பே', 'பேடிஎம்', 'ஆன்லைன்', 'जी पे', 'गुगल पे', 'गूगलपे', 'फोन पे ने', 'जीपे', 'పేటీఎం', 'జీ పే', 'জিপে', 'জি পে', 'ফোনপে', 'গুগলপে', 'অনলাইন', 'paytm kiya', 'gpay kiya'];
 const PERCENT_WORDS = new Set(['percent', 'pratishat', 'प्रतिशत', 'परसेंट', 'శాతం', 'சதவீதம்', 'टक्के', 'শতাংশ']);
+/** "same" words that are also ordinary English ("is that ok", "how much is it"). */
+const WEAK_SAME = new Set(['that', 'it', 'this']);
+/** Words that make a weak "that"/"it" mean "one more of it". */
+const ADD_WORDS = new Set(['add', 'give', 'another', 'more', 'jodo', 'jod', 'de', 'do', 'dena', 'dedo', 'daalo', 'dalo', 'జోడించు', 'ఇవ్వండి', 'ఇవ్వు', 'కలుపు']);
 const NEUTRAL_REPLY_WORDS = new Set(['kar', 'do', 'karo', 'please', 'ji', 'ok', 'okay', 'save', 'bhai', 'wahi', 'vahi', 'that', 'one', 'हाँ', 'जी', 'दो', 'कर', 'करो', 'वही', ',',
   // "nahi chahiye", "bas itna hi chahiye": "want" adds nothing to a short reply (kept out of the phrases so "noodles chahiye" still finds noodles).
   'chahiye', 'chaiye', 'चाहिए', 'andi', 'అండి', 'thanks', 'thank you']);
@@ -204,7 +210,8 @@ export function matchProduct(words: string[], products: Product[], opts: MatchOp
     const key = phoneticKey(gram.text);
     let ranked: { value: string; score: number }[];
     const one = singular(lower(gram.text));
-    const hit = index.exact.get(lower(gram.text)) ?? (key ? index.phonetic.get(key) : undefined) ?? (one ? index.exact.get(one) : undefined);
+    const stem = n === 1 ? nativeStem(gram.text) : null;
+    const hit = index.exact.get(lower(gram.text)) ?? (key ? index.phonetic.get(key) : undefined) ?? (one ? index.exact.get(one) : undefined) ?? (stem ? index.exact.get(stem) : undefined);
     if (hit) ranked = hit.map((value) => ({ value, score: 1 }));
     else {
       ranked = rankCandidates(gram.text, index.candidates);
@@ -570,8 +577,34 @@ function parseItems(tokens: Token[], lex: Lexicon, match: Matcher, normalized: s
     });
 }
 
+/** A currency note handed over: "500 ka note". */
+const NOTE_WORDS = new Set(['note', 'notes', 'नोट', 'నోటు', 'నోట్', 'நோட்டு', 'নোট']);
+
+/** Words that mark the product NOT wanted: before it in English, after it in Indian languages. */
+const INSTEAD_BEFORE = [['instead', 'of'], ['in', 'place', 'of'], ['rather', 'than']];
+const INSTEAD_AFTER = [['ki', 'jagah'], ['ke', 'badle'], ['की', 'जगह'], ['के', 'बदले'], ['badulu'], ['బదులు'], ['బదులుగా'], ['பதிலா'], ['பதிலாக'], ['ऐवजी'], ['বদলে'], ['এর', 'বদলে']];
+
+/** The product in "X instead of sugar" / "cheeni ki jagah X" that is not wanted, if one is named. */
+function insteadOf(words: string[], match: Matcher): string | null {
+  const at = (seq: string[], i: number) => seq.every((w, k) => words[i + k] === w);
+  for (let i = 0; i < words.length; i++) {
+    for (const seq of INSTEAD_BEFORE) {
+      if (!at(seq, i)) continue;
+      const rest = words.slice(i + seq.length, i + seq.length + 2).filter((w) => !['the', 'a', 'an', 'some'].includes(w));
+      const m = rest.length ? match(rest) : null;
+      if (m?.productId && m.score >= MATCH_CONFIDENT) return m.productId;
+    }
+    for (const seq of INSTEAD_AFTER) {
+      if (!at(seq, i) || i === 0) continue;
+      const m = match([words[i - 1]]);
+      if (m.productId && m.score >= MATCH_CONFIDENT) return m.productId;
+    }
+  }
+  return null;
+}
+
 /** Action words left around a name ("Ravi ke khate mein daal do", "likh lo"): never part of a new customer's name. */
-const NOT_A_NAME = new Set(['daal', 'dal', 'daalo', 'dalo', 'do', 'de', 'dena', 'dedo', 'kar', 'karo', 'kardo', 'likh', 'likho', 'lo', 'rakh', 'rakho', 'jodo', 'please', 'ji', 'bhai', 'naam', 'pe', 'par', 'mein', 'me', 'main', 'ka', 'ki', 'ke', 'ko', 's', 'डाल', 'डालो', 'दो', 'दे', 'लिखो', 'लिख', 'लो', 'करो', 'कर', 'जी']);
+const NOT_A_NAME = new Set(['note', 'notes', 'नोट', 'change', 'chutta', 'khulla', 'daal', 'dal', 'daalo', 'dalo', 'do', 'de', 'dena', 'dedo', 'kar', 'karo', 'kardo', 'likh', 'likho', 'lo', 'rakh', 'rakho', 'jodo', 'please', 'ji', 'bhai', 'naam', 'pe', 'par', 'mein', 'me', 'main', 'ka', 'ki', 'ke', 'ko', 's', 'डाल', 'डालो', 'दो', 'दे', 'लिखो', 'लिख', 'लो', 'करो', 'कर', 'जी']);
 /** Telugu requests end in -ండి ("వేయండి", "రాయండి"): a verb, not a name. */
 const TE_IMPERATIVE = /ండి$/u;
 
@@ -579,7 +612,7 @@ const TE_IMPERATIVE = /ండి$/u;
 function nameCandidateWords(tokens: Token[], lex: Lexicon, match: Matcher): string[] {
   const words: string[] = [];
   for (const t of tokens) {
-    if (t.type !== 'word' || isStopWord(t.text, lex) || PRONOUNS.has(t.text) || DEMONSTRATIVES.has(t.text) || NOT_A_NAME.has(t.text) || TE_IMPERATIVE.test(t.text)) continue;
+    if (t.type !== 'word' || isStopWord(t.text, lex) || PRONOUNS.has(t.text) || ME_WORDS.has(t.text) || DEMONSTRATIVES.has(t.text) || NOT_A_NAME.has(t.text) || TE_IMPERATIVE.test(t.text)) continue;
     const pm = match([t.text]);
     if (pm.productId && pm.score >= 0.9) continue;
     words.push(t.text);
@@ -602,8 +635,12 @@ export function resolveCustomer(tokens: Token[], lex: Lexicon, match: Matcher, c
   }));
   let best: { id: string; score: number; text: string } | null = null;
   for (const gram of ngrams(words, 2)) {
-    const ranked = rankCandidates(gram.text, candidates);
-    if (ranked[0] && (!best || ranked[0].score > best.score)) best = { id: ranked[0].value, score: ranked[0].score, text: gram.text };
+    // "रमेशच्या", "ரமேஷுக்கு": the name without its joined case ending.
+    for (const text of [gram.text, nativeStem(gram.text)]) {
+      if (!text) continue;
+      const ranked = rankCandidates(text, candidates);
+      if (ranked[0] && (!best || ranked[0].score > best.score)) best = { id: ranked[0].value, score: ranked[0].score, text };
+    }
   }
   if (best && best.score >= CUSTOMER_MIN) {
     const c = customers.find((x) => x.id === best!.id)!;
@@ -712,7 +749,9 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   }
   const refs = references(words);
   // "305 ka bill, 100 cash mila, baaki Ramesh ke khate mein": part paid now, the rest elsewhere.
-  const split = detectSplit(normalized, lex, UPI_WORDS);
+  const split = detectSplit(normalized, lex, UPI_WORDS, (after) => !!resolveCustomer(foldNumbers(tokenize(after), lex), lex, match, ctx.customers, ctx.learned)?.customerId);
+  // Part paid now and "the rest" somewhere unclear: never saved as a full cash or UPI bill.
+  if (!split && findPhrase(normalized, lex.keywords.splitRest) && (has('cash') || findPhrase(normalized, UPI_WORDS)) && /\d/.test(tokens.filter((t) => t.type === 'num').map((t) => String(t.value)).join(''))) return make('UNKNOWN');
   if (split) {
     return make('SAVE_SPLIT_BILL', {
       amountPaise: rupeesToPaise(split.paidRupees),
@@ -722,6 +761,9 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
       ...(split.restMethod === 'credit' ? { customer: customer(), ...(refs.pronoun ? { byPronoun: true } : {}) } : {}),
     });
   }
+  // "ఎవరి బాకీ ఎక్కువ", "kiska baaki sabse zyada": who owes the most, before the total-outstanding report.
+  const generalFirst = generalInsight(normalized);
+  if (generalFirst === 'top_debtors') return make('INSIGHT', { insight: generalFirst });
   // "aaj UPI mein kitna aaya", "total outstanding", "is hafte ki bikri": a figure from saved records.
   const report = detectReport(normalized, lex, UPI_WORDS);
   if (report) {
@@ -730,6 +772,27 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     if (!aboutCustomer) {
       if (report.metric === 'sales' && report.period === 'today') return make('DAILY_SUMMARY');
       return make('REPORT_QUERY', { metric: report.metric, period: report.period });
+    }
+  }
+  // "who owes me the most", "sabse zyada kya bika", "low stock": read from the books; nothing changes.
+  const general = generalInsight(normalized);
+  if (general) return make('INSIGHT', { insight: general });
+  // "500 ka note diya", "gave a 500 note": money handed over at the counter, never an item called "note".
+  const noteAt = words.findIndex((w) => NOTE_WORDS.has(w));
+  if (noteAt >= 0) {
+    const n = tokens.find((t) => t.type === 'num');
+    if (n && n.type === 'num') return make('RECORD_PAYMENT', { amountPaise: rupeesToPaise(n.value), paidMethod: 'cash' });
+  }
+  if (asksReadBill(normalized) && !tokens.some((t) => t.type === 'num')) return make('BILL_TOTAL', { listItems: true });
+  // "price of rice", "doodh ka rate kya hai", "do kilo cheeni kitne ki", "stock of rice": a question
+  // about one product, with no money said. Answered without touching the bill (it used to add the item).
+  const moneySaid = tokens.some((t, i) => t.type === 'cur' && (tokens[i - 1]?.type === 'num' || tokens[i + 1]?.type === 'num'));
+  if (!has('remove') && !moneySaid && (asksPrice(normalized) || asksStock(normalized))) {
+    const asked = withoutCustomerWords(parseItems(tokens, lex, match, normalized, ctx.variants), ctx.customers);
+    const one = asked.length === 1 ? asked[0] : null;
+    if (one?.match.productId && one.match.score >= MATCH_CONFIDENT && one.pricePaise === null) {
+      if (asksStock(normalized)) return make('INSIGHT', { insight: 'stock', target: one });
+      return make('PRICE_QUERY', { target: one });
     }
   }
   if (has('reminder')) return make('GENERATE_REMINDER', { customer: customer() });
@@ -746,17 +809,23 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     if (has('payment')) {
       const c = customer();
       if (c?.customerId) return make('RECORD_PAYMENT', { customer: c, amountPaise, paidMethod: 'upi' });
+      if (refs.pronoun) return make('RECORD_PAYMENT', { byPronoun: true, amountPaise, paidMethod: 'upi', ...(c ? { customer: c } : {}) });
     }
     return make('SAVE_UPI_BILL');
   }
   if (has('payment')) {
     const c = customer();
+    // "usne mujhe 500 diye", "he gave me 100", "అతను 100 ఇచ్చాడు": the customer just talked about.
+    if (refs.pronoun && !c?.customerId && !c?.suggestedId) return make('RECORD_PAYMENT', { byPronoun: true, amountPaise, paidMethod: 'cash', ...(c ? { customer: c } : {}) });
     if (c) return make('RECORD_PAYMENT', { customer: c, amountPaise, paidMethod: 'cash' });
   }
   if (has('credit')) {
     // "do surf aur ek vim, sab Ramesh ke khate mein": the items go on the bill first. Only items
     // said with a quantity ("do surf", "ek vim"): in "khate mein daal do", "daal" means "put", not dal.
-    const withQty = withoutCustomerWords(parseItems(tokens, lex, match, normalized, ctx.variants), ctx.customers).filter((i) => i.match.productId && (i.qtyMilli !== null || lex.numbers.has(i.raw.split(' ')[0])));
+    // The customer's name is taken out first: in "give Ramesh 2 kg rice on credit" it would otherwise be read as an item.
+    const keys = ctx.customers.flatMap((c) => c.name.split(/\s+/).map(phoneticKey)).filter((k) => k.length >= 3);
+    const itemTokensForCredit = tokens.filter((t) => t.type !== 'word' || t.text.length < 3 || !keys.some((k) => keySimilarity(phoneticKey(t.text), k) >= CUSTOMER_MIN));
+    const withQty = withoutCustomerWords(parseItems(itemTokensForCredit, lex, match, normalized, ctx.variants), ctx.customers).filter((i) => i.match.productId && (i.qtyMilli !== null || lex.numbers.has(i.raw.split(' ')[0])));
     return make('SAVE_CREDIT_BILL', { customer: customer(), ...(refs.pronoun ? { byPronoun: true } : {}), ...(withQty.length ? { items: withQty } : {}) });
   }
   // An instruction to save ("cash mila", "save karo", "bill kar do") saves the bill as cash.
@@ -771,7 +840,12 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
 
   // "crocin nahi combiflam": the negation word ends the first item even without a comma.
   const itemTokens = refs.negation ? tokens.flatMap((t, i) => (t.type === 'word' && NEGATION.has(t.text) && tokens[i - 1]?.type === 'word' && tokens[i + 1]?.type === 'word' ? [t, { type: 'sep', text: ',' } as Token] : [t])) : tokens;
-  const items = sameThingOnce(withoutOwnWords(withoutCustomerWords(parseItems(itemTokens, lex, match, normalized, ctx.variants), ctx.customers), ctx.products));
+  // "the brown sweetener instead of sugar", "cheeni ki jagah gud": the product named that way is the one NOT wanted.
+  const notWanted = insteadOf(words, match);
+  const heardItems = sameThingOnce(withoutOwnWords(withoutCustomerWords(parseItems(itemTokens, lex, match, normalized, ctx.variants), ctx.customers), ctx.products));
+  const items = notWanted ? heardItems.filter((i) => i.match.productId !== notWanted) : heardItems;
+  // Only the unwanted product was heard: adding it would be exactly wrong. Leave it to the shopkeeper (or the model).
+  if (notWanted && heardItems.length && !items.length) return make('UNKNOWN');
   const productItems = items.filter((i) => i.match.productId);
   const exactItems = productItems.filter((i) => i.match.score >= 1);
   const bare = bareQuantity(tokens, raw);
@@ -787,9 +861,21 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
   // "nahi nahi, teen kilo kar do", "no, make that five": the last line's quantity.
   if (!productItems.length && bare && (has('update') || refs.negation || refs.last)) return make('UPDATE_QUANTITY', { ref: 'last', target: bare });
   // "aur ek kilo wahi", "same wala ek aur", "isi ka ek aur", "ek aur de do": more of the last line.
-  if ((refs.same || refs.more) && !exactItems.length) return make('ADD_ITEM', { ref: 'last', qtyChange: 'add', items: [bare ?? emptyItem(raw)] });
-  // "lux ek aur": more of a line already on the bill.
-  if (refs.more && exactItems.length && exactItems.length === productItems.length) return make(exactItems.length > 1 ? 'ADD_MULTIPLE_ITEMS' : 'ADD_ITEM', { items: exactItems, qtyChange: 'add' });
+  // "that", "it", "again" alone are weak: "how much is that" or "what is it" is a question, not "one more".
+  // They count only with a quantity or an add word ("add it again", "that one again").
+  const weakSameOnly = refs.same && !refs.more && words.every((w) => !SAME.has(w) || WEAK_SAME.has(w));
+  const sameCounts = !weakSameOnly || bare !== null || words.some((w) => ADD_WORDS.has(w));
+  // "ek aur kurkure" names a new item (one the shop doesn't stock yet): that is a new line, not more of the last one.
+  const newWord = tokens.find((t) => t.type === 'word' && [...t.text].length > 3 && !isStopWord(t.text, lex) && !SAME.has(t.text) && !MORE.has(t.text) && !LAST.has(t.text)
+    && !DEMONSTRATIVES.has(t.text) && !POINTED.has(t.text) && !PRONOUNS.has(t.text) && !NOT_A_NAME.has(t.text) && !ADD_WORDS.has(t.text) && !match([t.text]).productId);
+  if ((refs.same || refs.more) && sameCounts && !exactItems.length) {
+    if (!newWord) return make('ADD_ITEM', { ref: 'last', qtyChange: 'add', items: [bare ?? emptyItem(raw)] });
+    // The shop asks this new item's rate, as for any product it doesn't know yet.
+    if (!items.length) return make('ADD_ITEM', { items: [{ ...emptyItem(raw), name: newWord.text, qtyMilli: bare?.qtyMilli ?? 1000, unit: bare?.unit ?? null }] });
+  }
+  // "lux ek aur": more of a line already on the bill. "ek kilo cheeni aur" ends with "more" too.
+  const trailingMore = ['aur', 'और'].includes(words[words.length - 1] ?? '') && exactItems.length > 0 && !exactItems.some((i) => i.variant);
+  if ((refs.more || trailingMore) && exactItems.length && exactItems.length === productItems.length) return make(exactItems.length > 1 ? 'ADD_MULTIPLE_ITEMS' : 'ADD_ITEM', { items: exactItems, qtyChange: 'add' });
 
   if (has('discount') && !productItems.length) {
     const pctIdx = tokens.findIndex((t) => t.type === 'word' && PERCENT_WORDS.has(t.text));
@@ -798,6 +884,8 @@ export function parseCommand(raw: string, ctx: ParseContext): VoiceCommand {
     if (amountPaise !== undefined) return make('APPLY_DISCOUNT', { amountPaise });
   }
   if (has('remove')) {
+    // "அதை எடுத்துடுங்க", "ওটা বাদ দিন", "use hata do": nothing named, something pointed at: the last line.
+    if (!items.length && words.some((w) => POINTED.has(w))) return make('REMOVE_ITEM', { ref: 'last' });
     return make('REMOVE_ITEM', { target: productItems[0] ?? items[0] });
   }
   const isUpdate = has('update') || has('rateWord');
@@ -856,7 +944,14 @@ function negatedFirst(items: ParsedItem[], words: string[]): ParsedItem[] {
 }
 
 function bareQuantity(tokens: Token[], raw: string): ParsedItem | null {
-  const i = tokens.findIndex((t) => t.type === 'num');
+  // "teen nahi do", "not three, two": the number after the correction word is the one meant.
+  const neg = tokens.map((t) => t.type === 'word' && NEGATION.has(t.text)).lastIndexOf(true);
+  const after = neg >= 0 ? tokens.findIndex((t, k) => k > neg && t.type === 'num') : -1;
+  const before = neg > 0 && tokens.slice(0, neg).some((t) => t.type === 'num');
+  // "teen nahi do": "do" here is two, not the verb.
+  const two = tokens[neg + 1];
+  if (before && after < 0 && two?.type === 'word' && (two.text === 'do' || two.text === 'दो')) return { ...emptyItem(raw), qtyMilli: 2000, unit: null };
+  const i = after >= 0 && before ? after : tokens.findIndex((t) => t.type === 'num');
   if (i < 0) return null;
   const t = tokens[i] as Extract<Token, { type: 'num' }>;
   const next = tokens[i + 1];

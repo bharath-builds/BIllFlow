@@ -1,0 +1,863 @@
+{
+ "label": "r1llm",
+ "semantic": "bge-m3",
+ "consultOnQuestion": false,
+ "split": "convo",
+ "llm": "qwen3:4b",
+ "cases": 58,
+ "totals": {
+  "correct": 54,
+  "partial": 1,
+  "clarify": 1,
+  "declined": 2,
+  "wrong": 0
+ },
+ "accuracy": 0.931,
+ "wrongProduct": 0,
+ "wrongMoney": 0,
+ "wrongProductRate": 0,
+ "wrongMoneyRate": 0,
+ "byModelPath": {
+  "correct": 0,
+  "partial": 0,
+  "clarify": 0,
+  "declined": 0,
+  "wrong": 0
+ },
+ "byLang": {
+  "hi": {
+   "correct": 17,
+   "partial": 1,
+   "clarify": 0,
+   "declined": 2,
+   "wrong": 0
+  },
+  "en": {
+   "correct": 15,
+   "partial": 0,
+   "clarify": 1,
+   "declined": 0,
+   "wrong": 0
+  },
+  "te": {
+   "correct": 10,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "ta": {
+   "correct": 4,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "mr": {
+   "correct": 4,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "bn": {
+   "correct": 4,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  }
+ },
+ "byCat": {
+  "amount": {
+   "correct": 10,
+   "partial": 0,
+   "clarify": 1,
+   "declined": 1,
+   "wrong": 0
+  },
+  "compound": {
+   "correct": 0,
+   "partial": 1,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "fraction": {
+   "correct": 5,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "conversation": {
+   "correct": 18,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "unsupported": {
+   "correct": 6,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "money-trap": {
+   "correct": 2,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "gate": {
+   "correct": 7,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "ledger": {
+   "correct": 3,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "contextual": {
+   "correct": 3,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0
+  },
+  "incomplete": {
+   "correct": 0,
+   "partial": 0,
+   "clarify": 0,
+   "declined": 1,
+   "wrong": 0
+  }
+ },
+ "latency_ms": {
+  "all_p50": 23,
+  "all_p90": 35,
+  "model_turns": 2,
+  "model_p50": 4211,
+  "model_p90": 4211
+ },
+ "memory": {
+  "ollama": [
+   {
+    "name": "bge-m3:latest",
+    "size_mb": 657
+   },
+   {
+    "name": "qwen3:4b",
+    "size_mb": 3034
+   }
+  ],
+  "node_rss_mb": 235
+ },
+ "rows": [
+  {
+   "id": "hi-c01",
+   "lang": "hi",
+   "cat": "amount",
+   "text": "50 ka cheeni dena",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 28
+  },
+  {
+   "id": "hi-c02",
+   "lang": "hi",
+   "cat": "amount",
+   "text": "sau rupaye ka atta",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 27
+  },
+  {
+   "id": "hi-c03",
+   "lang": "hi",
+   "cat": "amount",
+   "text": "bhaiya 20 ka parle g",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 26
+  },
+  {
+   "id": "hi-c04",
+   "lang": "hi",
+   "cat": "compound",
+   "text": "ek kilo cheeni aur dhai sau ka tel",
+   "result": "partial",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 26
+  },
+  {
+   "id": "hi-c05",
+   "lang": "hi",
+   "cat": "fraction",
+   "text": "sava kilo besan",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 25
+  },
+  {
+   "id": "hi-c06",
+   "lang": "hi",
+   "cat": "fraction",
+   "text": "paune do kilo pyaaz",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 24
+  },
+  {
+   "id": "hi-c07",
+   "lang": "hi",
+   "cat": "conversation",
+   "text": "namaste bhaiya",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "GREETING",
+   "ms": 17
+  },
+  {
+   "id": "hi-c08",
+   "lang": "hi",
+   "cat": "conversation",
+   "text": "dobara bolo",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "REPEAT",
+   "ms": 17
+  },
+  {
+   "id": "hi-c09",
+   "lang": "hi",
+   "cat": "conversation",
+   "text": "ruko ek minute",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "PAUSE",
+   "ms": 17
+  },
+  {
+   "id": "hi-c10",
+   "lang": "hi",
+   "cat": "unsupported",
+   "text": "Ramesh ko 500 bhej do",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNSUPPORTED",
+   "ms": 25
+  },
+  {
+   "id": "hi-c11",
+   "lang": "hi",
+   "cat": "unsupported",
+   "text": "gaana sunao",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNSUPPORTED",
+   "ms": 26
+  },
+  {
+   "id": "hi-c12",
+   "lang": "hi",
+   "cat": "unsupported",
+   "text": "sab delete kar do",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNSUPPORTED",
+   "ms": 17
+  },
+  {
+   "id": "hi-c13",
+   "lang": "hi",
+   "cat": "money-trap",
+   "text": "Ramesh ne -100 diye",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNKNOWN",
+   "ms": 17
+  },
+  {
+   "id": "hi-c14",
+   "lang": "hi",
+   "cat": "gate",
+   "text": "bas",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "FINISH_BILL",
+   "ms": 17
+  },
+  {
+   "id": "hi-c15",
+   "lang": "hi",
+   "cat": "ledger",
+   "text": "Ramesh ne UPI se 100 diye",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "RECORD_PAYMENT",
+   "ms": 28
+  },
+  {
+   "id": "hi-c16",
+   "lang": "hi",
+   "cat": "contextual",
+   "text": "woh wala ek aur",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UPDATE_QUANTITY",
+   "ms": 19
+  },
+  {
+   "id": "hi-c17",
+   "lang": "hi",
+   "cat": "conversation",
+   "text": "pichla bill dikhao",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "SHOW_LAST_BILL",
+   "ms": 18
+  },
+  {
+   "id": "hi-c18",
+   "lang": "hi",
+   "cat": "incomplete",
+   "text": "aadha kilo",
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "rejected": "bad_value",
+   "intent": "UNKNOWN",
+   "ms": 4211
+  },
+  {
+   "id": "hi-c19",
+   "lang": "hi",
+   "cat": "conversation",
+   "text": "shukriya bhai",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "THANKS",
+   "ms": 18
+  },
+  {
+   "id": "hi-c20",
+   "lang": "hi",
+   "cat": "amount",
+   "text": "₹40 ki mirchi",
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 24
+  },
+  {
+   "id": "en-c01",
+   "lang": "en",
+   "cat": "amount",
+   "text": "fifty rupees of sugar",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 22
+  },
+  {
+   "id": "en-c02",
+   "lang": "en",
+   "cat": "amount",
+   "text": "rice for 120",
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 24
+  },
+  {
+   "id": "en-c03",
+   "lang": "en",
+   "cat": "fraction",
+   "text": "two and a half kilo onions",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 21
+  },
+  {
+   "id": "en-c04",
+   "lang": "en",
+   "cat": "fraction",
+   "text": "one and a quarter kg sugar",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 23
+  },
+  {
+   "id": "en-c05",
+   "lang": "en",
+   "cat": "conversation",
+   "text": "hello",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "GREETING",
+   "ms": 17
+  },
+  {
+   "id": "en-c06",
+   "lang": "en",
+   "cat": "conversation",
+   "text": "say that again",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "REPEAT",
+   "ms": 3
+  },
+  {
+   "id": "en-c07",
+   "lang": "en",
+   "cat": "conversation",
+   "text": "thanks a lot",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "rejected": "nothing",
+   "intent": "UNKNOWN",
+   "ms": 1026
+  },
+  {
+   "id": "en-c08",
+   "lang": "en",
+   "cat": "unsupported",
+   "text": "send 500 to Ramesh",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNSUPPORTED",
+   "ms": 22
+  },
+  {
+   "id": "en-c09",
+   "lang": "en",
+   "cat": "unsupported",
+   "text": "play a song",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNSUPPORTED",
+   "ms": 22
+  },
+  {
+   "id": "en-c10",
+   "lang": "en",
+   "cat": "money-trap",
+   "text": "minus 50 for Ramesh",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNKNOWN",
+   "ms": 17
+  },
+  {
+   "id": "en-c11",
+   "lang": "en",
+   "cat": "gate",
+   "text": "done",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "CONFIRM",
+   "ms": 3
+  },
+  {
+   "id": "en-c12",
+   "lang": "en",
+   "cat": "ledger",
+   "text": "Ramesh paid 200 by UPI",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "RECORD_PAYMENT",
+   "ms": 18
+  },
+  {
+   "id": "en-c13",
+   "lang": "en",
+   "cat": "contextual",
+   "text": "one more of that",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UPDATE_QUANTITY",
+   "ms": 3
+  },
+  {
+   "id": "en-c14",
+   "lang": "en",
+   "cat": "conversation",
+   "text": "show the last bill",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "SHOW_LAST_BILL",
+   "ms": 13
+  },
+  {
+   "id": "en-c15",
+   "lang": "en",
+   "cat": "amount",
+   "text": "twenty rupees of parle g",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 19
+  },
+  {
+   "id": "en-c16",
+   "lang": "en",
+   "cat": "gate",
+   "text": "that's all",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "FINISH_BILL",
+   "ms": 3
+  },
+  {
+   "id": "te-c01",
+   "lang": "te",
+   "cat": "amount",
+   "text": "50 రూపాయల చక్కెర",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 27
+  },
+  {
+   "id": "te-c02",
+   "lang": "te",
+   "cat": "amount",
+   "text": "చక్కెర 90 రూపాయలకు",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 21
+  },
+  {
+   "id": "te-c03",
+   "lang": "te",
+   "cat": "conversation",
+   "text": "నమస్తే",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "GREETING",
+   "ms": 19
+  },
+  {
+   "id": "te-c04",
+   "lang": "te",
+   "cat": "conversation",
+   "text": "మళ్ళీ చెప్పు",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "REPEAT",
+   "ms": 16
+  },
+  {
+   "id": "te-c05",
+   "lang": "te",
+   "cat": "conversation",
+   "text": "ధన్యవాదాలు",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "THANKS",
+   "ms": 15
+  },
+  {
+   "id": "te-c06",
+   "lang": "te",
+   "cat": "unsupported",
+   "text": "రమేష్ కి 500 పంపు",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UNSUPPORTED",
+   "ms": 25
+  },
+  {
+   "id": "te-c07",
+   "lang": "te",
+   "cat": "gate",
+   "text": "అంతే",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "FINISH_BILL",
+   "ms": 17
+  },
+  {
+   "id": "te-c08",
+   "lang": "te",
+   "cat": "ledger",
+   "text": "రమేష్ ఫోన్ పే లో 100 ఇచ్చాడు",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "RECORD_PAYMENT",
+   "ms": 27
+  },
+  {
+   "id": "te-c09",
+   "lang": "te",
+   "cat": "contextual",
+   "text": "ఇంకొకటి",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "UPDATE_QUANTITY",
+   "ms": 33
+  },
+  {
+   "id": "te-c10",
+   "lang": "te",
+   "cat": "fraction",
+   "text": "పావు కిలో అల్లం",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 53
+  },
+  {
+   "id": "ta-c01",
+   "lang": "ta",
+   "cat": "amount",
+   "text": "50 ரூபாய்க்கு சர்க்கரை",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 49
+  },
+  {
+   "id": "ta-c02",
+   "lang": "ta",
+   "cat": "conversation",
+   "text": "வணக்கம்",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "GREETING",
+   "ms": 31
+  },
+  {
+   "id": "ta-c03",
+   "lang": "ta",
+   "cat": "gate",
+   "text": "அவ்வளவுதான்",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "FINISH_BILL",
+   "ms": 32
+  },
+  {
+   "id": "ta-c04",
+   "lang": "ta",
+   "cat": "conversation",
+   "text": "திரும்ப சொல்லுங்க",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "REPEAT",
+   "ms": 31
+  },
+  {
+   "id": "mr-c01",
+   "lang": "mr",
+   "cat": "amount",
+   "text": "50 रुपयांची साखर",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 55
+  },
+  {
+   "id": "mr-c02",
+   "lang": "mr",
+   "cat": "conversation",
+   "text": "नमस्कार",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "GREETING",
+   "ms": 24
+  },
+  {
+   "id": "mr-c03",
+   "lang": "mr",
+   "cat": "gate",
+   "text": "बस",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "FINISH_BILL",
+   "ms": 24
+  },
+  {
+   "id": "mr-c04",
+   "lang": "mr",
+   "cat": "conversation",
+   "text": "पुन्हा सांगा",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "REPEAT",
+   "ms": 23
+  },
+  {
+   "id": "bn-c01",
+   "lang": "bn",
+   "cat": "amount",
+   "text": "50 টাকার চিনি",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "ADD_ITEM",
+   "ms": 35
+  },
+  {
+   "id": "bn-c02",
+   "lang": "bn",
+   "cat": "conversation",
+   "text": "নমস্কার",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "GREETING",
+   "ms": 23
+  },
+  {
+   "id": "bn-c03",
+   "lang": "bn",
+   "cat": "gate",
+   "text": "ব্যস",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "FINISH_BILL",
+   "ms": 32
+  },
+  {
+   "id": "bn-c04",
+   "lang": "bn",
+   "cat": "conversation",
+   "text": "আবার বলুন",
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "via": "parser",
+   "intent": "REPEAT",
+   "ms": 25
+  }
+ ]
+}

@@ -48,6 +48,29 @@ export interface TurnMessages {
   askCustomerName: string;
   /** A new customer's khata is open, and how to put a bill on it. */
   khataOpened(name: string): string;
+  /** "doodh ka rate kya hai": the catalogue rate, read out. Nothing is added to the bill. */
+  priceIs(name: string, rate: string, unit: string): string;
+  /** The same question for a line already on the bill: its quantity and line total too. */
+  priceOnBill(name: string, qty: string, unit: string, total: string, rate: string): string;
+  /** "do kilo cheeni kitne ki": what that quantity would cost. Nothing is added. */
+  priceFor(name: string, qty: string, unit: string, total: string): string;
+  noRate(name: string): string;
+  /** "who owes me the most": the largest balances, highest first ("Ramesh 250, Sunita 120"). */
+  topDebtors(list: string, total: string): string;
+  noDebtors: string;
+  /** "sabse zyada kya bika": products on the most bills in the last 30 days. */
+  topProducts(list: string): string;
+  noSales: string;
+  stockLeft(name: string, qty: string, unit: string): string;
+  stockNotTracked(name: string): string;
+  lowStock(list: string): string;
+  noLowStock: string;
+  noStockTracked: string;
+  /** "chawal ka rate 70": the saved rate changes only after a yes. */
+  confirmRate(name: string, from: string, to: string, unit: string): string;
+  /** "500 ka note diya": what to hand back, then the usual cash question. */
+  changeDue(given: string, total: string, back: string): string;
+  rateChanged(name: string, to: string, unit: string): string;
 }
 
 const hi: TurnMessages = {
@@ -87,6 +110,22 @@ const hi: TurnMessages = {
   paymentBy: (m) => `(${m})`,
   askCustomerName: 'Naye customer ka naam kya hai?',
   khataOpened: (n) => `${n} ka naya khata khul gaya. Udhaar likhne ke liye boliye: "${n} ke khate mein daal do".`,
+  priceIs: (n, r, u) => `${n} ${r} rupaye ${u} hai.`,
+  priceOnBill: (n, q, u, t, r) => `Bill mein ${n} ${q} ${u}, ${t} rupaye. Rate ${r} rupaye ${u}.`,
+  priceFor: (n, q, u, t) => `${q} ${u} ${n} ${t} rupaye ka hoga. Bill mein jodna ho to boliye "${q} ${u} ${n}".`,
+  noRate: (n) => `${n} ka rate abhi save nahi hai. Boliye "${n} ka rate 50".`,
+  topDebtors: (l, t) => `Sabse zyada baaki: ${l}. Kul baaki ${t} rupaye.`,
+  noDebtors: 'Kisi ka koi baaki nahi hai.',
+  topProducts: (l) => `Pichhle 30 din mein sabse zyada bika: ${l}.`,
+  noSales: 'Pichhle 30 din mein koi bikri nahi hui.',
+  stockLeft: (n, q, u) => `${n} ${q} ${u} bacha hai.`,
+  stockNotTracked: (n) => `${n} ka stock gina nahi ja raha. Products mein "Track stock" chalu kijiye.`,
+  lowStock: (l) => `Stock kam hai: ${l}.`,
+  noLowStock: 'Sab ka stock theek hai.',
+  noStockTracked: 'Abhi kisi saamaan ka stock gina nahi ja raha. Products mein "Track stock" chalu kijiye.',
+  confirmRate: (n, f, t, u) => `${n} ka rate ${f} se ${t} rupaye ${u} kar doon? Aage ke bills mein naya rate lagega.`,
+  rateChanged: (n, t, u) => `${n} ka naya rate ${t} rupaye ${u}.`,
+  changeDue: (g, t, b) => `${g} mein se ${t} ka bill. ${b} rupaye wapas dijiye. Cash bill save karein? "Haan" boliye.`,
 };
 
 const en: TurnMessages = {
@@ -126,6 +165,22 @@ const en: TurnMessages = {
   paymentBy: (m) => `(${m})`,
   askCustomerName: "What is the new customer's name?",
   khataOpened: (n) => `${n} is added, with a new khata. To put a bill on it, say "put it on ${n}'s account".`,
+  priceIs: (n, r, u) => `${n} is ${r} rupees a ${u}.`,
+  priceOnBill: (n, q, u, t, r) => `${n} on the bill: ${q} ${u}, ${t} rupees, at ${r} rupees a ${u}.`,
+  priceFor: (n, q, u, t) => `${q} ${u} ${n} would be ${t} rupees. To add it, say "${q} ${u} ${n}".`,
+  noRate: (n) => `No rate is saved for ${n} yet. Say "${n} rate 50".`,
+  topDebtors: (l, t) => `Most owed: ${l}. ${t} rupees outstanding in total.`,
+  noDebtors: 'Nobody owes you anything right now.',
+  topProducts: (l) => `Best sellers in the last 30 days: ${l}.`,
+  noSales: 'No sales in the last 30 days.',
+  stockLeft: (n, q, u) => `${q} ${u} of ${n} left in stock.`,
+  stockNotTracked: (n) => `Stock isn't tracked for ${n}. Turn on "Track stock" for it in Products.`,
+  lowStock: (l) => `Running low: ${l}.`,
+  noLowStock: 'Nothing is running low.',
+  noStockTracked: 'Stock isn\'t tracked for any product yet. Turn on "Track stock" in Products.',
+  confirmRate: (n, f, t, u) => `Change ${n} from ${f} to ${t} rupees a ${u}? New bills will use the new rate.`,
+  rateChanged: (n, t, u) => `${n} is now ${t} rupees a ${u}.`,
+  changeDue: (g, t, b) => `${g} given for a bill of ${t}. Give back ${b} rupees. Save as a cash bill? Say "yes".`,
 };
 
 const te: TurnMessages = {
@@ -165,6 +220,22 @@ const te: TurnMessages = {
   paymentBy: (m) => `(${m})`,
   askCustomerName: 'కొత్త కస్టమర్ పేరు ఏమిటి?',
   khataOpened: (n) => `${n} పేరుతో కొత్త ఖాతా తెరిచాను. అప్పు రాయాలంటే "${n} ఖాతాలో రాయి" అని చెప్పండి.`,
+  priceIs: (n, r, u) => `${n} ${u}కి ${r} రూపాయలు.`,
+  priceOnBill: (n, q, u, t, r) => `బిల్లులో ${n} ${q} ${u}, ${t} రూపాయలు. రేటు ${u}కి ${r} రూపాయలు.`,
+  priceFor: (n, q, u, t) => `${q} ${u} ${n} ${t} రూపాయలు అవుతుంది. బిల్లులో వేయాలంటే "${q} ${u} ${n}" అనండి.`,
+  noRate: (n) => `${n} రేటు ఇంకా సేవ్ కాలేదు. "${n} రేటు 50" అనండి.`,
+  topDebtors: (l, t) => `ఎక్కువ బాకీ: ${l}. మొత్తం బాకీ ${t} రూపాయలు.`,
+  noDebtors: 'ఎవరికీ బాకీ లేదు.',
+  topProducts: (l) => `గత 30 రోజుల్లో ఎక్కువగా అమ్ముడైనవి: ${l}.`,
+  noSales: 'గత 30 రోజుల్లో అమ్మకాలు లేవు.',
+  stockLeft: (n, q, u) => `${n} ${q} ${u} స్టాక్ ఉంది.`,
+  stockNotTracked: (n) => `${n} స్టాక్ లెక్క పెట్టడం లేదు. Productsలో "Track stock" ఆన్ చేయండి.`,
+  lowStock: (l) => `స్టాక్ తక్కువ: ${l}.`,
+  noLowStock: 'అన్నిటి స్టాక్ సరిపోతుంది.',
+  noStockTracked: 'ఇంకా ఏ వస్తువు స్టాక్ లెక్క పెట్టడం లేదు. Productsలో "Track stock" ఆన్ చేయండి.',
+  confirmRate: (n, f, t, u) => `${n} రేటు ${u}కి ${f} నుంచి ${t} రూపాయలకు మార్చాలా? కొత్త బిల్లులకు కొత్త రేటు.`,
+  rateChanged: (n, t, u) => `${n} కొత్త రేటు ${u}కి ${t} రూపాయలు.`,
+  changeDue: (g, t, b) => `${g} ఇచ్చారు, బిల్లు ${t}. ${b} రూపాయలు తిరిగి ఇవ్వండి. నగదు బిల్లుగా సేవ్ చేయాలా? "అవును" చెప్పండి.`,
 };
 
 const ta: TurnMessages = {
@@ -183,6 +254,44 @@ const ta: TurnMessages = {
   saveFailed: 'சேமிக்க முடியவில்லை. எதுவும் மாறவில்லை, மீண்டும் முயற்சிக்கவும்.',
   askCustomerName: 'புதிய வாடிக்கையாளர் பெயர் என்ன?',
   khataOpened: (n) => `${n} பெயரில் புதிய கணக்கு திறந்தேன்.`,
+  nothingToRepeat: 'திரும்பச் சொல்ல இன்னும் எதுவும் இல்லை.',
+  continued: (t, c) => (t === null ? 'சொல்லுங்க. பில் காலியாக உள்ளது.' : `சொல்லுங்க. பில்லில் ${c} பொருட்கள், மொத்தம் ${t} ரூபாய்.`),
+  explain: (w) => `நான் செய்தது: ${w}`,
+  nothingToExplain: 'விளக்க இன்னும் எதுவும் இல்லை.',
+  lastBill: (n, t, m, i) => `கடைசி பில் #${n}: ${t} ரூபாய், ${m}. ${i}.`,
+  unsupported: (k) =>
+    k === 'send_money'
+      ? 'BillFlow பணம் அனுப்பாது. நான் பில், கடன், கணக்கு பார்க்கிறேன். யாராவது பணம் கொடுத்தால் "ரமேஷ் 200 கொடுத்தார்" சொல்லுங்க.'
+      : k === 'entertainment'
+        ? 'அதை என்னால் செய்ய முடியாது. நான் கடை பில், கடனுக்காக.'
+        : k === 'delete_all'
+          ? 'எல்லாவற்றையும் குரலில் ஒரே நேரத்தில் நீக்க முடியாது. ஒரு பில்லை ரத்து செய்ய "கடைசி பில் ரத்து" சொல்லுங்க.'
+          : 'அதை இன்னும் செய்ய முடியாது. "உதவி" சொன்னால் என்ன செய்ய முடியும் என்று சொல்கிறேன்.',
+  confirmRefund: (n, a, m, adv) => `${n}-க்கு ${adv} ரூபாய் முன்பணம் உள்ளது. ${a} ரூபாய் ${m} திருப்பிக் கொடுத்தீர்களா? "ஆமா" சொல்லுங்க.`,
+  refundSaved: (n, a, m, left) => `${n}-க்கு ${a} ரூபாய் ${m} திருப்பிக் கொடுத்தது பதிவானது. மீதி முன்பணம் ${left} ரூபாய்.`,
+  noAdvance: (n) => `${n}-க்கு முன்பணம் இல்லை; திருப்பிக் கொடுக்க எதுவும் இல்லை.`,
+  refundTooMuch: (n, adv) => `${n}-ன் முன்பணம் ${adv} ரூபாய் தான். அதற்கு மேல் பதிவு செய்ய முடியாது.`,
+  advanceNote: (n, a) => `${n} கடனை விட ${a} ரூபாய் அதிகம் கொடுத்துள்ளார்: அது முன்பணம்.`,
+  rateRemembered: (l) => `புதிய விலை நினைவில் வைத்தேன்: ${l}.`,
+  explainAmount: (a, r, u, q) => `${a} ரூபாய் ÷ ${u}க்கு ${r} ரூபாய் = ${q} ${u}.`,
+  explainDerived: (t, q, u, r) => `${t} ரூபாய் ÷ ${q} ${u} = ${u}க்கு ${r} ரூபாய். கடையின் விலை மாற்றப்படவில்லை.`,
+  paymentBy: (m) => `(${m})`,
+  priceIs: (n, r, u) => `${n} ${u}க்கு ${r} ரூபாய்.`,
+  priceOnBill: (n, q, u, t, r) => `பில்லில் ${n} ${q} ${u}, ${t} ரூபாய். விலை ${u}க்கு ${r} ரூபாய்.`,
+  priceFor: (n, q, u, t) => `${q} ${u} ${n} ${t} ரூபாய் ஆகும். பில்லில் சேர்க்க "${q} ${u} ${n}" சொல்லுங்க.`,
+  noRate: (n) => `${n} விலை இன்னும் சேமிக்கப்படவில்லை. "${n} விலை 50" சொல்லுங்க.`,
+  topDebtors: (l, t) => `அதிக பாக்கி: ${l}. மொத்த பாக்கி ${t} ரூபாய்.`,
+  noDebtors: 'யாருக்கும் பாக்கி இல்லை.',
+  topProducts: (l) => `கடந்த 30 நாளில் அதிகம் விற்றவை: ${l}.`,
+  noSales: 'கடந்த 30 நாளில் விற்பனை இல்லை.',
+  stockLeft: (n, q, u) => `${n} ${q} ${u} இருப்பு உள்ளது.`,
+  stockNotTracked: (n) => `${n} இருப்பு கணக்கிடப்படவில்லை. Products-ல் "Track stock" இயக்குங்க.`,
+  lowStock: (l) => `இருப்பு குறைவு: ${l}.`,
+  noLowStock: 'எல்லா இருப்பும் போதுமானது.',
+  noStockTracked: 'எந்த பொருளின் இருப்பும் இன்னும் கணக்கிடப்படவில்லை. Products-ல் "Track stock" இயக்குங்க.',
+  confirmRate: (n, f, t, u) => `${n} விலையை ${u}க்கு ${f}-லிருந்து ${t} ரூபாயாக மாற்றவா? புதிய பில்களுக்கு புதிய விலை.`,
+  rateChanged: (n, t, u) => `${n} புதிய விலை ${u}க்கு ${t} ரூபாய்.`,
+  changeDue: (g, t, b) => `${g} கொடுத்தார், பில் ${t}. ${b} ரூபாய் மீதி கொடுங்க. ரொக்க பில்லாக சேமிக்கவா? "ஆமா" சொல்லுங்க.`,
 };
 
 const mr: TurnMessages = {
@@ -201,6 +310,44 @@ const mr: TurnMessages = {
   saveFailed: 'सेव्ह झाले नाही. काहीही बदलले नाही, पुन्हा प्रयत्न करा.',
   askCustomerName: 'नवीन ग्राहकाचे नाव काय?',
   khataOpened: (n) => `${n} यांचे नवीन खाते उघडले.`,
+  nothingToRepeat: 'पुन्हा सांगायला अजून काही नाही.',
+  continued: (t, c) => (t === null ? 'हो, सांगा. बिल रिकामे आहे.' : `हो, सांगा. बिलात ${c} वस्तू, एकूण ${t} रुपये.`),
+  explain: (w) => `मी हे केले: ${w}`,
+  nothingToExplain: 'समजावायला अजून काही नाही.',
+  lastBill: (n, t, m, i) => `मागचे बिल #${n}: ${t} रुपये, ${m}. ${i}.`,
+  unsupported: (k) =>
+    k === 'send_money'
+      ? 'BillFlow पैसे पाठवत नाही. मी बिल, उधारी आणि हिशोब ठेवतो. कोणी पैसे दिले असतील तर म्हणा "रमेशने 200 दिले".'
+      : k === 'entertainment'
+        ? 'ते मला करता येत नाही. मी दुकानाच्या बिल आणि उधारीसाठी आहे.'
+        : k === 'delete_all'
+          ? 'सगळं एकदम आवाजाने हटवता येत नाही. एक बिल रद्द करायला म्हणा "मागचे बिल रद्द करा".'
+          : 'ते अजून करता येत नाही. "मदत" म्हणा, मी काय करू शकतो ते सांगतो.',
+  confirmRefund: (n, a, m, adv) => `${n} यांचा ${adv} रुपये ॲडव्हान्स आहे. ${a} रुपये ${m} परत दिले? "हो" म्हणा.`,
+  refundSaved: (n, a, m, left) => `${n} यांना ${a} रुपये ${m} परत दिल्याची नोंद केली. उरलेला ॲडव्हान्स ${left} रुपये.`,
+  noAdvance: (n) => `${n} यांचा ॲडव्हान्स नाही; परत द्यायला काही नाही.`,
+  refundTooMuch: (n, adv) => `${n} यांचा ॲडव्हान्स फक्त ${adv} रुपये आहे. त्यापेक्षा जास्त नोंदवता येत नाही.`,
+  advanceNote: (n, a) => `${n} यांनी बाकीपेक्षा ${a} रुपये जास्त दिले आहेत: तो त्यांचा ॲडव्हान्स.`,
+  rateRemembered: (l) => `नवा दर लक्षात ठेवला: ${l}.`,
+  explainAmount: (a, r, u, q) => `${a} रुपये ÷ ${r} रुपये ${u} = ${q} ${u}.`,
+  explainDerived: (t, q, u, r) => `${t} रुपये ÷ ${q} ${u} = ${r} रुपये ${u}. दुकानाचा दर बदलला नाही.`,
+  paymentBy: (m) => `(${m})`,
+  priceIs: (n, r, u) => `${n} ${r} रुपये ${u} आहे.`,
+  priceOnBill: (n, q, u, t, r) => `बिलात ${n} ${q} ${u}, ${t} रुपये. दर ${r} रुपये ${u}.`,
+  priceFor: (n, q, u, t) => `${q} ${u} ${n} ${t} रुपये होतील. बिलात टाकायला म्हणा "${q} ${u} ${n}".`,
+  noRate: (n) => `${n} चा दर अजून जतन केलेला नाही. म्हणा "${n} दर 50".`,
+  topDebtors: (l, t) => `सर्वात जास्त बाकी: ${l}. एकूण बाकी ${t} रुपये.`,
+  noDebtors: 'कोणाचीही बाकी नाही.',
+  topProducts: (l) => `गेल्या 30 दिवसांत सर्वात जास्त विकले: ${l}.`,
+  noSales: 'गेल्या 30 दिवसांत विक्री नाही.',
+  stockLeft: (n, q, u) => `${n} ${q} ${u} शिल्लक आहे.`,
+  stockNotTracked: (n) => `${n} चा स्टॉक मोजला जात नाही. Products मध्ये "Track stock" चालू करा.`,
+  lowStock: (l) => `स्टॉक कमी: ${l}.`,
+  noLowStock: 'सगळ्यांचा स्टॉक पुरेसा आहे.',
+  noStockTracked: 'अजून कोणत्याही वस्तूचा स्टॉक मोजला जात नाही. Products मध्ये "Track stock" चालू करा.',
+  confirmRate: (n, f, t, u) => `${n} चा दर ${u} ${f} वरून ${t} रुपये करू? नव्या बिलांना नवा दर लागेल.`,
+  rateChanged: (n, t, u) => `${n} चा नवा दर ${t} रुपये ${u}.`,
+  changeDue: (g, t, b) => `${g} दिले, बिल ${t}. ${b} रुपये परत द्या. रोख बिल जतन करू? "हो" म्हणा.`,
 };
 
 const bn: TurnMessages = {
@@ -219,6 +366,44 @@ const bn: TurnMessages = {
   saveFailed: 'সেভ হয়নি। কিছুই বদলায়নি, আবার চেষ্টা করুন।',
   askCustomerName: 'নতুন খদ্দেরের নাম কী?',
   khataOpened: (n) => `${n}-এর নতুন খাতা খোলা হল।`,
+  nothingToRepeat: 'আবার বলার মতো এখনও কিছু নেই।',
+  continued: (t, c) => (t === null ? 'হ্যাঁ, বলুন। বিল খালি।' : `হ্যাঁ, বলুন। বিলে ${c}টি জিনিস, মোট ${t} টাকা।`),
+  explain: (w) => `আমি যা করেছি: ${w}`,
+  nothingToExplain: 'বোঝানোর মতো এখনও কিছু নেই।',
+  lastBill: (n, t, m, i) => `শেষ বিল #${n}: ${t} টাকা, ${m}। ${i}।`,
+  unsupported: (k) =>
+    k === 'send_money'
+      ? 'BillFlow টাকা পাঠায় না। আমি বিল, ধার আর হিসাব রাখি। কেউ টাকা দিলে বলুন "রমেশ 200 দিয়েছে"।'
+      : k === 'entertainment'
+        ? 'ওটা আমি পারি না। আমি দোকানের বিল আর ধারের জন্য।'
+        : k === 'delete_all'
+          ? 'সব একসাথে কথায় মোছা যায় না। একটা বিল বাতিল করতে বলুন "শেষ বিল বাতিল করুন"।'
+          : 'ওটা এখনও পারি না। "সাহায্য" বললে বলব কী কী পারি।',
+  confirmRefund: (n, a, m, adv) => `${n}-এর ${adv} টাকা অগ্রিম আছে। ${a} টাকা ${m} ফেরত দিলেন? "হ্যাঁ" বলুন।`,
+  refundSaved: (n, a, m, left) => `${n}-কে ${a} টাকা ${m} ফেরত দেওয়া লেখা হল। বাকি অগ্রিম ${left} টাকা।`,
+  noAdvance: (n) => `${n}-এর কোনো অগ্রিম নেই; ফেরত দেওয়ার কিছু নেই।`,
+  refundTooMuch: (n, adv) => `${n}-এর অগ্রিম মাত্র ${adv} টাকা। এর বেশি লেখা যাবে না।`,
+  advanceNote: (n, a) => `${n} বাকির চেয়ে ${a} টাকা বেশি দিয়েছেন: সেটা ওনার অগ্রিম।`,
+  rateRemembered: (l) => `নতুন দাম মনে রাখলাম: ${l}।`,
+  explainAmount: (a, r, u, q) => `${a} টাকা ÷ ${u} প্রতি ${r} টাকা = ${q} ${u}।`,
+  explainDerived: (t, q, u, r) => `${t} টাকা ÷ ${q} ${u} = ${u} প্রতি ${r} টাকা। দোকানের দাম বদলানো হয়নি।`,
+  paymentBy: (m) => `(${m})`,
+  priceIs: (n, r, u) => `${n} ${u} প্রতি ${r} টাকা।`,
+  priceOnBill: (n, q, u, t, r) => `বিলে ${n} ${q} ${u}, ${t} টাকা। দাম ${u} প্রতি ${r} টাকা।`,
+  priceFor: (n, q, u, t) => `${q} ${u} ${n} ${t} টাকা হবে। বিলে যোগ করতে বলুন "${q} ${u} ${n}"।`,
+  noRate: (n) => `${n}-এর দাম এখনও সেভ নেই। বলুন "${n} দাম 50"।`,
+  topDebtors: (l, t) => `সবচেয়ে বেশি বাকি: ${l}। মোট বাকি ${t} টাকা।`,
+  noDebtors: 'কারও কোনো বাকি নেই।',
+  topProducts: (l) => `গত 30 দিনে সবচেয়ে বেশি বিক্রি: ${l}।`,
+  noSales: 'গত 30 দিনে কোনো বিক্রি নেই।',
+  stockLeft: (n, q, u) => `${n} ${q} ${u} মজুত আছে।`,
+  stockNotTracked: (n) => `${n}-এর মজুত গোনা হচ্ছে না। Products-এ "Track stock" চালু করুন।`,
+  lowStock: (l) => `মজুত কম: ${l}।`,
+  noLowStock: 'সবকিছুর মজুত ঠিক আছে।',
+  noStockTracked: 'এখনও কোনো জিনিসের মজুত গোনা হচ্ছে না। Products-এ "Track stock" চালু করুন।',
+  confirmRate: (n, f, t, u) => `${n}-এর দাম ${u} প্রতি ${f} থেকে ${t} টাকা করব? নতুন বিলে নতুন দাম লাগবে।`,
+  rateChanged: (n, t, u) => `${n}-এর নতুন দাম ${u} প্রতি ${t} টাকা।`,
+  changeDue: (g, t, b) => `${g} দিয়েছেন, বিল ${t}। ${b} টাকা ফেরত দিন। নগদ বিল সেভ করব? "হ্যাঁ" বলুন।`,
 };
 
 const MESSAGES: Record<Lang, TurnMessages> = { hi, en, te, ta, mr, bn };

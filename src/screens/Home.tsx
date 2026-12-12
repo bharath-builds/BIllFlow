@@ -136,11 +136,11 @@ export function Home() {
         <section aria-label="Voice billing" className="card flex flex-col items-center justify-between px-5 py-6 text-center md:px-7">
           <div className="my-4 flex flex-col items-center">
             <div className="relative flex items-center justify-center p-3">
-              <span className={`absolute inset-0 rounded-full bg-emerald-tint ${status === 'listening' || status === 'processing' || status === 'speaking' ? 'anim-breathe' : ''}`} aria-hidden />
+              <span className={`absolute inset-0 rounded-full bg-emerald-tint ${status === 'listening' || status === 'transcribing' || status === 'processing' || status === 'speaking' ? 'anim-breathe' : ''}`} aria-hidden />
               <MicButton size="hero" className="md:h-28 md:w-28" />
             </div>
-            <p className="mt-3 font-serif text-[1.75rem] text-ink" lang={status === 'processing' || status === 'speaking' ? undefined : lang} aria-live="polite">
-              {status === 'listening' ? pack.ui.listening : status === 'processing' ? 'Working it out…' : status === 'speaking' ? 'Speaking — tap to stop' : pack.ui.tapAndSpeak}
+            <p className="mt-3 font-serif text-[1.75rem] text-ink" lang={status === 'transcribing' || status === 'processing' || status === 'speaking' ? undefined : lang} aria-live="polite">
+              {status === 'listening' ? pack.ui.listening : status === 'transcribing' ? 'Transcribing…' : status === 'processing' ? 'Working it out…' : status === 'speaking' ? 'Speaking — tap to stop' : pack.ui.tapAndSpeak}
             </p>
             <p className="mt-1 max-w-md text-sm text-ink-2" lang={lang}>
               {bi.voiceCue}

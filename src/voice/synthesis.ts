@@ -44,7 +44,8 @@ export function voiceQuality(v: Pick<SpeechSynthesisVoice, 'name' | 'localServic
   const n = v.name.toLowerCase();
   let score = 0;
   if (/natural|neural|wavenet|premium|enhanced|siri/.test(n)) score += 4;
-  if (/google/.test(n)) score += 3;
+  // Google's voices ("Google हिन्दी" in Chrome) first: the owner's pick for Hindi on 12 Dec.
+  if (/google/.test(n)) score += 6;
   if (/online/.test(n)) score += 1;
   if (/compact|espeak|e-speak|robot/.test(n)) score -= 3;
   if (v.localService) score += 0.5; // works without network

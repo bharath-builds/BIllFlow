@@ -110,15 +110,29 @@ export function levenshtein(a: string, b: string): number {
  * candidate (Rameshko, rameshki, kilolu) scores high, since Indic languages
  * attach case suffixes to names and nouns.
  */
+/** Generic heads of compound names: "jeedipappu" (cashew) and "kandipappu" (toor dal) differ only in the first part. */
+const GENERIC_TAILS = ['pappu', 'paruppu', 'pindi', 'maavu', 'daal', 'nune', 'ennai', 'podi', 'powder', 'masala'];
+let tailKeys: string[] | null = null;
+
 export function keySimilarity(heard: string, candidate: string): number {
   if (!heard || !candidate) return 0;
   if (heard === candidate) return 1;
+  tailKeys ??= [...new Set(GENERIC_TAILS.map((t) => phoneticKey(t)).filter((k) => k.length >= 3))];
+  for (const tail of tailKeys) {
+    if (heard.length > tail.length + 1 && candidate.length > tail.length + 1 && heard.endsWith(tail) && candidate.endsWith(tail)) {
+      const h = heard.slice(0, -tail.length);
+      const c = candidate.slice(0, -tail.length);
+      if (h !== c) return keySimilarity(h, c);
+    }
+  }
   const base = 1 - levenshtein(heard, candidate) / Math.max(heard.length, candidate.length);
   if (candidate.length >= 4 && heard.startsWith(candidate) && heard.length - candidate.length <= 4) {
     return Math.max(base, 0.92 - 0.02 * (heard.length - candidate.length));
   }
   // Very short keys are only trusted on an exact match.
   if (Math.min(heard.length, candidate.length) <= 2) return base >= 1 ? 1 : 0;
+  // A short word that is another word minus its first sound is a different word: "anda" (egg) is not "kanda" (onion).
+  if (candidate.length <= 6 && candidate.length === heard.length + 1 && candidate.endsWith(heard)) return Math.max(0, base - 0.25);
   return base;
 }
 
@@ -153,3 +167,25 @@ export function ngrams(words: string[], maxN = 3): { text: string; start: number
   }
   return grams;
 }
+
+/**
+ * Case endings that Indian scripts write joined to the word: Marathi "रमेशच्या", "तेलाचा",
+ * Bengali "তেলের", Tamil "ரமேஷுக்கு", Telugu "రమేష్కి". Longest first.
+ */
+const NATIVE_ENDINGS = [
+  'ाच्या', 'च्या', 'ाचा', 'ाची', 'ाचे', 'चा', 'ची', 'चे', 'कडून', 'कडे', 'ला', 'ने', 'ना', 'वर',
+  'ের', 'এর', 'কে', 'তে', 'র',
+  'ுக்கு', 'க்கு', 'ுடைய', 'ோட', 'ுட', 'ில்', 'ை',
+  'గారికి', 'గారి', 'కి', 'కు', 'ని', 'తో', 'లో',
+];
+const INDIC = /[ऀ-෿]/u;
+
+/** The word without a joined case ending, or null when it has none (only for Indian scripts). */
+export function nativeStem(word: string): string | null {
+  if (!INDIC.test(word) || word.includes(' ')) return null;
+  for (const e of NATIVE_ENDINGS) {
+    if (word.endsWith(e) && [...word.slice(0, -e.length)].length >= 2) return word.slice(0, -e.length);
+  }
+  return null;
+}
+

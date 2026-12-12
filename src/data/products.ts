@@ -87,4 +87,35 @@ export const PRODUCT_SEEDS: ProductSeed[] = [
 export const DEMO_EXTRA_SEEDS: ProductSeed[] = [
   { id: 'p_surf', name: 'Surf Excel', unit: 'packet', rate: 120, names: { en: 'Surf Excel' }, aliases: [] },
   { id: 'p_besan', name: 'Besan', unit: 'kg', rate: 90, names: { en: 'Gram flour' }, aliases: [] },
+  // What a first-time visitor asks for at a kirana, so the demo shop sells it instead of asking its rate.
+  {
+    id: 'p_anda', name: 'Anda', unit: 'piece', rate: 7,
+    names: { hi: 'Anda', en: 'Egg', te: 'గుడ్డు', ta: 'முட்டை', mr: 'अंडी', bn: 'ডিম' },
+    aliases: ['anda', 'ande', 'egg', 'eggs', 'अंडा', 'अंडे', 'guddu', 'gudlu', 'గుడ్డు', 'గుడ్లు', 'muttai', 'முட்டை', 'andi', 'अंडी', 'dim', 'ডিম'],
+  },
+  {
+    id: 'p_bread', name: 'Bread', unit: 'packet', rate: 40,
+    names: { hi: 'Bread', en: 'Bread', te: 'బ్రెడ్', ta: 'பிரெட்', mr: 'ब्रेड', bn: 'পাউরুটি' },
+    aliases: ['bread', 'double roti', 'ब्रेड', 'డబల్ రొట్టె', 'బ్రెడ్', 'பிரெட்', 'ब्रेड', 'pauruti', 'পাউরুটি', 'ব্রেড'],
+  },
+  {
+    id: 'p_maggi', name: 'Maggi', unit: 'packet', rate: 14,
+    names: { hi: 'Maggi', en: 'Maggi', te: 'మ్యాగీ', ta: 'மேகி', mr: 'मॅगी', bn: 'ম্যাগি' },
+    aliases: ['maggi', 'maggie', 'magi', 'noodles', 'मैगी', 'మ్యాగీ', 'మ్యాగి', 'மேகி', 'மேகி நூடுல்ஸ்', 'मॅगी', 'ম্যাগি'],
+  },
+  {
+    id: 'p_parleg', name: 'Parle-G', unit: 'packet', rate: 10,
+    names: { hi: 'Parle-G', en: 'Parle-G' },
+    aliases: ['parle g', 'parleg', 'parle', 'पारले जी', 'पारले', 'పార్లే జి', 'பார்லே ஜி', 'पारले जी', 'পার্লে জি'],
+  },
+  {
+    id: 'p_ghee', name: 'Ghee', unit: 'l', rate: 650,
+    names: { hi: 'Ghee', en: 'Ghee', te: 'నెయ్యి', ta: 'நெய்', mr: 'तूप', bn: 'ঘি' },
+    aliases: ['ghee', 'ghi', 'घी', 'neyyi', 'నెయ్యి', 'nei', 'நெய்', 'tup', 'तूप', 'ঘি'],
+  },
+  {
+    id: 'p_dahi', name: 'Dahi', unit: 'packet', rate: 30,
+    names: { hi: 'Dahi', en: 'Curd', te: 'పెరుగు', ta: 'தயிர்', mr: 'दही', bn: 'দই' },
+    aliases: ['dahi', 'curd', 'curds', 'yogurt', 'दही', 'perugu', 'పెరుగు', 'thayir', 'தயிர்', 'दही', 'doi', 'দই'],
+  },
 ];

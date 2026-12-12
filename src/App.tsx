@@ -16,7 +16,7 @@ import { Home } from './screens/Home';
 import { Onboarding } from './screens/Onboarding';
 import { useRoute, type Route } from './state/router';
 import { toast, useStore } from './state/store';
-import { useDevice } from './assistant/device';
+import { useDevice, usesNaturalVoice } from './assistant/device';
 import { warmAllNatural } from './voice/naturalVoice';
 
 const Customers = lazy(() => import('./screens/Customers').then((m) => ({ default: m.Customers })));
@@ -71,8 +71,8 @@ export function App() {
   const natural = useDevice().settings.tts;
   useEffect(() => {
     // Load the natural voices when the app opens (the shop's language first), so no reply is a cold start.
-    if (natural.natural) void warmAllNatural(natural.url, lang);
-  }, [natural.natural, natural.url, lang]);
+    if (natural.natural) void warmAllNatural(natural.url, lang, fetch, (l) => usesNaturalVoice(l, natural));
+  }, [natural, lang]);
 
   useEffect(() => {
     if (storageStatus === 'recovered') toast('Saved data could not be read, so the sample shop was restored. A backup was kept.', 'error');

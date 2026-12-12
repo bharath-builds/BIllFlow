@@ -80,6 +80,7 @@ const KINDS: DictEntry[] = [
   { triggers: ['paneer'], names: ['paneer', 'पनीर', 'పనీర్', 'பன்னீர்', 'পনির'], kind: 'paneer cottage cheese' },
   { triggers: ['maida'], names: ['maida', 'मैदा', 'మైదా', 'மைதா', 'ময়দা'], kind: 'refined white flour' },
   { triggers: ['poha'], names: ['poha', 'पोहा', 'atukulu', 'అటుకులు', 'aval', 'அவல்', 'पोहे', 'চিঁড়ে'], kind: 'flattened rice flakes' },
+  { triggers: ['toor', 'tur dal', 'arhar'], names: ['toor dal', 'arhar dal', 'तूर दाल', 'अरहर दाल', 'kandipappu', 'kandi pappu', 'కందిపప్పు', 'కంది పప్పు', 'thuvaram paruppu', 'துவரம் பருப்பு', 'तूर डाळ', 'অড়হর ডাল', 'toor'], kind: 'toor dal, split pigeon peas' },
   { triggers: ['moong'], names: ['moong dal', 'मूंग दाल', 'pesarapappu', 'పెసరపప్పు', 'pasi paruppu', 'பாசிப்பருப்பு', 'मूग डाळ', 'মুগ ডাল', 'moong'], kind: 'moong dal, split green gram lentils' },
   { triggers: ['chana dal', 'chana'], names: ['chana dal', 'चना दाल', 'senagapappu', 'శనగపప్పు', 'kadalai paruppu', 'கடலைப்பருப்பு', 'चणा डाळ', 'ছোলার ডাল', 'chana'], kind: 'chana dal, split bengal gram lentils' },
   { triggers: ['rajma'], names: ['rajma', 'राजमा', 'రాజ్మా', 'ராஜ்மா', 'রাজমা'], kind: 'red kidney beans' },

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Flame, Stethoscope, X } from 'lucide-react';
-import { checkAi, useDevice } from '../assistant/device';
+import { checkAi, useDevice, usesNaturalVoice } from '../assistant/device';
 import { resetVoiceHealth } from '../state/voiceController';
 import { useStore } from '../state/store';
 import { indicSttReachable } from '../voice/indicStt';
@@ -53,7 +53,7 @@ export function StageCheck() {
     resetVoiceHealth();
     resetNaturalHealth();
     const [natural, indic, whisper, ai, mic] = await Promise.all([
-      checkNatural(settings.tts.url, lang),
+      checkNatural(settings.tts.url, usesNaturalVoice(lang, settings.tts) ? lang : 'te'),
       indicSttReachable(settings.stt.indicUrl, 'te'),
       whisperReachable(settings.stt.url),
       checkAi(),
@@ -62,9 +62,9 @@ export function StageCheck() {
     setRows([
       { key: 'storage', label: 'Saving on this device', ok: storageWorks(), essential: true, detail: storageWorks() ? 'Bills and udhaar save here.' : 'This browser cannot save. Do not demo in a private window.' },
       { key: 'mic', label: 'Microphone', ...mic },
-      { key: 'browser-stt', label: 'Browser speech recognition', ok: recognitionSupported(), detail: recognitionSupported() ? 'Available (Hindi and English).' : 'Not in this browser: use Chrome or Edge, or the local engines below.' },
+      { key: 'browser-stt', label: 'Browser speech recognition', ok: recognitionSupported(), detail: recognitionSupported() ? 'Available: hears all six languages.' : 'Not in this browser: use Chrome or Edge, or the local engines below.' },
       { key: 'natural', label: `Natural voice (${settings.tts.url})`, ok: natural.ok && natural.voiceReady, detail: natural.detail },
-      { key: 'indic', label: `Indian-language listening (${settings.stt.indicUrl})`, ok: indic, detail: indic ? 'Running for Telugu, Tamil, Marathi and Bengali.' : 'Not running: those languages fall back to the browser.' },
+      { key: 'indic', label: `Indian-language listening (${settings.stt.indicUrl})`, ok: indic, detail: indic ? 'Running: hears Telugu, Tamil, Marathi and Bengali when there is no internet (or when switched on below).' : 'Not running: optional; those languages are heard by the browser, like Hindi.' },
       { key: 'whisper', label: `Offline listening, Whisper (${settings.stt.url})`, ok: whisper, detail: whisper ? 'Running: voice works without internet.' : 'Not running: start it with scripts/start-whisper.sh for offline voice.' },
       {
         key: 'ai',
@@ -82,7 +82,7 @@ export function StageCheck() {
     resetVoiceHealth();
     resetNaturalHealth();
     const started = Date.now();
-    const ready = await warmAllNatural(settings.tts.url, lang);
+    const ready = await warmAllNatural(settings.tts.url, lang, fetch, (l) => usesNaturalVoice(l, settings.tts));
     void indicSttReachable(settings.stt.indicUrl, 'te'); // loads the listening model in the background
     const secs = Math.round((Date.now() - started) / 100) / 10;
     setWarmNote(ready.length ? `Voices ready: ${ready.join(', ')} (${secs} s).` : 'No natural voice answered. The device voice will be used.');

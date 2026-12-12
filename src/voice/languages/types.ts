@@ -58,6 +58,8 @@ export interface Messages {
   uncertain(names: string): string;
   itemRemoved(name: string, total: string): string;
   itemNotInBill(name: string): string;
+  /** "hata do" with no item named and nothing pointed at. */
+  whichItemRemove: string;
   qtyUpdated(name: string, qty: string, unit: string, total: string): string;
   rateUpdated(name: string, rate: string, total: string): string;
   discountApplied(amount: string, total: string): string;

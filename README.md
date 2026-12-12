@@ -64,6 +64,8 @@ Default is Hindi. Every language’s vocabulary is active at once (people code-m
 
 Hindi and English are the most thoroughly covered. Telugu, Tamil, Marathi and Bengali support the phrasings listed in [`src/voice/languages/`](src/voice/languages) and in the tests; other phrasings may not be understood, and the non-Hindi response wording should be reviewed by native speakers before a pilot. This is a deterministic parser, **not** open-ended language understanding.
 
+The selected speaking language also controls transcription. Words appear while the microphone is open: browser recognition supplies interim results, and local IndicConformer/Whisper refresh the text from growing audio clips about every 600 ms, plus inference time. Live text can be revised; only the final transcript after a pause or **Done speaking** runs a command. Reopening the demo keeps the selected language.
+
 ### Supported voice commands (Hindi examples)
 
 | Intent | Say |

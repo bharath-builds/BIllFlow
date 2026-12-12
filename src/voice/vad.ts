@@ -223,6 +223,7 @@ export async function runVad(
   opts: SegmenterOptions,
   onEvent: (e: SegmentEvent) => void,
   onProb?: (p: number) => void,
+  onAudio?: (frame: Float32Array, speech: boolean) => void,
 ): Promise<() => Float32Array | null> {
   const ctx = new AudioContext();
   const source = ctx.createMediaStreamSource(stream);
@@ -240,7 +241,9 @@ export async function runVad(
         if (!live) return;
         const p = await vad.prob(f);
         onProb?.(p);
+        const wasSpeaking = seg.speaking;
         const ev = seg.push(f, p);
+        onAudio?.(f, wasSpeaking || seg.speaking);
         if (ev && live) onEvent(ev);
       });
     });

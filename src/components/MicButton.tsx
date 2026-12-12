@@ -10,15 +10,15 @@ export function MicButton({ size = 'compact', className = '' }: { size?: 'hero' 
   const status = useStore((s) => s.voice.status);
   const listening = status === 'listening';
   const speaking = status === 'speaking';
-  const processing = status === 'processing';
+  const processing = status === 'processing' || status === 'transcribing';
 
   const onClick = () => {
     if (listening) stopListening();
-    else if (speaking) cancelVoice();
+    else if (speaking || processing) cancelVoice();
     else startListening();
   };
 
-  const label = listening ? 'Stop listening' : speaking ? 'Stop speaking' : processing ? 'Working on your command' : 'Tap and speak a command';
+  const label = listening ? 'Stop listening' : speaking ? 'Stop speaking' : processing ? 'Cancel voice command' : 'Tap and speak a command';
   const dims =
     size === 'hero'
       ? 'h-[min(40vw,11rem)] w-[min(40vw,11rem)]'

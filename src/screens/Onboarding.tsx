@@ -130,7 +130,7 @@ export function Onboarding() {
   // Try Demo walks the same setup screens, all filled in. Nothing changes until the shop step is confirmed.
   const tryDemo = () => {
     setSpeakReplies(true);
-    setProgress({ step: 'language', lang: 'hi', form: DEMO_FORM, demo: true });
+    setProgress({ step: 'language', lang: settings.lang, form: DEMO_FORM, demo: true });
   };
   const demo = Boolean(progress.demo);
 

@@ -253,6 +253,21 @@ export function PendingPanel() {
           </div>
         </>,
       );
+    case 'confirm_rate': {
+      const product = data.products.find((x) => x.id === pending.productId);
+      return frame(
+        'Change the saved rate?',
+        <>
+          <p className="font-serif text-2xl text-ink">{nameOfProduct(pending.productId)}</p>
+          <div className="mt-2 divide-y divide-line">
+            <Row label="Now" value={product?.ratePaise ? fmt(product.ratePaise) : '—'} />
+            <Row label={`New (per ${product ? UNIT_LABEL[product.unit] : 'unit'})`} value={fmt(pending.ratePaise)} testId="rate-new" strong />
+          </div>
+          <p className="mt-1 text-sm text-ink-3">Past bills keep the price they were sold at.</p>
+          {confirmBar('Change rate')}
+        </>,
+      );
+    }
     case 'confirm_refund': {
       const adv = advanceOf(data.ledger, pending.customerId);
       return frame(

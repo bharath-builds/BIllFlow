@@ -89,6 +89,17 @@ describe('assistant: what the model may and may not do', () => {
     expect(p.data.payments).toHaveLength(0);
   });
 
+  it('never sees a sentence with a negative amount: "Ramesh ne -100 diye" changes nothing', async () => {
+    const llm = new FakeLlm(() => ({ action: 'record_payment', customerId: 'cust_ramesh', amount: 100 }));
+    for (const text of ['Ramesh ne -100 diye', 'Ramesh ne minus 100 diye']) {
+      const o = await assist(seed(), text, { llm, now: 5_000 });
+      expect(o.via).toBe('parser');
+      expect(o.ctx.pending).toBeNull();
+      expect(o.data.payments).toHaveLength(0);
+    }
+    expect(llm.calls).toHaveLength(0);
+  });
+
   it('accepts numbers said as words, and still asks before money moves', async () => {
     expect(utteranceNumbers('Ramesh ne do sau rupaye bheje the kal', 'hi')).toContain(200);
     const llm = new FakeLlm(() => ({ action: 'record_payment', customerId: 'cust_ramesh', amount: 200 }));

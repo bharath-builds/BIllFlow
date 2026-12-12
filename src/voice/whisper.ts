@@ -4,7 +4,8 @@ import { activeLearned } from '../domain/learning';
 import type { AppData, Lang } from '../types';
 import { getPack } from './languages';
 import type { ListenHandlers, ListenSession } from './recognition';
-import { appVad, COMMAND, runVad, VAD_RATE, type SileroVad } from './vad';
+import { appVad, COMMAND, FrameResampler, runVad, VAD_RATE, type SileroVad } from './vad';
+import { LiveTranscription, type Transcription } from './liveTranscription';
 
 /**
  * Speech recognition with whisper.cpp's `whisper-server` on this computer
@@ -111,6 +112,7 @@ export async function transcribe(
   prompt: string,
   fetcher: typeof fetch = (...a) => fetch(...a),
   timeoutMs = 20_000,
+  signal?: AbortSignal,
 ): Promise<{ text: string; confidence?: number }> {
   const form = new FormData();
   form.append('file', new Blob([wav.buffer as ArrayBuffer], { type: 'audio/wav' }), 'speech.wav');
@@ -119,6 +121,9 @@ export async function transcribe(
   form.append('temperature', '0');
   if (prompt) form.append('prompt', prompt);
   const ctl = new AbortController();
+  const abort = () => ctl.abort();
+  if (signal?.aborted) ctl.abort();
+  signal?.addEventListener('abort', abort, { once: true });
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const r = await fetcher(`${url.replace(/\/$/, '')}/inference`, { method: 'POST', body: form, signal: ctl.signal });
@@ -126,22 +131,25 @@ export async function transcribe(
     return readWhisperResponse(await r.json());
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
 }
 
 /** Record from the microphone until silence (or stop), then transcribe with whisper-server. */
 export function whisperListen(url: string, lang: Lang, prompt: string, handlers: ListenHandlers): ListenSession {
-  return recordAndTranscribe((wav) => transcribe(url, wav, lang, prompt), handlers);
+  return recordAndTranscribe((wav, signal) => transcribe(url, wav, lang, prompt, undefined, undefined, signal), handlers);
 }
 
 /**
- * Record one sentence from the microphone (Silero VAD, or a loudness check if
- * it does not load), then hand the 16 kHz WAV to `transcribeWav`. Shared by
- * whisper-server and IndicConformer.
+ * Record one sentence, transcribing growing 16 kHz prefixes for live display.
+ * A pause or Done speaking ends recording and requests the final transcript.
+ * Shared by whisper-server and IndicConformer; previews never execute commands.
  */
-export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<{ text: string; confidence?: number }>, handlers: ListenHandlers): ListenSession {
+export function recordAndTranscribe(transcribeWav: (wav: Uint8Array, signal?: AbortSignal) => Promise<Transcription>, handlers: ListenHandlers): ListenSession {
   let stopped = false;
   let aborted = false;
+  const finalRequest = new AbortController();
+  const live = new LiveTranscription((audio, signal) => transcribeWav(encodeWav(audio, VAD_RATE), signal), handlers.onInterim);
   let finish: () => void = () => {};
   const session: ListenSession = {
     stop: () => {
@@ -151,6 +159,8 @@ export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<
     abort: () => {
       aborted = true;
       stopped = true;
+      live.stop();
+      finalRequest.abort();
       finish();
     },
   };
@@ -159,20 +169,33 @@ export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     } catch {
+      if (aborted) return;
       handlers.onError('not-allowed');
+      return;
+    }
+    if (stopped) {
+      stream.getTracks().forEach((t) => t.stop());
+      if (!aborted) handlers.onError('no-speech');
       return;
     }
     // Silero VAD decides when the sentence ended (a 1.3 s pause instead of 1.6 s of
     // quiet), if it loads within the health budget; otherwise the loudness check below.
     const vad = await Promise.race([appVad(), new Promise<null>((r) => setTimeout(() => r(null), STT_HEALTH_TIMEOUT_MS))]);
-    if (vad && !stopped) {
-      const audio = await recordWithVad(vad, stream, () => stopped, (f) => (finish = f));
+    if (stopped) {
       stream.getTracks().forEach((t) => t.stop());
-      if (aborted) return handlers.onError('aborted');
+      if (!aborted) handlers.onError('no-speech');
+      return;
+    }
+    if (vad && !stopped) {
+      const audio = await recordWithVad(vad, stream, () => stopped, (f) => (finish = f), (frame, speech) => live.push(frame, speech));
+      stream.getTracks().forEach((t) => t.stop());
+      live.stop();
+      if (aborted) return;
       if (!audio) return handlers.onError('no-speech');
       return send(audio, VAD_RATE);
     }
     const ctx = new AudioContext();
+    await ctx.resume();
     const source = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
@@ -180,7 +203,15 @@ export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<
     const chunks: Float32Array[] = [];
     // ScriptProcessor is deprecated but universally available and enough for a 30-second clip.
     const proc = ctx.createScriptProcessor(4096, 1, 1);
-    proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    const resampler = new FrameResampler(ctx.sampleRate);
+    proc.onaudioprocess = (e) => {
+      const chunk = new Float32Array(e.inputBuffer.getChannelData(0));
+      chunks.push(chunk);
+      resampler.push(chunk, (frame) => {
+        const rms = Math.sqrt(frame.reduce((sum, x) => sum + x * x, 0) / frame.length);
+        live.push(frame, rms > 0.02);
+      });
+    };
     source.connect(proc);
     proc.connect(ctx.destination);
     const level = new Float32Array(analyser.fftSize);
@@ -204,11 +235,12 @@ export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<
       tick();
     });
     proc.disconnect();
+    live.stop();
     source.disconnect();
     stream.getTracks().forEach((t) => t.stop());
     const rate = ctx.sampleRate;
     await ctx.close();
-    if (aborted) return handlers.onError('aborted');
+    if (aborted) return;
     if (!heard) return handlers.onError('no-speech');
     const all = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
     let o = 0;
@@ -229,12 +261,16 @@ export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<
     return send(rendered.getChannelData(0), target);
   })();
   async function send(audio: Float32Array, rate: number) {
-    handlers.onInterim('…');
+    if (aborted) return;
+    live.stop();
+    handlers.onTranscribing?.();
     try {
-      const r = await transcribeWav(encodeWav(audio, rate));
+      const r = await transcribeWav(encodeWav(audio, rate), finalRequest.signal);
+      if (aborted) return;
       if (!r.text) return handlers.onError('no-speech');
       handlers.onFinal(r.text, r.confidence);
     } catch {
+      if (aborted) return;
       setSttHealth('down');
       handlers.onError('service');
     }
@@ -243,12 +279,12 @@ export function recordAndTranscribe(transcribeWav: (wav: Uint8Array) => Promise<
 }
 
 /** One utterance, cut by Silero VAD. Resolves with 16 kHz audio, or null if nothing was said. */
-async function recordWithVad(vad: SileroVad, stream: MediaStream, isStopped: () => boolean, onFinish: (f: () => void) => void): Promise<Float32Array | null> {
+async function recordWithVad(vad: SileroVad, stream: MediaStream, isStopped: () => boolean, onFinish: (f: () => void) => void, onAudio: (frame: Float32Array, speech: boolean) => void): Promise<Float32Array | null> {
   let done: (a: Float32Array | null) => void = () => {};
   const result = new Promise<Float32Array | null>((r) => (done = r));
   const stop = await runVad(vad, stream, COMMAND, (e) => {
     if (e.type === 'end') done(e.audio);
-  });
+  }, undefined, onAudio);
   // The stop button (or abort) ends the recording with whatever speech there is.
   onFinish(() => done(null));
   const limit = setTimeout(() => done(null), MAX_RECORD_MS);

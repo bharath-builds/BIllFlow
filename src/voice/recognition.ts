@@ -12,6 +12,8 @@ export type RecognitionErrorCode = 'no-speech' | 'not-allowed' | 'unsupported' |
 export interface ListenHandlers {
   onStart?: () => void;
   onInterim: (text: string) => void;
+  /** Recording has ended; a local speech engine is turning the audio into text. */
+  onTranscribing?: () => void;
   /** `alternatives`: the recogniser's other guesses for the same speech, best first (browser only). */
   onFinal: (text: string, confidence?: number, alternatives?: string[]) => void;
   onError: (code: RecognitionErrorCode) => void;
