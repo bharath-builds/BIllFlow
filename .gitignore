@@ -12,3 +12,11 @@ test-results
 # Local speech models (large binaries; see scripts/start-whisper.sh)
 models/
 .stage/
+
+# Event material kept outside the repository (pitch deck, launch film, exports)
+pitch-deck/
+launch-film/
+/*.pdf
+/*-qr.png
+__pycache__/
+*.pyc

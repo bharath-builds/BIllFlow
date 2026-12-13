@@ -5,6 +5,9 @@
   "description": "BillFlow — voice-first billing and udhaar ledger for Indian shopkeepers. Speak. Bill. Done.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

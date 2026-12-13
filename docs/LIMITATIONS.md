@@ -1,4 +1,4 @@
-# Known limitations (7 Dec 2026)
+# Known limitations (updated 13 Dec 2026)
 
 Said plainly, so nothing on stage over-promises. Each item says what happens instead, and whether it touches money.
 
@@ -32,6 +32,8 @@ Said plainly, so nothing on stage over-promises. Each item says what happens ins
 
 ## Money and records
 
+- **The local AI may propose a spoken number** (quantity, price, discount, payment amount or a new product's price). Validation rejects any number that was not said, but does not check which field a spoken number belongs to; the executor's read-back and confirmations are the safeguard.
+- **A cash or UPI bill saves on "cash" or "UPI"** without a separate "haan"; the total is read out as it saves. Credit, split, repayment, refund and reversal always ask first.
 - **Split payments are two-way** (e.g. cash + udhaar). Three-way splits aren't supported.
 - **Refunds hand back an advance only** (a negative balance). A refund larger than the advance is refused.
 - **Two browser tabs on the same shop overwrite each other** (last save wins). Use one tab.
@@ -39,7 +41,7 @@ Said plainly, so nothing on stage over-promises. Each item says what happens ins
 
 ## Cloud and accounts
 
-- **Migration `0010` is not applied yet.** Until it is, cloud backup of any repayment, refund, or line whose rate came from an amount fails and retries every 30 s. The books stay safe on the device, and the demo shop is never uploaded.
+- **Cloud migrations must be applied in order** (`npm run db:migrate`). If one is missing, backup of the newer record types fails and retries every 30 s. The books stay safe on the device, and the demo shop is never uploaded.
 - **The UPI ID** in shop details is kept on the device only (not yet in the cloud schema).
 - **No public deployment.** The finale demo runs on the laptop.
 - **The PIN lock** stops casual access; it does not encrypt the data (the app says so).

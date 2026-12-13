@@ -1,5 +1,5 @@
 /**
- * Regression tests for the finale readiness fixes (docs/FINALE_READINESS.md, bugs B1–B8) and the
+ * Regression tests for the finale readiness fixes (docs/hackathon/FINALE_READINESS.md, bugs B1–B8) and the
  * money rules around them. Each block names the bug it guards.
  */
 import { describe, expect, it } from 'vitest';

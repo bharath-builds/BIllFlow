@@ -1,6 +1,23 @@
 # Understanding benchmark: results
 
-Last run 7 Dec 2026, on the working tree after the finale fixes (see `docs/FIX_NOTES.md`). Every number here comes from a saved file in `services/voice/bench/`, named in each table.
+Every number here comes from a saved file in `services/voice/bench/`, named in each table.
+
+## Latest results (13 Dec 2026)
+
+Local AI: Qwen3 4B with BGE-M3 semantic search, through Ollama. "AI off" uses the parser and BGE-M3 search only.
+
+| Set | Cases | Mode | Correct | Partial | Clarify | Declined | Wrong | File |
+|---|---|---|---|---|---|---|---|---|
+| Development | 300 | AI off | 253 | 3 | 28 | 16 | **0** | `understanding-all-off.json` |
+| Development | 300 | AI on | 265 | 3 | 22 | 10 | **0** | `understanding-all-on.json` |
+| Fresh | 150 | AI off | 108 | 0 | 27 | 15 | **0** | `understanding-fresh-off.json` |
+| Fresh | 150 | AI on | 115 | 0 | 26 | 9 | **0** | `understanding-fresh-on.json` |
+| Multi-turn conversations | 58 | AI off | 54 | 1 | 1 | 2 | **0** | `understanding-convo-off.json` |
+| Multi-turn conversations | 58 | AI on | 54 | 1 | 1 | 2 | **0** | `understanding-convo-on.json` |
+| Round 1 evaluation (inspected) | 285 | AI off | 250 | 0 | 26 | 9 | **0** | `r1eval-off3.json` |
+| Round 1 evaluation (inspected) | 285 | AI on | 251 | 0 | 25 | 9 | **0** | `r1eval-on3.json` |
+
+The 285-case set (`tests/fixtures/r1eval`) was written as a blind set, then inspected while fixing failures, so it is no longer an independent measure. The sections below are the earlier runs of 7 Dec 2026, kept for the record (see `docs/hackathon/FIX_NOTES.md`).
 
 ## What is measured
 

@@ -2,7 +2,7 @@
 
 Audit date: 7 Dec 2026, at commit `1e08dec` on `main`. Nothing in the product was changed by this audit.
 
-> **Update, 7 Dec 2026 (later the same day): the fixes are in.** Phases 1, 2, 3, 5, 6 and 7 are done; deployment (phase 4) was dropped, since the finale demo runs on the laptop. The audit below is kept as it was, for the record. **What changed, file by file, with test evidence: [`docs/FIX_NOTES.md`](FIX_NOTES.md).** Nothing is committed yet.
+> **Update, 7 Dec 2026 (later the same day): the fixes are in.** Phases 1, 2, 3, 5, 6 and 7 are done; deployment (phase 4) was dropped, since the finale demo runs on the laptop. The audit below is kept as it was, for the record. **What changed, file by file, with test evidence: [`docs/hackathon/FIX_NOTES.md`](FIX_NOTES.md).** Nothing is committed yet.
 
 ## 0. Status after the fixes
 
@@ -378,7 +378,7 @@ No shopkeeper tests, recordings or feedback exist. The items needing people are:
 | Architecture / voice pipeline docs | PARTIAL | PROGRESS stops at 5 Dec. VOICE_ENGINE says IndicConformer is "not wired in" (it is) |
 | Intent / financial safety / benchmark methodology docs | IMPLEMENTED | `INTENT_ROUTING.md`, `05-business-logic.md`, `MODEL_EVALUATION.md` |
 | Adaptive learning doc | PARTIAL | No dedicated doc |
-| `docs/PITCH_DECK.md`, `DEMO_SCRIPT.md` | **Stale** | Round 2 claims ("No LLM", "150+ tests") |
+| `docs/hackathon/PITCH_DECK.md`, `DEMO_SCRIPT.md` | **Stale** | Round 2 claims ("No LLM", "150+ tests") |
 | Debug logs | VERIFIED | None in `src/` |
 | Unused code | DONE | `src/ai/providers.ts` and 12 never-called functions removed (12 Dec) |
 | Uncommitted changes | Listed | `services/voice/bench/demo-rehearsal.json` modified. Untracked: the PDF, `pitch-deck/`, launch-film outputs, `understanding-all-run.json`, `understanding-dev-audit.json`, and this file. |

@@ -1,6 +1,6 @@
 # BillFlow — Demo Video Script (≈ 2:50)
 
-> **Round 2 video script, kept for the record.** For the Round 3 finale use [`docs/FINALE_DEMO.md`](FINALE_DEMO.md), with the pre-stage check in **Settings → Stage readiness**. The lines below still work today; since then: the app also runs with `npm run dev` on http://localhost:5173, "bas" / "ho gaya" now read the total back and ask Cash / UPI before saving, and a local AI and natural voices are optional additions (the claim "no API keys" still holds).
+> **Round 2 video script, kept for the record.** For the Round 3 finale use [`docs/hackathon/FINALE_DEMO.md`](FINALE_DEMO.md), with the pre-stage check in **Settings → Stage readiness**. The lines below still work today; since then: the app also runs with `npm run dev` on http://localhost:5173, "bas" / "ho gaya" now read the total back and ask Cash / UPI before saving, and a local AI and natural voices are optional additions (the claim "no API keys" still holds).
 
 Record on Chrome at `http://localhost:3000` (from `docker compose up --build`), phone-width window or a real Android phone, speaker on. Before recording: open the welcome page and tap **Try Demo** (a fresh sample shop; Settings → Reset demo data now empties the shop instead), language **Hindi**, Spoken replies **on**.
 

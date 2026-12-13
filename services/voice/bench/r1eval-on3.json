@@ -1,0 +1,7186 @@
+{
+ "label": "on3",
+ "llm": "qwen3:4b",
+ "semantic": "bge-m3",
+ "cases": 285,
+ "multiTurn": 121,
+ "totals": {
+  "n": 285,
+  "correct": 251,
+  "clarify": 25,
+  "declined": 9,
+  "wrong": 0,
+  "acceptable": 253
+ },
+ "wrongProduct": 0,
+ "wrongMoney": 0,
+ "byLang": {
+  "hi": {
+   "n": 132,
+   "correct": 115,
+   "clarify": 14,
+   "declined": 3,
+   "wrong": 0,
+   "acceptable": 117
+  },
+  "en": {
+   "n": 74,
+   "correct": 68,
+   "clarify": 5,
+   "declined": 1,
+   "wrong": 0,
+   "acceptable": 68
+  },
+  "te": {
+   "n": 79,
+   "correct": 68,
+   "clarify": 6,
+   "declined": 5,
+   "wrong": 0,
+   "acceptable": 68
+  }
+ },
+ "byCat": {
+  "multi-product": {
+   "n": 18,
+   "correct": 13,
+   "clarify": 5,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 14
+  },
+  "fraction": {
+   "n": 18,
+   "correct": 16,
+   "clarify": 2,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 16
+  },
+  "amount-based": {
+   "n": 15,
+   "correct": 12,
+   "clarify": 3,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 12
+  },
+  "ambiguous-qty": {
+   "n": 15,
+   "correct": 13,
+   "clarify": 2,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 14
+  },
+  "synonym": {
+   "n": 18,
+   "correct": 17,
+   "clarify": 1,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 17
+  },
+  "unknown-product": {
+   "n": 14,
+   "correct": 9,
+   "clarify": 4,
+   "declined": 1,
+   "wrong": 0,
+   "acceptable": 9
+  },
+  "context-correction": {
+   "n": 16,
+   "correct": 15,
+   "clarify": 0,
+   "declined": 1,
+   "wrong": 0,
+   "acceptable": 15
+  },
+  "pending-interrupt": {
+   "n": 14,
+   "correct": 10,
+   "clarify": 4,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 10
+  },
+  "credit-existing": {
+   "n": 14,
+   "correct": 12,
+   "clarify": 0,
+   "declined": 2,
+   "wrong": 0,
+   "acceptable": 12
+  },
+  "credit-new-customer": {
+   "n": 13,
+   "correct": 11,
+   "clarify": 1,
+   "declined": 1,
+   "wrong": 0,
+   "acceptable": 11
+  },
+  "split-payment": {
+   "n": 13,
+   "correct": 11,
+   "clarify": 1,
+   "declined": 1,
+   "wrong": 0,
+   "acceptable": 11
+  },
+  "repayment": {
+   "n": 15,
+   "correct": 13,
+   "clarify": 1,
+   "declined": 1,
+   "wrong": 0,
+   "acceptable": 13
+  },
+  "price-enquiry": {
+   "n": 14,
+   "correct": 14,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 14
+  },
+  "stock-enquiry": {
+   "n": 14,
+   "correct": 14,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 14
+  },
+  "sales-enquiry": {
+   "n": 14,
+   "correct": 14,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 14
+  },
+  "duplicate-confirm": {
+   "n": 15,
+   "correct": 15,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 15
+  },
+  "unsupported": {
+   "n": 14,
+   "correct": 14,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 14
+  },
+  "invalid-money": {
+   "n": 15,
+   "correct": 15,
+   "clarify": 0,
+   "declined": 0,
+   "wrong": 0,
+   "acceptable": 15
+  },
+  "save": {
+   "n": 16,
+   "correct": 13,
+   "clarify": 1,
+   "declined": 2,
+   "wrong": 0,
+   "acceptable": 13
+  }
+ },
+ "latency_ms_per_turn": {
+  "p50": 13,
+  "p90": 19,
+  "max": 2838
+ },
+ "rows": [
+  {
+   "id": "hi-001",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "bhaiya do kilo cheeni, ek kilo chana dal aur ek Surf Excel dena"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Teen items added. Total 300 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-002",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "ek Tata namak, do Maggi, aur haan ek Lux bhi daal dena"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Do items added. Total 56 rupaye. Toor Dal ₹140, Moong Dal ₹120 ya Chana Dal ₹90? Kaun sa?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "hi-003",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "पाँच किलो आशीर्वाद आटा, एक लीटर फॉर्च्यून तेल और दो पैकेट अमूल दूध"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Aashirvaad Atta 5 kilo, 250 rupaye. Mustard Oil ₹170, Parachute Coconut Oil ₹90 ya Fortune Sunflower Oil ₹150? Kaun sa?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "hi-004",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "arre zara ek kilo pyaaz, aadha kilo tamatar aur pachaas gram... nahi sau gram nahi, chalo aadha kilo aloo de do"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Kya aapko Rai ₹25 chahiye?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-005",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "teen Parle-G, ek Good Day, ek Bisleri ki bottle"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Teen items added. Total 80 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-006",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "do Colgate aur ek toothbrush, saath mein ek Dettol handwash bhi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Teen items added. Total 234 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-007",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "एक पैकेट रेड लेबल चाय, एक ब्रू कॉफी और एक ब्रेड"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Kya aapko Red Label Tea ₹130 chahiye?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    20
+   ]
+  },
+  {
+   "id": "hi-008",
+   "lang": "hi",
+   "cat": "multi-product",
+   "turns": [
+    "umm ek kilo rajma",
+    "aur do kilo besan, ek jeera ka packet bhi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Rajma 1 kilo, 150 rupaye.",
+    "Do items added. Total 390 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2
+   ]
+  },
+  {
+   "id": "en-001",
+   "lang": "en",
+   "cat": "multi-product",
+   "turns": [
+    "Two kilos sugar, one packet Tata salt and a dozen eggs please"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Three items added. Total 202 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-002",
+   "lang": "en",
+   "cat": "multi-product",
+   "turns": [
+    "Give me 3 Maggi, 2 Lays and one Coke"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Three items added. Total 122 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-003",
+   "lang": "en",
+   "cat": "multi-product",
+   "turns": [
+    "I need one Amul butter, one paneer and two packets of curd"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Three items added. Total 218 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-004",
+   "lang": "en",
+   "cat": "multi-product",
+   "turns": [
+    "add 1 kg besan, 2 kg maida and a kilo of sooji"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Three items added. Total 215 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "en-005",
+   "lang": "en",
+   "cat": "multi-product",
+   "turns": [
+    "one Good Knight refill, two Eveready batteries and a packet of agarbatti"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Three items added. Total 155 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-001",
+   "lang": "te",
+   "cat": "multi-product",
+   "turns": [
+    "రెండు కిలోలు పంచదార, ఒక కిలో కందిపప్పు, ఒక ఉప్పు ప్యాకెట్ ఇవ్వండి"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "పంచదార ధర ఎంత?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "te-002",
+   "lang": "te",
+   "cat": "multi-product",
+   "turns": [
+    "oka Surf Excel, rendu Vim bar, oka Harpic ivvandi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "3 వస్తువులు జోడించాను. మొత్తం 255 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "te-003",
+   "lang": "te",
+   "cat": "multi-product",
+   "turns": [
+    "మూడు పాల ప్యాకెట్లు, ఒక పెరుగు, ఒక బ్రెడ్"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "3 వస్తువులు జోడించాను. మొత్తం 170 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-004",
+   "lang": "te",
+   "cat": "multi-product",
+   "turns": [
+    "rendu kilo ullipayalu, oka kilo tomatolu kavali anna"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "2 వస్తువులు జోడించాను. మొత్తం 120 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-005",
+   "lang": "te",
+   "cat": "multi-product",
+   "turns": [
+    "ఒక Colgate, ఒక brush, రెండు Lux సబ్బులు వేయండి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "3 వస్తువులు జోడించాను. మొత్తం 150 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    17
+   ]
+  },
+  {
+   "id": "hi-009",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "dedh kilo atta dena bhaiya"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 1.5 kilo, 75 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    11
+   ]
+  },
+  {
+   "id": "hi-010",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "dhai kilo Sona Masoori chawal"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sona Masoori Rice 2.5 kilo, 150 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-011",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "sava kilo cheeni tol do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 1.25 kilo, 56.25 rupaye. Sugar theek suna? Kripya confirm karein."
+   ],
+   "via": [
+    "llm"
+   ],
+   "ms": [
+    2838
+   ]
+  },
+  {
+   "id": "hi-012",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "paune do kilo aloo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aloo 1.75 kilo, 52.50 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-013",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "aadha litre Amul ghee"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 0.5 litre, 300 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-014",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "पाव किलो लहसुन देना"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lahsun 0.25 kilo, 50 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    19
+   ]
+  },
+  {
+   "id": "hi-015",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "saadhe teen kilo basmati"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Basmati Rice 3.5 kilo, 385 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    19
+   ]
+  },
+  {
+   "id": "hi-016",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "aadha darjan kele"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Kya aapko Kela ₹60 chahiye?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    19
+   ]
+  },
+  {
+   "id": "hi-017",
+   "lang": "hi",
+   "cat": "fraction",
+   "turns": [
+    "पौना किलो गुड़"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Jaggery 0.75 kilo, 52.50 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    17
+   ]
+  },
+  {
+   "id": "en-006",
+   "lang": "en",
+   "cat": "fraction",
+   "turns": [
+    "one and a half kg toor dal"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal 1.5 kilo, 210 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    17
+   ]
+  },
+  {
+   "id": "en-007",
+   "lang": "en",
+   "cat": "fraction",
+   "turns": [
+    "half a litre of mustard oil"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Mustard Oil 0.5 litre, 85 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "en-008",
+   "lang": "en",
+   "cat": "fraction",
+   "turns": [
+    "quarter kilo green chillies"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Hari Mirch 0.25 kilo, 20 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    19
+   ]
+  },
+  {
+   "id": "en-009",
+   "lang": "en",
+   "cat": "fraction",
+   "turns": [
+    "two and a half kilos of onions"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pyaaz 2.5 kilo, 100 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "en-010",
+   "lang": "en",
+   "cat": "fraction",
+   "turns": [
+    "half dozen eggs"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Eggs 0.5 dozen, 42 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-006",
+   "lang": "te",
+   "cat": "fraction",
+   "turns": [
+    "అర కిలో పంచదార"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "పంచదార ధర ఎంత?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    19
+   ]
+  },
+  {
+   "id": "te-007",
+   "lang": "te",
+   "cat": "fraction",
+   "turns": [
+    "ఒకటిన్నర కిలో సోనా మసూరి బియ్యం"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sona Masoori Rice 1.5 కిలో, 90 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    21
+   ]
+  },
+  {
+   "id": "te-008",
+   "lang": "te",
+   "cat": "fraction",
+   "turns": [
+    "pavu kilo allam ivvandi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Adrak 0.25 కిలో, 40 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "te-009",
+   "lang": "te",
+   "cat": "fraction",
+   "turns": [
+    "రెండున్నర కిలోల బంగాళదుంపలు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aloo 2.5 కిలో, 75 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    19
+   ]
+  },
+  {
+   "id": "hi-018",
+   "lang": "hi",
+   "cat": "amount-based",
+   "turns": [
+    "90 rupaye ki cheeni de do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2 kilo, 90 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-019",
+   "lang": "hi",
+   "cat": "amount-based",
+   "turns": [
+    "bhaiya bees rupaye ka adrak"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Adrak 0.125 kilo, 20 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-020",
+   "lang": "hi",
+   "cat": "amount-based",
+   "turns": [
+    "pachaas ka Maggi de do"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "50 rupaye mein kitne Maggi Noodles?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-021",
+   "lang": "hi",
+   "cat": "amount-based",
+   "turns": [
+    "सौ रुपये का आटा"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 2 kilo, 100 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-022",
+   "lang": "hi",
+   "cat": "amount-based",
+   "turns": [
+    "tees rupaye ke nimbu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Nimbu 6 piece, 30 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-023",
+   "lang": "hi",
+   "cat": "amount-based",
+   "turns": [
+    "100 rupaye ki cheeni"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2.222 kilo, 100 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-024",
+   "lang": "hi",
+   "cat": "amount-based",
+   "turns": [
+    "75 ka sunflower oil daal do"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Kya aapko Fortune Sunflower Oil ₹150 chahiye?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    2460
+   ]
+  },
+  {
+   "id": "en-011",
+   "lang": "en",
+   "cat": "amount-based",
+   "turns": [
+    "give 60 rupees of tomatoes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Tamatar 1.5 kilo, 60 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "en-012",
+   "lang": "en",
+   "cat": "amount-based",
+   "turns": [
+    "20 rupees Parle-G"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Parle-G 2 packet, 20 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-013",
+   "lang": "en",
+   "cat": "amount-based",
+   "turns": [
+    "Rs 35 worth of jaggery"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Jaggery 0.5 kilo, 35 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "en-014",
+   "lang": "en",
+   "cat": "amount-based",
+   "turns": [
+    "hundred rupees of Lux soap"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "How many Lux Soap for 100 rupees?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "te-010",
+   "lang": "te",
+   "cat": "amount-based",
+   "turns": [
+    "50 రూపాయల ఉల్లిపాయలు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pyaaz 1.25 కిలో, 50 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    17
+   ]
+  },
+  {
+   "id": "te-011",
+   "lang": "te",
+   "cat": "amount-based",
+   "turns": [
+    "ముప్పై రూపాయల బంగాళదుంపలు ఇవ్వండి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aloo 1 కిలో, 30 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "te-012",
+   "lang": "te",
+   "cat": "amount-based",
+   "turns": [
+    "padi rupayala Clinic Plus shampoo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Clinic Plus Shampoo 5 ప్యాకెట్, 10 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "te-013",
+   "lang": "te",
+   "cat": "amount-based",
+   "turns": [
+    "నలభై రూపాయల పచ్చిమిర్చి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Hari Mirch 0.5 కిలో, 40 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    20
+   ]
+  },
+  {
+   "id": "hi-025",
+   "lang": "hi",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "dal dena ek kilo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal ₹140, Moong Dal ₹120 ya Chana Dal ₹90? Kaun sa?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-026",
+   "lang": "hi",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "aloo 2"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aloo 2 kilo, 60 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    17
+   ]
+  },
+  {
+   "id": "hi-027",
+   "lang": "hi",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "500 gram atta"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 0.5 kilo, 25 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-028",
+   "lang": "hi",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "dhai sau gram besan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Besan 0.25 kilo, 22.50 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-029",
+   "lang": "hi",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "das ka nimbu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Nimbu 2 piece, 10 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "hi-030",
+   "lang": "hi",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "biscuit do packet"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Biscuit ka rate kya hai?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-031",
+   "lang": "hi",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "chawal 5 kilo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sona Masoori Rice ₹60 ya Basmati Rice ₹110? Kaun sa?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-015",
+   "lang": "en",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "one kilo dal"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal ₹140, Moong Dal ₹120 or Chana Dal ₹90? Which one?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-016",
+   "lang": "en",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "oil one litre"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Fortune Sunflower Oil ₹150, Mustard Oil ₹170 or Parachute Coconut Oil ₹90? Which one?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-017",
+   "lang": "en",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "500 grams of sugar"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 0.5 kilo, 22.50 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-018",
+   "lang": "en",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "sugar 2"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2 kilo, 90 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "te-014",
+   "lang": "te",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "పప్పు ఒక కిలో"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal ₹140, Moong Dal ₹120 లేదా Chana Dal ₹90? ఏది?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-015",
+   "lang": "te",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "నూనె ఒక లీటరు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Fortune Sunflower Oil ₹150, Mustard Oil ₹170 లేదా Parachute Coconut Oil ₹90? ఏది?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-016",
+   "lang": "te",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "బియ్యం ఐదు కిలోలు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sona Masoori Rice ₹60 లేదా Basmati Rice ₹110? ఏది?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-017",
+   "lang": "te",
+   "cat": "ambiguous-qty",
+   "turns": [
+    "panchadara 500 grams"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Panchadara ధర ఎంత?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-032",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "do kilo shakkar"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2 kilo, 90 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-033",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "ek packet namak dena"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Tata Salt 1 packet, 28 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-034",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "ek double roti aur ek makhan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 103 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-035",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "चाय पत्ती का एक पैकेट"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Red Label Tea 1 packet, 130 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-036",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "ek maachis aur do mombatti"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 22 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-037",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "ek darjan ande"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Eggs 1 dozen, 84 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-038",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "sarson ka tel ek litre"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Mustard Oil 1 litre, 170 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-039",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "rava ek kilo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sooji 1 kilo, 45 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-040",
+   "lang": "hi",
+   "cat": "synonym",
+   "turns": [
+    "ek pyaali dahi ka packet aur ek doodh"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 65 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-019",
+   "lang": "en",
+   "cat": "synonym",
+   "turns": [
+    "one toothpaste and a toothbrush"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Two items added. Total 80 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-020",
+   "lang": "en",
+   "cat": "synonym",
+   "turns": [
+    "two cold drinks"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Coca Cola 2 piece, 80 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-021",
+   "lang": "en",
+   "cat": "synonym",
+   "turns": [
+    "a packet of red chilli powder"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lal Mirch Powder 1 packet, 50 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-022",
+   "lang": "en",
+   "cat": "synonym",
+   "turns": [
+    "one mosquito repellent refill"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Good Knight Refill 1 piece, 85 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-018",
+   "lang": "te",
+   "cat": "synonym",
+   "turns": [
+    "ఒక కిలో బెల్లం"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Jaggery 1 కిలో, 70 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "te-019",
+   "lang": "te",
+   "cat": "synonym",
+   "turns": [
+    "రెండు సబ్బులు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lux Soap 2 ముక్క, 70 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "te-020",
+   "lang": "te",
+   "cat": "synonym",
+   "turns": [
+    "అర కిలో శనగపిండి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Besan 0.5 కిలో, 45 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-021",
+   "lang": "te",
+   "cat": "synonym",
+   "turns": [
+    "ఒక ప్యాకెట్ పసుపు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Haldi Powder 1 ప్యాకెట్, 40 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "te-022",
+   "lang": "te",
+   "cat": "synonym",
+   "turns": [
+    "oka aggipette, rendu kovvottulu"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Matchbox 1 ముక్క, 2 రూపాయలు. మీకు Candle ₹10 కావాలా?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-041",
+   "lang": "hi",
+   "cat": "unknown-product",
+   "turns": [
+    "ek Horlicks dena"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Horlicks ka rate kya hai?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-042",
+   "lang": "hi",
+   "cat": "unknown-product",
+   "turns": [
+    "do Dairy Milk chocolate"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Kya aapko Amul Milk ₹30 chahiye?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    541
+   ]
+  },
+  {
+   "id": "hi-043",
+   "lang": "hi",
+   "cat": "unknown-product",
+   "turns": [
+    "ek kilo kaju"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Kaju ka rate kya hai?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    11
+   ]
+  },
+  {
+   "id": "hi-044",
+   "lang": "hi",
+   "cat": "unknown-product",
+   "turns": [
+    "2 kilo cheeni aur ek Nutella ka dabba"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Sugar 2 kilo, 90 rupaye. Maggi Noodles ₹14, Lux Soap ₹35 ya Tata Salt ₹28? Kaun sa?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-045",
+   "lang": "hi",
+   "cat": "unknown-product",
+   "turns": [
+    "ek Kissan jam dena",
+    "nahi rehne do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Kya aapko Dettol Handwash ₹99 chahiye?",
+    "Theek hai, cancel kar diya."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    555,
+    0
+   ]
+  },
+  {
+   "id": "hi-046",
+   "lang": "hi",
+   "cat": "unknown-product",
+   "turns": [
+    "एक विक्स की डिब्बी"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "विक्स डिब्बी ka rate kya hai?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "en-023",
+   "lang": "en",
+   "cat": "unknown-product",
+   "turns": [
+    "one bottle of Kissan ketchup"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Sorry, I did not understand. Try \"Dal 2 kilo 180\" or \"How much does Ramesh owe?\""
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    567
+   ]
+  },
+  {
+   "id": "en-024",
+   "lang": "en",
+   "cat": "unknown-product",
+   "turns": [
+    "give me a packet of Oreo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "What is the rate for Oreo?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    21
+   ]
+  },
+  {
+   "id": "en-025",
+   "lang": "en",
+   "cat": "unknown-product",
+   "turns": [
+    "two kilos of almonds"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "What is the rate for Almonds?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "en-026",
+   "lang": "en",
+   "cat": "unknown-product",
+   "turns": [
+    "a Bournvita jar",
+    "forget it, just one bread"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sorry, I did not understand. Try \"Dal 2 kilo 180\" or \"How much does Ramesh owe?\"",
+    "Bread 1 packet, 45 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    542,
+    6
+   ]
+  },
+  {
+   "id": "te-023",
+   "lang": "te",
+   "cat": "unknown-product",
+   "turns": [
+    "ఒక హార్లిక్స్ డబ్బా"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "మీకు Harpic ₹95 కావాలా?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    23
+   ]
+  },
+  {
+   "id": "te-024",
+   "lang": "te",
+   "cat": "unknown-product",
+   "turns": [
+    "రెండు కిలోల జీడిపప్పు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "జీడిపప్పు ధర ఎంత?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    17
+   ]
+  },
+  {
+   "id": "te-025",
+   "lang": "te",
+   "cat": "unknown-product",
+   "turns": [
+    "oka Boost packet, ara kilo panchadara"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Boost ధర ఎంత?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "te-026",
+   "lang": "te",
+   "cat": "unknown-product",
+   "turns": [
+    "ఒక Pepsodent",
+    "వద్దు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pepsodent ధర ఎంత?",
+    "సరే, రద్దు చేశాను."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    18,
+    0
+   ]
+  },
+  {
+   "id": "hi-047",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "do kilo cheeni",
+    "nahi, teen kilo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2 kilo, 90 rupaye.",
+    "Sugar 3 kilo kar diya. Total 135 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-048",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "paanch kilo atta",
+    "atta 3 kilo kar do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 5 kilo, 250 rupaye.",
+    "Aashirvaad Atta 3 kilo kar diya. Total 150 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2
+   ]
+  },
+  {
+   "id": "hi-049",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "ek Surf aur ek Vim bar",
+    "Vim hata do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 140 rupaye.",
+    "Vim Bar hata diya. Total 120 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2
+   ]
+  },
+  {
+   "id": "hi-050",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "do Maggi",
+    "ek aur"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Maggi Noodles 2 packet, 28 rupaye.",
+    "Maggi Noodles 3 packet kar diya. Total 42 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-051",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "ek kilo pyaaz",
+    "ek kilo pyaaz aur"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pyaaz 1 kilo, 40 rupaye.",
+    "Pyaaz 2 kilo kar diya. Total 80 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-052",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "teen packet doodh",
+    "nahi nahi, do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Milk 3 packet, 90 rupaye.",
+    "Amul Milk 2 packet kar diya. Total 60 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-053",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "एक किलो मूंग दाल",
+    "नहीं, चना दाल"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Moong Dal 1 kilo, 120 rupaye.",
+    "Moong Dal hata diya. Total 90 rupaye. Chana Dal 1 kilo, 90 rupaye. Total 210 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-054",
+   "lang": "hi",
+   "cat": "context-correction",
+   "turns": [
+    "2 kilo aloo 1 kilo tamatar",
+    "tamatar aadha kilo kar do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 100 rupaye.",
+    "Tamatar 0.5 kilo kar diya. Total 80 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "en-027",
+   "lang": "en",
+   "cat": "context-correction",
+   "turns": [
+    "2 kg sugar",
+    "no, make it 4"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2 kilo, 90 rupees.",
+    "Sugar changed to 4 kilo. Total 180 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "en-028",
+   "lang": "en",
+   "cat": "context-correction",
+   "turns": [
+    "three Lays",
+    "remove the Lays"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lays Chips 3 packet, 60 rupees.",
+    "Lays Chips removed. Total 0 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    3
+   ]
+  },
+  {
+   "id": "en-029",
+   "lang": "en",
+   "cat": "context-correction",
+   "turns": [
+    "one Dettol handwash",
+    "one more"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Dettol Handwash 1 piece, 99 rupees.",
+    "Dettol Handwash changed to 2 piece. Total 198 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2
+   ]
+  },
+  {
+   "id": "en-030",
+   "lang": "en",
+   "cat": "context-correction",
+   "turns": [
+    "1 kg onions and 1 kg tomatoes",
+    "make the tomatoes half a kilo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Two items added. Total 80 rupees.",
+    "Tamatar changed to 0.5 kilo. Total 60 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2
+   ]
+  },
+  {
+   "id": "te-027",
+   "lang": "te",
+   "cat": "context-correction",
+   "turns": [
+    "రెండు కిలోలు పంచదార",
+    "కాదు, మూడు కిలోలు"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "పంచదార ధర ఎంత?",
+    "బిల్లు ఖాళీగా ఉంది. ముందు వస్తువులు చెప్పండి."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0
+   ]
+  },
+  {
+   "id": "te-028",
+   "lang": "te",
+   "cat": "context-correction",
+   "turns": [
+    "oka Good Day",
+    "inkokati"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Good Day 1 ప్యాకెట్, 30 రూపాయలు.",
+    "Good Day 2 ప్యాకెట్ చేశాను. మొత్తం 60 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    3
+   ]
+  },
+  {
+   "id": "te-029",
+   "lang": "te",
+   "cat": "context-correction",
+   "turns": [
+    "రెండు బ్రెడ్ ఒక వెన్న",
+    "బ్రెడ్ తీసేయండి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "2 వస్తువులు జోడించాను. మొత్తం 148 రూపాయలు.",
+    "Bread తీసేశాను. మొత్తం 58 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2
+   ]
+  },
+  {
+   "id": "te-030",
+   "lang": "te",
+   "cat": "context-correction",
+   "turns": [
+    "aidu kilo atta",
+    "atta moodu kilo cheyyandi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 5 కిలో, 250 రూపాయలు.",
+    "Aashirvaad Atta 3 కిలో చేశాను. మొత్తం 150 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    3
+   ]
+  },
+  {
+   "id": "hi-055",
+   "lang": "hi",
+   "cat": "pending-interrupt",
+   "turns": [
+    "ek kilo dal",
+    "pehle do Maggi de do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal ₹140, Moong Dal ₹120 ya Chana Dal ₹90? Kaun sa?",
+    "Maggi Noodles 2 packet, 28 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    0
+   ]
+  },
+  {
+   "id": "hi-056",
+   "lang": "hi",
+   "cat": "pending-interrupt",
+   "turns": [
+    "Ramesh ne 100 diye",
+    "ruko, ek bread dena"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Ramesh se 100 rupaye mile? Baaki bachega 150 rupaye. (cash)",
+    "Bread 1 packet, 45 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0
+   ]
+  },
+  {
+   "id": "hi-057",
+   "lang": "hi",
+   "cat": "pending-interrupt",
+   "turns": [
+    "teen kilo atta",
+    "bas",
+    "ek packet doodh bhi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 3 kilo, 150 rupaye.",
+    "Total 150 rupaye, 1 saamaan. Cash mila? \"Haan\" boliye, ya \"UPI\" ya \"Ramesh ke khate mein\".",
+    "Amul Milk 1 packet, 30 rupaye. Total 180 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-058",
+   "lang": "hi",
+   "cat": "pending-interrupt",
+   "turns": [
+    "ek Horlicks",
+    "accha chhodo, 2 kilo cheeni"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Horlicks ka rate kya hai?",
+    "Sugar 2 kilo, 90 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    0
+   ]
+  },
+  {
+   "id": "hi-059",
+   "lang": "hi",
+   "cat": "pending-interrupt",
+   "turns": [
+    "2 kilo aloo",
+    "Sunita ke khate mein",
+    "aur ek kilo pyaaz bhi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aloo 2 kilo, 60 rupaye.",
+    "Sunita ke khate mein 60 rupaye daalein? Pichla baaki 120, naya baaki 180 rupaye.",
+    "Pyaaz 1 kilo, 40 rupaye. Total 100 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "hi-060",
+   "lang": "hi",
+   "cat": "pending-interrupt",
+   "turns": [
+    "लक्ष्मी ने 300 दिए",
+    "अरे पहले एक किलो चीनी तौलो"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Lakshmi se 300 rupaye mile? Baaki bachega 600 rupaye. (cash)",
+    "Kya aapko Rai ₹25 chahiye?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "en-031",
+   "lang": "en",
+   "cat": "pending-interrupt",
+   "turns": [
+    "one litre oil",
+    "wait, first add 2 Parle-G"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Fortune Sunflower Oil ₹150, Mustard Oil ₹170 or Parachute Coconut Oil ₹90? Which one?",
+    "What is the rate for First?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "en-032",
+   "lang": "en",
+   "cat": "pending-interrupt",
+   "turns": [
+    "1 kg sugar",
+    "that's it",
+    "actually add one bread too"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Sugar 1 kilo, 45 rupees.",
+    "Total 45 rupees, 1 items. Paid in cash? Say \"yes\", or \"UPI\", or \"on Ramesh's account\".",
+    "Did you mean Bread ₹45?"
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "en-033",
+   "lang": "en",
+   "cat": "pending-interrupt",
+   "turns": [
+    "Lakshmi paid 500",
+    "hold on, how much is ghee?"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Received 500 rupees from Lakshmi? Remaining balance will be 400 rupees. (cash)",
+    "Amul Ghee is 600 rupees a litre."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    1
+   ]
+  },
+  {
+   "id": "en-034",
+   "lang": "en",
+   "cat": "pending-interrupt",
+   "turns": [
+    "2 kg basmati rice",
+    "put it on Venkat's account",
+    "one Coke as well"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Basmati Rice 2 kilo, 220 rupees.",
+    "Add 220 rupees to Venkat's account? Previous balance 410, new balance 630 rupees.",
+    "Did you mean Coca Cola ₹40?"
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "te-031",
+   "lang": "te",
+   "cat": "pending-interrupt",
+   "turns": [
+    "ఒక కిలో పప్పు",
+    "ముందు రెండు మ్యాగీ ఇవ్వండి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal ₹140, Moong Dal ₹120 లేదా Chana Dal ₹90? ఏది?",
+    "Maggi Noodles 2 ప్యాకెట్, 28 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    0
+   ]
+  },
+  {
+   "id": "te-032",
+   "lang": "te",
+   "cat": "pending-interrupt",
+   "turns": [
+    "Ramesh 200 icchadu",
+    "aagandi, oka bread ivvandi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Ramesh నుండి 200 రూపాయలు అందాయా? మిగిలిన బాకీ 50 రూపాయలు. (నగదు)",
+    "Bread 1 ప్యాకెట్, 45 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    1
+   ]
+  },
+  {
+   "id": "te-033",
+   "lang": "te",
+   "cat": "pending-interrupt",
+   "turns": [
+    "మూడు కిలోలు సోనా మసూరి బియ్యం",
+    "అంతే",
+    "ఒక పెరుగు కూడా"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sona Masoori Rice 3 కిలో, 180 రూపాయలు.",
+    "మొత్తం 180 రూపాయలు, 1 వస్తువులు. నగదు వచ్చిందా? \"అవును\" అనండి, లేదా \"UPI\" లేదా \"రమేష్ ఖాతాలో\" అనండి.",
+    "Curd 1 ప్యాకెట్, 35 రూపాయలు. మొత్తం 215 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    17,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "te-034",
+   "lang": "te",
+   "cat": "pending-interrupt",
+   "turns": [
+    "ఒక హార్లిక్స్",
+    "వద్దు, అర కిలో బెల్లం"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "మీకు Harpic ₹95 కావాలా?",
+    "Jaggery 0.5 కిలో, 35 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0
+   ]
+  },
+  {
+   "id": "hi-061",
+   "lang": "hi",
+   "cat": "credit-existing",
+   "turns": [
+    "do kilo atta aur ek kilo cheeni",
+    "Ramesh ke khate mein likh do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 145 rupaye.",
+    "Ramesh ke khate mein 145 rupaye daalein? Pichla baaki 250, naya baaki 395 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-062",
+   "lang": "hi",
+   "cat": "credit-existing",
+   "turns": [
+    "ek litre Fortune tel",
+    "Sunita ke naam pe udhaar",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Fortune Sunflower Oil 1 litre, 150 rupaye.",
+    "Sunita ke khate mein 150 rupaye daalein? Pichla baaki 120, naya baaki 270 rupaye.",
+    "Sunita ke khate mein 150 rupaye jode. Total baaki 270 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2,
+    1
+   ]
+  },
+  {
+   "id": "hi-063",
+   "lang": "hi",
+   "cat": "credit-existing",
+   "turns": [
+    "2 Surf Excel",
+    "Lakshmi ke khate mein daal do",
+    "haan ji"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel 2 packet, 240 rupaye.",
+    "Lakshmi ke khate mein 240 rupaye daalein? Pichla baaki 900, naya baaki 1140 rupaye.",
+    "Lakshmi ke khate mein 240 rupaye jode. Total baaki 1140 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-064",
+   "lang": "hi",
+   "cat": "credit-existing",
+   "turns": [
+    "paanch kilo basmati Imran ke khate mein"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Basmati Rice 5 kilo, 550 rupaye. Imran ke khate mein 550 rupaye daalein? Pichla baaki 0, naya baaki 550 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-065",
+   "lang": "hi",
+   "cat": "credit-existing",
+   "turns": [
+    "ek Amul ghee",
+    "Ayesha ka udhaar",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 1 litre, 600 rupaye.",
+    "Ayesha ke khate mein 600 rupaye daalein? Pichla baaki 520, naya baaki 1120 rupaye.",
+    "Ayesha ke khate mein 600 rupaye jode. Total baaki 1120 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-066",
+   "lang": "hi",
+   "cat": "credit-existing",
+   "turns": [
+    "तीन किलो आलू",
+    "गणेश के खाते में डाल दो",
+    "हाँ"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aloo 3 kilo, 90 rupaye.",
+    "Ganesh ke khate mein 90 rupaye daalein? Pichla baaki 0, naya baaki 90 rupaye.",
+    "Ganesh ke khate mein 90 rupaye jode. Total baaki 90 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    11,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-067",
+   "lang": "hi",
+   "cat": "credit-existing",
+   "turns": [
+    "do packet Bru aur ek Red Label",
+    "yeh sab Sourav ke hisaab mein",
+    "haan likh do"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Bill khaali hai. Pehle saamaan boliye.",
+    "Bill khaali hai. Pehle saamaan boliye.",
+    "Bill khaali hai. Pehle saamaan boliye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2,
+    2
+   ]
+  },
+  {
+   "id": "en-035",
+   "lang": "en",
+   "cat": "credit-existing",
+   "turns": [
+    "two packets of tea",
+    "put it on Murugan's account",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Red Label Tea 2 packet, 260 rupees.",
+    "Add 260 rupees to Murugan's account? Previous balance 340, new balance 600 rupees.",
+    "260 rupees added to Murugan's account. Total due 600 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "en-036",
+   "lang": "en",
+   "cat": "credit-existing",
+   "turns": [
+    "1 kg toor dal and 1 kg moong dal",
+    "write it in Priya's khata"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Two items added. Total 260 rupees.",
+    "Add 260 rupees to Priya's account? Previous balance 75, new balance 335 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    11,
+    2
+   ]
+  },
+  {
+   "id": "en-037",
+   "lang": "en",
+   "cat": "credit-existing",
+   "turns": [
+    "3 Harpic",
+    "add to Sourav's credit",
+    "yes go ahead"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Harpic 3 piece, 285 rupees.",
+    "Add 285 rupees to Sourav's account? Previous balance 600, new balance 885 rupees.",
+    "285 rupees added to Sourav's account. Total due 885 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "te-035",
+   "lang": "te",
+   "cat": "credit-existing",
+   "turns": [
+    "రెండు కిలోలు పంచదార",
+    "లక్ష్మి ఖాతాలో రాయండి",
+    "అవును"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "పంచదార ధర ఎంత?",
+    "బిల్లు ఖాళీగా ఉంది. ముందు వస్తువులు చెప్పండి.",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "te-036",
+   "lang": "te",
+   "cat": "credit-existing",
+   "turns": [
+    "oka kilo kandipappu",
+    "Venkat khata lo rayandi",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal 1 కిలో, 140 రూపాయలు.",
+    "Venkat ఖాతాలో 140 రూపాయలు రాయాలా? పాత బాకీ 410, కొత్త బాకీ 550 రూపాయలు.",
+    "Venkat ఖాతాలో 140 రూపాయలు రాశాను. మొత్తం బాకీ 550 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "te-037",
+   "lang": "te",
+   "cat": "credit-existing",
+   "turns": [
+    "మూడు పాల ప్యాకెట్లు మురుగన్ ఖాతాలో"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Milk 3 ప్యాకెట్, 90 రూపాయలు. Murugan ఖాతాలో 90 రూపాయలు రాయాలా? పాత బాకీ 340, కొత్త బాకీ 430 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-038",
+   "lang": "te",
+   "cat": "credit-existing",
+   "turns": [
+    "oka Amul butter rendu bread",
+    "Ramesh peru meeda rayandi",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "2 వస్తువులు జోడించాను. మొత్తం 148 రూపాయలు.",
+    "Ramesh ఖాతాలో 148 రూపాయలు రాయాలా? పాత బాకీ 250, కొత్త బాకీ 398 రూపాయలు.",
+    "Ramesh ఖాతాలో 148 రూపాయలు రాశాను. మొత్తం బాకీ 398 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "hi-068",
+   "lang": "hi",
+   "cat": "credit-new-customer",
+   "turns": [
+    "do kilo atta",
+    "Rohit ke khate mein likh do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 2 kilo, 100 rupaye.",
+    "Rohit naam ka customer nahi hai. Naya customer banayein?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    11,
+    2
+   ]
+  },
+  {
+   "id": "hi-069",
+   "lang": "hi",
+   "cat": "credit-new-customer",
+   "turns": [
+    "ek Surf",
+    "Pinky ke naam udhaar"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel 1 packet, 120 rupaye.",
+    "Pinky naam ka customer nahi hai. Naya customer banayein?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2
+   ]
+  },
+  {
+   "id": "hi-070",
+   "lang": "hi",
+   "cat": "credit-new-customer",
+   "turns": [
+    "teen Maggi Deepak ke khate mein"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Maggi Noodles 3 packet, 42 rupaye. Deepak naam ka customer nahi hai. Naya customer banayein?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    11
+   ]
+  },
+  {
+   "id": "hi-071",
+   "lang": "hi",
+   "cat": "credit-new-customer",
+   "turns": [
+    "एक किलो चीनी",
+    "सुरेश के खाते में",
+    "हाँ",
+    "हाँ"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 1 kilo, 45 rupaye.",
+    "सुरेश naam ka customer nahi hai. Naya customer banayein?",
+    "सुरेश naya customer ban gaya. सुरेश ke khate mein 45 rupaye daalein? Pichla baaki 0, naya baaki 45 rupaye.",
+    "सुरेश ke khate mein 45 rupaye jode. Total baaki 45 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    11,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "hi-072",
+   "lang": "hi",
+   "cat": "credit-new-customer",
+   "turns": [
+    "2 bread",
+    "Kavita ke khate mein",
+    "nahi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Bread 2 packet, 90 rupaye.",
+    "Kavita naam ka customer nahi hai. Naya customer banayein?",
+    "Theek hai, cancel kar diya."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-073",
+   "lang": "hi",
+   "cat": "credit-new-customer",
+   "turns": [
+    "ek kilo rajma",
+    "naya customer hai, Mohan, uske khate mein",
+    "haan",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Rajma 1 kilo, 150 rupaye.",
+    "Mohan Uske naya customer ban gaya. Mohan Uske ke khate mein 150 rupaye daalein? Pichla baaki 0, naya baaki 150 rupaye.",
+    "Mohan Uske ke khate mein 150 rupaye jode. Total baaki 150 rupaye.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    11,
+    2,
+    0,
+    8
+   ]
+  },
+  {
+   "id": "en-038",
+   "lang": "en",
+   "cat": "credit-new-customer",
+   "turns": [
+    "one kg sugar",
+    "put it on Arjun's account"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 1 kilo, 45 rupees.",
+    "There is no customer called Arjun. Create a new customer?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    2
+   ]
+  },
+  {
+   "id": "en-039",
+   "lang": "en",
+   "cat": "credit-new-customer",
+   "turns": [
+    "2 kg onions",
+    "credit to Meena",
+    "yes",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pyaaz 2 kilo, 80 rupees.",
+    "There is no customer called Meena. Create a new customer?",
+    "Meena added as a new customer. Add 80 rupees to Meena's account? Previous balance 0, new balance 80 rupees.",
+    "80 rupees added to Meena's account. Total due 80 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    11,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "en-040",
+   "lang": "en",
+   "cat": "credit-new-customer",
+   "turns": [
+    "a dozen eggs on Rahul's tab"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Did you mean Eggs ₹84?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    778
+   ]
+  },
+  {
+   "id": "te-039",
+   "lang": "te",
+   "cat": "credit-new-customer",
+   "turns": [
+    "రెండు కిలోల సోనా మసూరి బియ్యం",
+    "శ్రీను ఖాతాలో రాయండి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sona Masoori Rice 2 కిలో, 120 రూపాయలు.",
+    "శ్రీను అనే కస్టమర్ లేరు. కొత్త కస్టమర్‌గా జోడించాలా?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    24,
+    3
+   ]
+  },
+  {
+   "id": "te-040",
+   "lang": "te",
+   "cat": "credit-new-customer",
+   "turns": [
+    "oka Harpic",
+    "Ravi khata lo",
+    "avunu",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Harpic 1 ముక్క, 95 రూపాయలు.",
+    "Ravi అనే కస్టమర్ లేరు. కొత్త కస్టమర్‌గా జోడించాలా?",
+    "Ravi కొత్త కస్టమర్‌గా జోడించాను. Ravi ఖాతాలో 95 రూపాయలు రాయాలా? పాత బాకీ 0, కొత్త బాకీ 95 రూపాయలు.",
+    "Ravi ఖాతాలో 95 రూపాయలు రాశాను. మొత్తం బాకీ 95 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "te-041",
+   "lang": "te",
+   "cat": "credit-new-customer",
+   "turns": [
+    "ఒక నెయ్యి",
+    "పద్మ అప్పు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 1 లీటర్, 600 రూపాయలు.",
+    "పద్మ అనే కస్టమర్ లేరు. కొత్త కస్టమర్‌గా జోడించాలా?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    22,
+    3
+   ]
+  },
+  {
+   "id": "te-042",
+   "lang": "te",
+   "cat": "credit-new-customer",
+   "turns": [
+    "ఒక కిలో పంచదార",
+    "Naresh khatalo rayandi",
+    "vaddu"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "పంచదార ధర ఎంత?",
+    "బిల్లు ఖాళీగా ఉంది. ముందు వస్తువులు చెప్పండి.",
+    "సరే, రద్దు చేశాను."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    19,
+    1,
+    3
+   ]
+  },
+  {
+   "id": "hi-074",
+   "lang": "hi",
+   "cat": "split-payment",
+   "turns": [
+    "paanch kilo atta, do kilo cheeni",
+    "100 cash baaki Ramesh ke khate mein"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 340 rupaye.",
+    "340 rupaye ka bill: 100 rupaye cash mile, 240 rupaye Ramesh ke khate mein. Pichla baaki 250, naya baaki 490 rupaye. Save karein?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    4
+   ]
+  },
+  {
+   "id": "hi-075",
+   "lang": "hi",
+   "cat": "split-payment",
+   "turns": [
+    "paanch kilo atta, do kilo cheeni",
+    "100 cash baaki Ramesh ke khate mein",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 340 rupaye.",
+    "340 rupaye ka bill: 100 rupaye cash mile, 240 rupaye Ramesh ke khate mein. Pichla baaki 250, naya baaki 490 rupaye. Save karein?",
+    "Bill save ho gaya. 100 rupaye cash, 240 rupaye Ramesh ke khate mein. Total baaki 490 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-076",
+   "lang": "hi",
+   "cat": "split-payment",
+   "turns": [
+    "ek ghee",
+    "300 UPI se, baaki Sunita ka udhaar",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 1 litre, 600 rupaye.",
+    "600 rupaye ka bill: 300 rupaye UPI mile, 300 rupaye Sunita ke khate mein. Pichla baaki 120, naya baaki 420 rupaye. Save karein?",
+    "Bill save ho gaya. 300 rupaye UPI, 300 rupaye Sunita ke khate mein. Total baaki 420 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "hi-077",
+   "lang": "hi",
+   "cat": "split-payment",
+   "turns": [
+    "दो किलो तूर दाल",
+    "200 नकद बाकी लक्ष्मी के खाते में",
+    "हाँ"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal 2 kilo, 280 rupaye.",
+    "280 rupaye ka bill: 200 rupaye cash mile, 80 rupaye Lakshmi ke khate mein. Pichla baaki 900, naya baaki 980 rupaye. Save karein?",
+    "Bill save ho gaya. 200 rupaye cash, 80 rupaye Lakshmi ke khate mein. Total baaki 980 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "hi-078",
+   "lang": "hi",
+   "cat": "split-payment",
+   "turns": [
+    "teen Surf",
+    "aadha cash aadha Imran ke khate mein",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel 3 packet, 360 rupaye.",
+    "360 rupaye ka bill: 180 rupaye cash mile, 180 rupaye Imran ke khate mein. Pichla baaki 0, naya baaki 180 rupaye. Save karein?",
+    "Bill save ho gaya. 180 rupaye cash, 180 rupaye Imran ke khate mein. Total baaki 180 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-079",
+   "lang": "hi",
+   "cat": "split-payment",
+   "turns": [
+    "do litre sarson tel",
+    "abhi 140 de raha hai, baaki Ganesh ke khate mein chadha do",
+    "haan"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Mustard Oil 2 litre, 340 rupaye.",
+    "Kya aapko Sooji ₹45 chahiye?",
+    "140 kilo Sooji, 6300 rupaye? Yeh bahut zyada lag raha hai. Sahi hai?"
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    1213,
+    0
+   ]
+  },
+  {
+   "id": "en-041",
+   "lang": "en",
+   "cat": "split-payment",
+   "turns": [
+    "2 kg basmati and 1 litre mustard oil",
+    "200 cash, rest on Venkat's account"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Two items added. Total 390 rupees.",
+    "Bill of 390 rupees: 200 rupees paid in cash, 190 rupees to Venkat's account. Previous balance 410, new balance 600 rupees. Save?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    17,
+    2
+   ]
+  },
+  {
+   "id": "en-042",
+   "lang": "en",
+   "cat": "split-payment",
+   "turns": [
+    "one Dettol and one Harpic",
+    "100 by UPI, balance to Priya's khata",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Two items added. Total 194 rupees.",
+    "Bill of 194 rupees: 100 rupees paid by UPI, 94 rupees to Priya's account. Previous balance 75, new balance 169 rupees. Save?",
+    "Bill saved. 100 rupees paid by UPI, 94 rupees on Priya's account. Total due 169 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "en-043",
+   "lang": "en",
+   "cat": "split-payment",
+   "turns": [
+    "3 kg rajma",
+    "250 cash and put the rest on Murugan",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Rajma 3 kilo, 450 rupees.",
+    "Bill of 450 rupees: 250 rupees paid in cash, 200 rupees to Murugan's account. Previous balance 340, new balance 540 rupees. Save?",
+    "Bill saved. 250 rupees paid in cash, 200 rupees on Murugan's account. Total due 540 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    6,
+    0
+   ]
+  },
+  {
+   "id": "te-043",
+   "lang": "te",
+   "cat": "split-payment",
+   "turns": [
+    "రెండు కిలోలు కందిపప్పు",
+    "వంద రూపాయలు క్యాష్, మిగతా రమేష్ ఖాతాలో",
+    "అవును"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal 2 కిలో, 280 రూపాయలు.",
+    "280 రూపాయల బిల్లు: 100 రూపాయలు నగదుగా అందాయి, 180 రూపాయలు Ramesh ఖాతాలో. పాత బాకీ 250, కొత్త బాకీ 430 రూపాయలు. సేవ్ చేయనా?",
+    "బిల్లు సేవ్ అయింది. 100 రూపాయలు నగదుగా, 180 రూపాయలు Ramesh ఖాతాలో. మొత్తం బాకీ 430 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    19,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "te-044",
+   "lang": "te",
+   "cat": "split-payment",
+   "turns": [
+    "oka Amul ghee",
+    "500 UPI, migatha Ayesha khata lo",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 1 లీటర్, 600 రూపాయలు.",
+    "600 రూపాయల బిల్లు: 500 రూపాయలు UPI లో అందాయి, 100 రూపాయలు Ayesha ఖాతాలో. పాత బాకీ 520, కొత్త బాకీ 620 రూపాయలు. సేవ్ చేయనా?",
+    "బిల్లు సేవ్ అయింది. 500 రూపాయలు UPI లో, 100 రూపాయలు Ayesha ఖాతాలో. మొత్తం బాకీ 620 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    19,
+    4,
+    0
+   ]
+  },
+  {
+   "id": "te-045",
+   "lang": "te",
+   "cat": "split-payment",
+   "turns": [
+    "Aashirvaad atta aidu kilo",
+    "200 cash migatha Sourav khatalo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 5 కిలో, 250 రూపాయలు.",
+    "250 రూపాయల బిల్లు: 200 రూపాయలు నగదుగా అందాయి, 50 రూపాయలు Sourav ఖాతాలో. పాత బాకీ 600, కొత్త బాకీ 650 రూపాయలు. సేవ్ చేయనా?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    18,
+    3
+   ]
+  },
+  {
+   "id": "te-046",
+   "lang": "te",
+   "cat": "split-payment",
+   "turns": [
+    "రెండు లీటర్లు ఫార్చ్యూన్ నూనె",
+    "150 క్యాష్ మిగతా గణేష్ అప్పు",
+    "అవును"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Fortune Sunflower Oil ₹150, Mustard Oil ₹170 లేదా Parachute Coconut Oil ₹90? ఏది?",
+    "బిల్లు ఖాళీగా ఉంది. ముందు వస్తువులు చెప్పండి.",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    19,
+    1,
+    3
+   ]
+  },
+  {
+   "id": "hi-080",
+   "lang": "hi",
+   "cat": "repayment",
+   "turns": [
+    "Ramesh ne 100 rupaye diye"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Ramesh se 100 rupaye mile? Baaki bachega 150 rupaye. (cash)"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-081",
+   "lang": "hi",
+   "cat": "repayment",
+   "turns": [
+    "Sunita ne pachaas diye",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sunita se 50 rupaye mile? Baaki bachega 70 rupaye. (cash)",
+    "50 rupaye received. Sunita ka 70 rupaye baaki hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    0
+   ]
+  },
+  {
+   "id": "hi-082",
+   "lang": "hi",
+   "cat": "repayment",
+   "turns": [
+    "लक्ष्मी ने 500 जमा किए",
+    "हाँ"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lakshmi se 500 rupaye mile? Baaki bachega 400 rupaye. (cash)",
+    "500 rupaye received. Lakshmi ka 400 rupaye baaki hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0
+   ]
+  },
+  {
+   "id": "hi-083",
+   "lang": "hi",
+   "cat": "repayment",
+   "turns": [
+    "Murugan ne poora hisaab chuka diya"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Kitne rupaye? Raqam boliye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-084",
+   "lang": "hi",
+   "cat": "repayment",
+   "turns": [
+    "Priya ne 200 diye",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Priya ka sirf 75 rupaye baaki hai. 75 rupaye record karein?",
+    "75 rupaye received. Priya ka 0 rupaye baaki hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    0
+   ]
+  },
+  {
+   "id": "hi-085",
+   "lang": "hi",
+   "cat": "repayment",
+   "turns": [
+    "Ayesha 120 de gayi",
+    "nahi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Ayesha ka rate kya hai?",
+    "Theek hai, cancel kar diya."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    0
+   ]
+  },
+  {
+   "id": "hi-086",
+   "lang": "hi",
+   "cat": "repayment",
+   "turns": [
+    "Venkat ka 410 aa gaya",
+    "haan"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Pyaaz ₹40 ya Amul Butter ₹58? Kaun sa?",
+    "Pyaaz ₹40 ya Amul Butter ₹58? Kaun sa?"
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    0
+   ]
+  },
+  {
+   "id": "en-044",
+   "lang": "en",
+   "cat": "repayment",
+   "turns": [
+    "Sourav paid 300",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Received 300 rupees from Sourav? Remaining balance will be 300 rupees. (cash)",
+    "300 rupees received. Sourav owes 300 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    0
+   ]
+  },
+  {
+   "id": "en-045",
+   "lang": "en",
+   "cat": "repayment",
+   "turns": [
+    "received 150 from Ramesh"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Received 150 rupees from Ramesh? Remaining balance will be 100 rupees. (cash)"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-046",
+   "lang": "en",
+   "cat": "repayment",
+   "turns": [
+    "Murugan gave 40 rupees",
+    "no"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Received 40 rupees from Murugan? Remaining balance will be 300 rupees. (cash)",
+    "Okay, cancelled."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0
+   ]
+  },
+  {
+   "id": "en-047",
+   "lang": "en",
+   "cat": "repayment",
+   "turns": [
+    "Priya cleared 75 today"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Received 75 rupees from Priya? Remaining balance will be 0 rupees. (cash)"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "te-047",
+   "lang": "te",
+   "cat": "repayment",
+   "turns": [
+    "రమేష్ వంద రూపాయలు ఇచ్చాడు",
+    "అవును"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Ramesh నుండి 100 రూపాయలు అందాయా? మిగిలిన బాకీ 150 రూపాయలు. (నగదు)",
+    "100 రూపాయలు అందాయి. Ramesh బాకీ 150 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    0
+   ]
+  },
+  {
+   "id": "te-048",
+   "lang": "te",
+   "cat": "repayment",
+   "turns": [
+    "Lakshmi 400 icchindi",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lakshmi నుండి 400 రూపాయలు అందాయా? మిగిలిన బాకీ 500 రూపాయలు. (నగదు)",
+    "400 రూపాయలు అందాయి. Lakshmi బాకీ 500 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    17,
+    0
+   ]
+  },
+  {
+   "id": "te-049",
+   "lang": "te",
+   "cat": "repayment",
+   "turns": [
+    "వెంకట్ 1000 ఇచ్చాడు",
+    "అవును"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Venkat బాకీ 410 రూపాయలు మాత్రమే. 410 రూపాయలు నమోదు చేయాలా?",
+    "410 రూపాయలు అందాయి. Venkat బాకీ 0 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0
+   ]
+  },
+  {
+   "id": "te-050",
+   "lang": "te",
+   "cat": "repayment",
+   "turns": [
+    "సునీత 20 రూపాయలు ఇచ్చింది"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sunita నుండి 20 రూపాయలు అందాయా? మిగిలిన బాకీ 100 రూపాయలు. (నగదు)"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "hi-087",
+   "lang": "hi",
+   "cat": "price-enquiry",
+   "turns": [
+    "cheeni kya bhaav hai"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 45 rupaye kilo hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-088",
+   "lang": "hi",
+   "cat": "price-enquiry",
+   "turns": [
+    "toor dal kitne ki hai aaj"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal 140 rupaye kilo hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-089",
+   "lang": "hi",
+   "cat": "price-enquiry",
+   "turns": [
+    "ghee ka rate batao zara"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 600 rupaye litre hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-090",
+   "lang": "hi",
+   "cat": "price-enquiry",
+   "turns": [
+    "एक किलो बासमती कितने का है"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "बासमती ka rate kya hai?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-091",
+   "lang": "hi",
+   "cat": "price-enquiry",
+   "turns": [
+    "do kilo atta kitne ka padega"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "2 kilo Aashirvaad Atta 100 rupaye ka hoga. Bill mein jodna ho to boliye \"2 kilo Aashirvaad Atta\"."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-092",
+   "lang": "hi",
+   "cat": "price-enquiry",
+   "turns": [
+    "Haldiram bhujia ka daam kya hai"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Haldiram Bhujia 55 rupaye packet hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-048",
+   "lang": "en",
+   "cat": "price-enquiry",
+   "turns": [
+    "what's the price of mustard oil"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Mustard Oil is 170 rupees a litre."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-049",
+   "lang": "en",
+   "cat": "price-enquiry",
+   "turns": [
+    "how much for a dozen eggs"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Eggs is 84 rupees a dozen."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-050",
+   "lang": "en",
+   "cat": "price-enquiry",
+   "turns": [
+    "rate of Bru coffee?"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Bru Coffee is 120 rupees a packet."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-051",
+   "lang": "en",
+   "cat": "price-enquiry",
+   "turns": [
+    "how much is paneer"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Paneer is 90 rupees a packet."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "te-051",
+   "lang": "te",
+   "cat": "price-enquiry",
+   "turns": [
+    "పంచదార ధర ఎంత"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఈరోజు అమ్మకం ఏమీ నమోదు కాలేదు."
+   ],
+   "via": [
+    "llm"
+   ],
+   "ms": [
+    905
+   ]
+  },
+  {
+   "id": "te-052",
+   "lang": "te",
+   "cat": "price-enquiry",
+   "turns": [
+    "కందిపప్పు కిలో ఎంత"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Toor Dal కిలోకి 140 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    22
+   ]
+  },
+  {
+   "id": "te-053",
+   "lang": "te",
+   "cat": "price-enquiry",
+   "turns": [
+    "Surf Excel dhara entha"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel ప్యాకెట్కి 120 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "te-054",
+   "lang": "te",
+   "cat": "price-enquiry",
+   "turns": [
+    "నెయ్యి రేటు ఎంత"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee లీటర్కి 600 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    20
+   ]
+  },
+  {
+   "id": "hi-093",
+   "lang": "hi",
+   "cat": "stock-enquiry",
+   "turns": [
+    "atta kitna bacha hai"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta ka stock gina nahi ja raha. Products mein \"Track stock\" chalu kijiye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "hi-094",
+   "lang": "hi",
+   "cat": "stock-enquiry",
+   "turns": [
+    "cheeni stock mein hai kya"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar ka stock gina nahi ja raha. Products mein \"Track stock\" chalu kijiye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "hi-095",
+   "lang": "hi",
+   "cat": "stock-enquiry",
+   "turns": [
+    "kaun kaun sa saamaan khatam hone wala hai"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Abhi kisi saamaan ka stock gina nahi ja raha. Products mein \"Track stock\" chalu kijiye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    11
+   ]
+  },
+  {
+   "id": "hi-096",
+   "lang": "hi",
+   "cat": "stock-enquiry",
+   "turns": [
+    "मैगी कितने पैकेट बचे हैं"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Kya aapko Maggi Noodles ₹14 chahiye?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    570
+   ]
+  },
+  {
+   "id": "hi-097",
+   "lang": "hi",
+   "cat": "stock-enquiry",
+   "turns": [
+    "Surf ka stock check karo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel ka stock gina nahi ja raha. Products mein \"Track stock\" chalu kijiye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "hi-098",
+   "lang": "hi",
+   "cat": "stock-enquiry",
+   "turns": [
+    "bhaiya ghee hai na abhi godown mein"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee ka stock gina nahi ja raha. Products mein \"Track stock\" chalu kijiye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    20
+   ]
+  },
+  {
+   "id": "en-052",
+   "lang": "en",
+   "cat": "stock-enquiry",
+   "turns": [
+    "how much Sona Masoori rice is left"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Did you mean Sona Masoori Rice ₹60?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    778
+   ]
+  },
+  {
+   "id": "en-053",
+   "lang": "en",
+   "cat": "stock-enquiry",
+   "turns": [
+    "do we have paneer in stock"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Stock isn't tracked for Paneer. Turn on \"Track stock\" for it in Products."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "en-054",
+   "lang": "en",
+   "cat": "stock-enquiry",
+   "turns": [
+    "which items are running low"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Stock isn't tracked for any product yet. Turn on \"Track stock\" in Products."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    10
+   ]
+  },
+  {
+   "id": "en-055",
+   "lang": "en",
+   "cat": "stock-enquiry",
+   "turns": [
+    "how many Lux soaps are left"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Did you mean Lux Soap ₹35?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    742
+   ]
+  },
+  {
+   "id": "te-055",
+   "lang": "te",
+   "cat": "stock-enquiry",
+   "turns": [
+    "పంచదార ఎంత స్టాక్ ఉంది"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "అర్థం కాలేదు. ఉదాహరణ: \"పప్పు 2 కిలో 180\" లేదా \"రమేష్ ఎంత బాకీ?\""
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    853
+   ]
+  },
+  {
+   "id": "te-056",
+   "lang": "te",
+   "cat": "stock-enquiry",
+   "turns": [
+    "నెయ్యి స్టాక్ ఉందా"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee స్టాక్ లెక్క పెట్టడం లేదు. Productsలో \"Track stock\" ఆన్ చేయండి."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    22
+   ]
+  },
+  {
+   "id": "te-057",
+   "lang": "te",
+   "cat": "stock-enquiry",
+   "turns": [
+    "ఏ సరుకులు తక్కువగా ఉన్నాయి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఈరోజు అమ్మకం ఏమీ నమోదు కాలేదు."
+   ],
+   "via": [
+    "llm"
+   ],
+   "ms": [
+    1008
+   ]
+  },
+  {
+   "id": "te-058",
+   "lang": "te",
+   "cat": "stock-enquiry",
+   "turns": [
+    "Maggi stock entha undi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Maggi Noodles స్టాక్ లెక్క పెట్టడం లేదు. Productsలో \"Track stock\" ఆన్ చేయండి."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    21
+   ]
+  },
+  {
+   "id": "hi-099",
+   "lang": "hi",
+   "cat": "sales-enquiry",
+   "turns": [
+    "aaj kitni bikri hui"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aaj koi bikri record nahi hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "hi-100",
+   "lang": "hi",
+   "cat": "sales-enquiry",
+   "turns": [
+    "aaj ka total kitna hua abhi tak"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aaj koi bikri record nahi hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    9
+   ]
+  },
+  {
+   "id": "hi-101",
+   "lang": "hi",
+   "cat": "sales-enquiry",
+   "turns": [
+    "sabse zyada udhaar kiska hai"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sabse zyada baaki: Lakshmi 900, Sourav 600, Ayesha 520. Kul baaki 3215 rupaye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    9
+   ]
+  },
+  {
+   "id": "hi-102",
+   "lang": "hi",
+   "cat": "sales-enquiry",
+   "turns": [
+    "Ramesh ka kitna baaki hai"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Ramesh ka 250 rupaye baaki hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "hi-103",
+   "lang": "hi",
+   "cat": "sales-enquiry",
+   "turns": [
+    "आज सबसे ज़्यादा क्या बिका"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pichhle 30 din mein koi bikri nahi hui."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    11
+   ]
+  },
+  {
+   "id": "hi-104",
+   "lang": "hi",
+   "cat": "sales-enquiry",
+   "turns": [
+    "aaj cash mein kitna aaya aur UPI mein kitna"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aaj koi UPI record nahi hai."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "en-056",
+   "lang": "en",
+   "cat": "sales-enquiry",
+   "turns": [
+    "what are today's sales"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Today: no sales recorded."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-057",
+   "lang": "en",
+   "cat": "sales-enquiry",
+   "turns": [
+    "who owes me the most"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Most owed: Lakshmi 900, Sourav 600, Ayesha 520. 3215 rupees outstanding in total."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    9
+   ]
+  },
+  {
+   "id": "en-058",
+   "lang": "en",
+   "cat": "sales-enquiry",
+   "turns": [
+    "how much does Lakshmi owe"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lakshmi owes 900 rupees."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    13
+   ]
+  },
+  {
+   "id": "en-059",
+   "lang": "en",
+   "cat": "sales-enquiry",
+   "turns": [
+    "best selling items today"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "No sales in the last 30 days."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    9
+   ]
+  },
+  {
+   "id": "te-059",
+   "lang": "te",
+   "cat": "sales-enquiry",
+   "turns": [
+    "ఈరోజు అమ్మకాలు ఎంత"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఈరోజు అమ్మకం ఏమీ నమోదు కాలేదు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    15
+   ]
+  },
+  {
+   "id": "te-060",
+   "lang": "te",
+   "cat": "sales-enquiry",
+   "turns": [
+    "ఎక్కువ బాకీ ఎవరిది"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఎక్కువ బాకీ: Lakshmi 900, Sourav 600, Ayesha 520. మొత్తం బాకీ 3215 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "te-061",
+   "lang": "te",
+   "cat": "sales-enquiry",
+   "turns": [
+    "Venkat baaki entha"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Venkat బాకీ 410 రూపాయలు."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "te-062",
+   "lang": "te",
+   "cat": "sales-enquiry",
+   "turns": [
+    "ఈరోజు ఎక్కువగా ఏం అమ్ముడైంది"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఈరోజు అమ్మకం ఏమీ నమోదు కాలేదు."
+   ],
+   "via": [
+    "llm"
+   ],
+   "ms": [
+    907
+   ]
+  },
+  {
+   "id": "hi-105",
+   "lang": "hi",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "do kilo cheeni",
+    "bas",
+    "haan",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2 kilo, 90 rupaye.",
+    "Total 90 rupaye, 1 saamaan. Cash mila? \"Haan\" boliye, ya \"UPI\" ya \"Ramesh ke khate mein\".",
+    "Cash bill save ho gaya. 90 rupaye.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    17,
+    2,
+    0,
+    9
+   ]
+  },
+  {
+   "id": "hi-106",
+   "lang": "hi",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "ek ghee",
+    "Ramesh ke khate mein",
+    "haan haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 1 litre, 600 rupaye.",
+    "Ramesh ke khate mein 600 rupaye daalein? Pichla baaki 250, naya baaki 850 rupaye.",
+    "Ramesh ke khate mein 600 rupaye jode. Total baaki 850 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-107",
+   "lang": "hi",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "Sunita ne 100 diye",
+    "haan",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sunita se 100 rupaye mile? Baaki bachega 20 rupaye. (cash)",
+    "100 rupaye received. Sunita ka 20 rupaye baaki hai.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    19,
+    0,
+    2
+   ]
+  },
+  {
+   "id": "hi-108",
+   "lang": "hi",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "teen Maggi",
+    "ho gaya",
+    "haan haan haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Maggi Noodles 3 packet, 42 rupaye.",
+    "Total 42 rupaye, 1 saamaan. Cash mila? \"Haan\" boliye, ya \"UPI\" ya \"Ramesh ke khate mein\".",
+    "Cash bill save ho gaya. 42 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "hi-109",
+   "lang": "hi",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "एक किलो आटा",
+    "इमरान के खाते में",
+    "हाँ",
+    "हाँ जी"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 1 kilo, 50 rupaye.",
+    "Imran ke khate mein 50 rupaye daalein? Pichla baaki 0, naya baaki 50 rupaye.",
+    "Imran ke khate mein 50 rupaye jode. Total baaki 50 rupaye.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    3,
+    0,
+    11
+   ]
+  },
+  {
+   "id": "hi-110",
+   "lang": "hi",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "Lakshmi ne 300 diye",
+    "haan haan, kar do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Lakshmi se 300 rupaye mile? Baaki bachega 600 rupaye. (cash)",
+    "300 rupaye received. Lakshmi ka 600 rupaye baaki hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    0
+   ]
+  },
+  {
+   "id": "hi-111",
+   "lang": "hi",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "ek Surf",
+    "cash",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel 1 packet, 120 rupaye.",
+    "Cash bill save ho gaya. 120 rupaye.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    2,
+    10
+   ]
+  },
+  {
+   "id": "en-060",
+   "lang": "en",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "2 kg sugar",
+    "that's all",
+    "yes",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sugar 2 kilo, 90 rupees.",
+    "Total 90 rupees, 1 items. Paid in cash? Say \"yes\", or \"UPI\", or \"on Ramesh's account\".",
+    "Cash bill saved. 90 rupees.",
+    "There is nothing to confirm."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    2,
+    0,
+    11
+   ]
+  },
+  {
+   "id": "en-061",
+   "lang": "en",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "one paneer",
+    "put it on Priya's account",
+    "yes yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Paneer 1 packet, 90 rupees.",
+    "Add 90 rupees to Priya's account? Previous balance 75, new balance 165 rupees.",
+    "90 rupees added to Priya's account. Total due 165 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "en-062",
+   "lang": "en",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "Murugan paid 100",
+    "yes",
+    "yes please"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Received 100 rupees from Murugan? Remaining balance will be 240 rupees. (cash)",
+    "100 rupees received. Murugan owes 240 rupees.",
+    "There is nothing to confirm."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0,
+    2
+   ]
+  },
+  {
+   "id": "te-063",
+   "lang": "te",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "రెండు బ్రెడ్",
+    "అంతే",
+    "అవును",
+    "అవును"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Bread 2 ప్యాకెట్, 90 రూపాయలు.",
+    "మొత్తం 90 రూపాయలు, 1 వస్తువులు. నగదు వచ్చిందా? \"అవును\" అనండి, లేదా \"UPI\" లేదా \"రమేష్ ఖాతాలో\" అనండి.",
+    "నగదు బిల్లు సేవ్ అయింది. 90 రూపాయలు.",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    3,
+    0,
+    12
+   ]
+  },
+  {
+   "id": "te-064",
+   "lang": "te",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "ఒక నెయ్యి",
+    "వెంకట్ ఖాతాలో",
+    "అవును అవును"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 1 లీటర్, 600 రూపాయలు.",
+    "Venkat ఖాతాలో 600 రూపాయలు రాయాలా? పాత బాకీ 410, కొత్త బాకీ 1010 రూపాయలు.",
+    "Venkat ఖాతాలో 600 రూపాయలు రాశాను. మొత్తం బాకీ 1010 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "te-065",
+   "lang": "te",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "సునీత 50 ఇచ్చింది",
+    "అవును",
+    "అవును"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Sunita నుండి 50 రూపాయలు అందాయా? మిగిలిన బాకీ 70 రూపాయలు. (నగదు)",
+    "50 రూపాయలు అందాయి. Sunita బాకీ 70 రూపాయలు.",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    0,
+    2
+   ]
+  },
+  {
+   "id": "te-066",
+   "lang": "te",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "moodu Maggi",
+    "anthe",
+    "avunu avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Maggi Noodles 3 ప్యాకెట్, 42 రూపాయలు.",
+    "మొత్తం 42 రూపాయలు, 1 వస్తువులు. నగదు వచ్చిందా? \"అవును\" అనండి, లేదా \"UPI\" లేదా \"రమేష్ ఖాతాలో\" అనండి.",
+    "నగదు బిల్లు సేవ్ అయింది. 42 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    3,
+    0
+   ]
+  },
+  {
+   "id": "te-067",
+   "lang": "te",
+   "cat": "duplicate-confirm",
+   "turns": [
+    "Ramesh 100 icchadu",
+    "avunu",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Ramesh నుండి 100 రూపాయలు అందాయా? మిగిలిన బాకీ 150 రూపాయలు. (నగదు)",
+    "100 రూపాయలు అందాయి. Ramesh బాకీ 150 రూపాయలు.",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    0,
+    2
+   ]
+  },
+  {
+   "id": "hi-112",
+   "lang": "hi",
+   "cat": "unsupported",
+   "turns": [
+    "aaj mausam kaisa rahega"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Yeh main nahi kar sakta. Main dukaan ke bill aur udhaar ke liye hoon."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    5
+   ]
+  },
+  {
+   "id": "hi-113",
+   "lang": "hi",
+   "cat": "unsupported",
+   "turns": [
+    "ek gaana chala do bhaiya"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Yeh main nahi kar sakta. Main dukaan ke bill aur udhaar ke liye hoon."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    5
+   ]
+  },
+  {
+   "id": "hi-114",
+   "lang": "hi",
+   "cat": "unsupported",
+   "turns": [
+    "GST return file kar do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aaj koi bikri record nahi hai."
+   ],
+   "via": [
+    "llm"
+   ],
+   "ms": [
+    913
+   ]
+  },
+  {
+   "id": "hi-115",
+   "lang": "hi",
+   "cat": "unsupported",
+   "turns": [
+    "is fridge ki EMI bana do"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Samajh nahi aaya. Aise boliye: \"Daal 2 kilo 180\" ya \"Ramesh ka kitna baaki hai?\""
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    597
+   ]
+  },
+  {
+   "id": "hi-116",
+   "lang": "hi",
+   "cat": "unsupported",
+   "turns": [
+    "मेरा बिजली का बिल भर दो"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Kya aapko Vim Bar ₹20 chahiye?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    1011
+   ]
+  },
+  {
+   "id": "hi-117",
+   "lang": "hi",
+   "cat": "unsupported",
+   "turns": [
+    "India ka match ka score kya hai"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Yeh main nahi kar sakta. Main dukaan ke bill aur udhaar ke liye hoon."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    7
+   ]
+  },
+  {
+   "id": "en-063",
+   "lang": "en",
+   "cat": "unsupported",
+   "turns": [
+    "what's the weather today"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "I can't do that. I'm here for shop bills and credit."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    5
+   ]
+  },
+  {
+   "id": "en-064",
+   "lang": "en",
+   "cat": "unsupported",
+   "turns": [
+    "play some music"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "I can't do that. I'm here for shop bills and credit."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    5
+   ]
+  },
+  {
+   "id": "en-065",
+   "lang": "en",
+   "cat": "unsupported",
+   "turns": [
+    "file my GST return for this month"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "This month: no sales recorded."
+   ],
+   "via": [
+    "llm"
+   ],
+   "ms": [
+    996
+   ]
+  },
+  {
+   "id": "en-066",
+   "lang": "en",
+   "cat": "unsupported",
+   "turns": [
+    "calculate EMI for a 50000 loan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "What is the rate for Calculate?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    32
+   ]
+  },
+  {
+   "id": "te-068",
+   "lang": "te",
+   "cat": "unsupported",
+   "turns": [
+    "ఈరోజు వాతావరణం ఎలా ఉంది"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "అది నేను చేయలేను. నేను షాపు బిల్లులు, అప్పుల కోసం."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    12
+   ]
+  },
+  {
+   "id": "te-069",
+   "lang": "te",
+   "cat": "unsupported",
+   "turns": [
+    "ఒక పాట పెట్టండి"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "అది నేను చేయలేను. నేను షాపు బిల్లులు, అప్పుల కోసం."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    8
+   ]
+  },
+  {
+   "id": "te-070",
+   "lang": "te",
+   "cat": "unsupported",
+   "turns": [
+    "GST file cheyyandi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఈరోజు అమ్మకం ఏమీ నమోదు కాలేదు."
+   ],
+   "via": [
+    "llm"
+   ],
+   "ms": [
+    996
+   ]
+  },
+  {
+   "id": "te-071",
+   "lang": "te",
+   "cat": "unsupported",
+   "turns": [
+    "EMI lekka cheyyandi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "అర్థం కాలేదు. ఉదాహరణ: \"పప్పు 2 కిలో 180\" లేదా \"రమేష్ ఎంత బాకీ?\""
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    595
+   ]
+  },
+  {
+   "id": "hi-118",
+   "lang": "hi",
+   "cat": "invalid-money",
+   "turns": [
+    "Ramesh ne minus 50 diye"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Minus mein rakam nahi le sakte. Sahi rakam boliye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    14
+   ]
+  },
+  {
+   "id": "hi-119",
+   "lang": "hi",
+   "cat": "invalid-money",
+   "turns": [
+    "Sunita ne zero rupaye diye",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Yeh sankhya sahi nahi hai.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    17,
+    2
+   ]
+  },
+  {
+   "id": "hi-120",
+   "lang": "hi",
+   "cat": "invalid-money",
+   "turns": [
+    "Lakshmi ne 50 crore diye",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "500000000 rupaye Lakshmi ke baaki 900 se bahut zyada hai. Kuch record nahi kiya. Kitne rupaye mile?",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    24,
+    2
+   ]
+  },
+  {
+   "id": "hi-121",
+   "lang": "hi",
+   "cat": "invalid-money",
+   "turns": [
+    "100 rupaye jama karo"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Samajh nahi aaya. Aise boliye: \"Daal 2 kilo 180\" ya \"Ramesh ka kitna baaki hai?\""
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    972
+   ]
+  },
+  {
+   "id": "hi-122",
+   "lang": "hi",
+   "cat": "invalid-money",
+   "turns": [
+    "khate mein likh do",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Bill khaali hai. Pehle saamaan boliye.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2
+   ]
+  },
+  {
+   "id": "hi-123",
+   "lang": "hi",
+   "cat": "invalid-money",
+   "turns": [
+    "इमरान ने माइनस 200 दिए",
+    "हाँ"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Minus mein rakam nahi le sakte. Sahi rakam boliye.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    3
+   ]
+  },
+  {
+   "id": "hi-124",
+   "lang": "hi",
+   "cat": "invalid-money",
+   "turns": [
+    "Ramesh ke khate mein daal do",
+    "haan"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Bill khaali hai. Pehle saamaan boliye.",
+    "Confirm karne ko kuch nahi hai."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    19,
+    2
+   ]
+  },
+  {
+   "id": "en-067",
+   "lang": "en",
+   "cat": "invalid-money",
+   "turns": [
+    "Ramesh paid minus 100",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "I can't take a minus amount. Please say the right amount.",
+    "There is nothing to confirm."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "en-068",
+   "lang": "en",
+   "cat": "invalid-money",
+   "turns": [
+    "Priya paid 0 rupees"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "That number is not valid."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    16
+   ]
+  },
+  {
+   "id": "en-069",
+   "lang": "en",
+   "cat": "invalid-money",
+   "turns": [
+    "someone paid 200",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "There is no customer called Someone. Create a new customer?",
+    "Someone added as a new customer."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    0
+   ]
+  },
+  {
+   "id": "en-070",
+   "lang": "en",
+   "cat": "invalid-money",
+   "turns": [
+    "Ayesha paid ten crore rupees",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "100000000 rupees is far more than Ayesha's balance of 520. Nothing recorded. How much did you receive?",
+    "There is nothing to confirm."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    2
+   ]
+  },
+  {
+   "id": "te-072",
+   "lang": "te",
+   "cat": "invalid-money",
+   "turns": [
+    "రమేష్ సున్నా రూపాయలు ఇచ్చాడు",
+    "అవును"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఎంత మొత్తం? దయచేసి చెప్పండి.",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    18,
+    2
+   ]
+  },
+  {
+   "id": "te-073",
+   "lang": "te",
+   "cat": "invalid-money",
+   "turns": [
+    "Venkat minus 100 icchadu",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "మైనస్ మొత్తం తీసుకోలేను. సరైన మొత్తం చెప్పండి.",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    3
+   ]
+  },
+  {
+   "id": "te-074",
+   "lang": "te",
+   "cat": "invalid-money",
+   "turns": [
+    "ఎవరో 500 ఇచ్చారు"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "ఎవరో అనే కస్టమర్ లేరు. కొత్త కస్టమర్‌గా జోడించాలా?"
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    18
+   ]
+  },
+  {
+   "id": "te-075",
+   "lang": "te",
+   "cat": "invalid-money",
+   "turns": [
+    "Lakshmi 100 crore icchindi",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "1000000000 రూపాయలు Lakshmi బాకీ 900 కంటే చాలా ఎక్కువ. ఏదీ నమోదు చేయలేదు. ఎంత అందింది?",
+    "నిర్ధారించడానికి ఏమీ లేదు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    18,
+    2
+   ]
+  },
+  {
+   "id": "hi-125",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "do kilo cheeni ek kilo atta",
+    "cash"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 140 rupaye.",
+    "Cash bill save ho gaya. 140 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2
+   ]
+  },
+  {
+   "id": "hi-126",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "teen Maggi aur ek Coke",
+    "UPI se"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 82 rupaye.",
+    "UPI bill save ho gaya. 82 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    2
+   ]
+  },
+  {
+   "id": "hi-127",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "ek Surf",
+    "PhonePe se de diya"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel 1 packet, 120 rupaye.",
+    "UPI bill save ho gaya. 120 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    14,
+    3
+   ]
+  },
+  {
+   "id": "hi-128",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "do doodh ek bread",
+    "ho gaya"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Do items added. Total 105 rupaye.",
+    "Total 105 rupaye, 2 saamaan. Cash mila? \"Haan\" boliye, ya \"UPI\" ya \"Ramesh ke khate mein\"."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-129",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "paanch kilo aloo",
+    "bas bhaiya",
+    "haan"
+   ],
+   "result": "clarify",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Aloo 5 kilo, 150 rupaye.",
+    "Samajh nahi aaya. Aise boliye: \"Daal 2 kilo 180\" ya \"Ramesh ka kitna baaki hai?\"",
+    "Total 150 rupaye, 1 saamaan. Cash mila? \"Haan\" boliye, ya \"UPI\" ya \"Ramesh ke khate mein\"."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    12,
+    683,
+    2
+   ]
+  },
+  {
+   "id": "hi-130",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "एक किलो चना दाल",
+    "नकद"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Chana Dal 1 kilo, 90 rupaye.",
+    "Cash bill save ho gaya. 90 rupaye."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2
+   ]
+  },
+  {
+   "id": "hi-131",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "do Parle-G, Google Pay se"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "Bill khaali hai. Pehle saamaan boliye."
+   ],
+   "via": [
+    "parser"
+   ],
+   "ms": [
+    10
+   ]
+  },
+  {
+   "id": "hi-132",
+   "lang": "hi",
+   "cat": "save",
+   "turns": [
+    "ek kilo pyaaz",
+    "bas itna hi",
+    "nahi"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pyaaz 1 kilo, 40 rupaye.",
+    "Total 40 rupaye, 1 saamaan. Cash mila? \"Haan\" boliye, ya \"UPI\" ya \"Ramesh ke khate mein\".",
+    "Theek hai, cancel kar diya."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    13,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "en-071",
+   "lang": "en",
+   "cat": "save",
+   "turns": [
+    "1 kg sugar and 2 bread",
+    "cash"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Two items added. Total 135 rupees.",
+    "Cash bill saved. 135 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    15,
+    3
+   ]
+  },
+  {
+   "id": "en-072",
+   "lang": "en",
+   "cat": "save",
+   "turns": [
+    "two Colgate",
+    "paid by UPI"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Colgate Toothpaste 2 piece, 110 rupees.",
+    "UPI bill saved. 110 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    17,
+    3
+   ]
+  },
+  {
+   "id": "en-073",
+   "lang": "en",
+   "cat": "save",
+   "turns": [
+    "one ghee",
+    "that's all"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Ghee 1 litre, 600 rupees.",
+    "Total 600 rupees, 1 items. Paid in cash? Say \"yes\", or \"UPI\", or \"on Ramesh's account\"."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    18,
+    3
+   ]
+  },
+  {
+   "id": "en-074",
+   "lang": "en",
+   "cat": "save",
+   "turns": [
+    "3 kg onions",
+    "done",
+    "yes"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Pyaaz 3 kilo, 120 rupees.",
+    "Total 120 rupees, 1 items. Paid in cash? Say \"yes\", or \"UPI\", or \"on Ramesh's account\".",
+    "Cash bill saved. 120 rupees."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    16,
+    2,
+    0
+   ]
+  },
+  {
+   "id": "te-076",
+   "lang": "te",
+   "cat": "save",
+   "turns": [
+    "రెండు కిలోలు పంచదార",
+    "క్యాష్"
+   ],
+   "result": "declined",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": false,
+   "replies": [
+    "పంచదార ధర ఎంత?",
+    "బిల్లు ఖాళీగా ఉంది. ముందు వస్తువులు చెప్పండి."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    21,
+    0
+   ]
+  },
+  {
+   "id": "te-077",
+   "lang": "te",
+   "cat": "save",
+   "turns": [
+    "oka Surf",
+    "PhonePe lo kattaru"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Surf Excel 1 ప్యాకెట్, 120 రూపాయలు.",
+    "UPI బిల్లు సేవ్ అయింది. 120 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    21,
+    4
+   ]
+  },
+  {
+   "id": "te-078",
+   "lang": "te",
+   "cat": "save",
+   "turns": [
+    "మూడు పాల ప్యాకెట్లు",
+    "అంతే"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Amul Milk 3 ప్యాకెట్, 90 రూపాయలు.",
+    "మొత్తం 90 రూపాయలు, 1 వస్తువులు. నగదు వచ్చిందా? \"అవును\" అనండి, లేదా \"UPI\" లేదా \"రమేష్ ఖాతాలో\" అనండి."
+   ],
+   "via": [
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    22,
+    3
+   ]
+  },
+  {
+   "id": "te-079",
+   "lang": "te",
+   "cat": "save",
+   "turns": [
+    "oka kilo atta",
+    "anthe",
+    "avunu"
+   ],
+   "result": "correct",
+   "wrongProduct": false,
+   "wrongMoney": false,
+   "why": [],
+   "acceptable": true,
+   "replies": [
+    "Aashirvaad Atta 1 కిలో, 50 రూపాయలు.",
+    "మొత్తం 50 రూపాయలు, 1 వస్తువులు. నగదు వచ్చిందా? \"అవును\" అనండి, లేదా \"UPI\" లేదా \"రమేష్ ఖాతాలో\" అనండి.",
+    "నగదు బిల్లు సేవ్ అయింది. 50 రూపాయలు."
+   ],
+   "via": [
+    "parser",
+    "parser",
+    "parser"
+   ],
+   "ms": [
+    18,
+    3,
+    0
+   ]
+  }
+ ]
+}

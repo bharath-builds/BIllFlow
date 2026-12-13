@@ -182,7 +182,7 @@ With Ollama running, check the AI lines against the real model:
 npx vitest run --config vitest.live.config.ts tests/live/demo-rehearsal.livetest.ts
 ```
 
-Then follow the script in `docs/FINALE_DEMO.md`. Scene 1 imports
+Then follow the script in `docs/hackathon/FINALE_DEMO.md`. Scene 1 imports
 `public/demo/medical-store.csv`.
 
 ## Things that will differ

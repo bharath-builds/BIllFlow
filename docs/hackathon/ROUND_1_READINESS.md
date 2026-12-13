@@ -153,7 +153,7 @@ Of the 121 multi-turn cases: 101 correct and 7 scored wrong after the first pass
 - "maggi hai kya, teen packet chahiye" **with a comma** adds 1 Maggi and asks the rate of "chahiye" (the same sentence without the comma gives 3). Present before these fixes; Chrome rarely inserts commas in Hindi.
 
 ## 6. Human testing required before the mentor round
-1. **The 54-scenario blind sheet with three new testers** (`docs/ROUND1_HUMAN_TEST_SHEET.md`), with crowd noise playing and Sunday's mic. Pass bar:
+1. **The 54-scenario blind sheet with three new testers** (`docs/hackathon/ROUND1_HUMAN_TEST_SHEET.md`), with crowd noise playing and Sunday's mic. Pass bar:
    - 0 P0;
    - Hindi ≥ 90% done;
    - Telugu and English ≥ 80% done;
@@ -205,4 +205,4 @@ Of the 121 multi-turn cases: 101 correct and 7 scored wrong after the first pass
   - `src/domain/aliases.ts`: toor dal;
   - `src/voice/matcher.ts`: compound names;
   - `src/assistant/assist.ts`: the 10 s AI cap.
-- **Human testing:** `docs/ROUND1_HUMAN_TEST_SHEET.md`.
+- **Human testing:** `docs/hackathon/ROUND1_HUMAN_TEST_SHEET.md`.

@@ -79,7 +79,7 @@ Other languages:
   - [ ] technology: parser, then AI proposes, code calculates;
   - [ ] risks: walk the six cards and say which are built and which are planned.
 - [ ] Say "92.3% on our own test sentences, **team-tested**", never "real-world".
-- [ ] Read `docs/JURY_QA.md` once.
+- [ ] Read `docs/hackathon/JURY_QA.md` once.
 
 ## D. Morning of the finale
 

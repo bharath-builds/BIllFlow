@@ -2,7 +2,7 @@
 
 Work done on 7 Dec 2026, on top of commit `1e08dec` (`main`). **Nothing is committed yet.** Deployment was left out on purpose: the finale demo runs on the laptop.
 
-Bug numbers (B1–B8) refer to `docs/FINALE_READINESS.md` §3.
+Bug numbers (B1–B8) refer to `docs/hackathon/FINALE_READINESS.md` §3.
 
 ## Evidence at the end (all run on 7 Dec 2026)
 
@@ -86,7 +86,7 @@ Contrast was measured: every text colour token is ≥ 4.71:1 on its background. 
 
 | What | Fix | Where |
 |---|---|---|
-| Scene 5 lines didn't work | Demo shop gains **Surf Excel** (₹120 a packet) and **Besan** (₹90/kg). "ek litre fortune tel" bills the shop's Tel; there is deliberately no separate Fortune oil, because a second oil would make "tel" ambiguous and break the ₹665 Round 2 sentence. All four lines are checked by a test. | `src/data/products.ts` (`DEMO_EXTRA_SEEDS`), `src/data/seed.ts`, `docs/FINALE_DEMO.md`, `tests/demo-scene5.test.ts` |
+| Scene 5 lines didn't work | Demo shop gains **Surf Excel** (₹120 a packet) and **Besan** (₹90/kg). "ek litre fortune tel" bills the shop's Tel; there is deliberately no separate Fortune oil, because a second oil would make "tel" ambiguous and break the ₹665 Round 2 sentence. All four lines are checked by a test. | `src/data/products.ts` (`DEMO_EXTRA_SEEDS`), `src/data/seed.ts`, `docs/hackathon/FINALE_DEMO.md`, `tests/demo-scene5.test.ts` |
 | No one-tap pre-stage check | **Settings → Stage readiness**: checks storage, mic permission (without prompting), browser speech, natural voice, Indian-language listening, offline Whisper and local AI. Then **Warm up voices**. Checked live: all seven green, six voices warm in 5.6 s. | `src/components/StageCheck.tsx`, `Settings.tsx`, e2e "stage check…" |
 | Resettable demo | Already present (Settings → Reset demo data); covered by e2e "reset demo data asks for confirmation" | — |
 | Docs | README, SETUP, DEMO_SCRIPT and screenshots updated. New: BENCHMARK_RESULTS, COST_AND_SCALE, LIMITATIONS, JURY_QA, REAL_WORLD_TEST_PROTOCOL. | `docs/` |

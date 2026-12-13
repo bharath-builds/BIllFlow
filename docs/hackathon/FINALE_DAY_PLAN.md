@@ -16,7 +16,7 @@ Written 12 Dec 2026. Covers where BillFlow stands, what was fixed today, what is
 | Benchmark, 300 sentences, 6 languages | **252** correct with the AI off, **266** with it on; **0 wrong** either way |
 | Held-out 150 sentences | **106** correct with the AI off, **113** with it on; **0 wrong** (was 1) |
 | 58 multi-turn conversations | 54 correct, **0 wrong** with the AI off and on |
-| Manual tests for tonight | `docs/ROUND1_MANUAL_TESTS.md` (real mic, noise, all six languages, a stranger test) |
+| Manual tests for tonight | `docs/hackathon/ROUND1_MANUAL_TESTS.md` (real mic, noise, all six languages, a stranger test) |
 | Real app in the browser | Demo shop → price question, "how much is that", top debtors, voice rate change, all checked by hand |
 
 ---
@@ -131,7 +131,7 @@ The demo kirana now also stocks eggs, bread, Maggi, Parle-G, ghee and curd: the 
 The jury is investors and operators (Nexus, PeakXV, Together Fund, Cars24, The Product Folks, Microsoft, Scaler). Build the 5–7 minutes as four equal blocks, one for each criterion:
 
 1. **Problem and market:** one shopkeeper, one rush-hour moment, the notebook. Then *one* sourced market number and the first segment (owner-run kirana in Hindi and Telugu towns that already give udhaar and take UPI). Don't stack unverified TAM figures.
-2. **Competitive edge and adoption:** don't claim to be first (Dukaan AI and Pilloo AI exist; `docs/JURY_QA.md`). The edge is:
+2. **Competitive edge and adoption:** don't claim to be first (Dukaan AI and Pilloo AI exist; `docs/hackathon/JURY_QA.md`). The edge is:
    - money correctness by design (0 wrong money);
    - "haan" gates on every udhaar;
    - ₹0 per use (local models, on-device data);
@@ -139,7 +139,7 @@ The jury is investors and operators (Nexus, PeakXV, Together Fund, Cars24, The P
    - the vocabulary each shop teaches, which is the moat: it gets better per shop and doesn't transfer to a competitor.
 
    For adoption: the UPI-QR habit is already there; this is "speak instead of the notebook".
-3. **Technical depth:** a 60-second live demo (the scene 1–2 flow from `docs/FINALE_DEMO.md`) plus one architecture sentence: parser → optional local LLM proposes → executor validates → ledger. Then the benchmark slide.
+3. **Technical depth:** a 60-second live demo (the scene 1–2 flow from `docs/hackathon/FINALE_DEMO.md`) plus one architecture sentence: parser → optional local LLM proposes → executor validates → ledger. Then the benchmark slide.
 4. **Risks and challenges** (investors reward naming these yourselves):
    - speech in noise (headset; the read-back plus "sahi hai?" before money);
    - no real-shop testing yet (the protocol in `docs/REAL_WORLD_TEST_PROTOCOL.md`; the first 10 shops are the next step);
