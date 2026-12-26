@@ -24,3 +24,63 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  db:
+    name: Migrations & RLS isolation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_DB_HOST: 127.0.0.1
+      SUPABASE_DB_PORT: 5432
+      SUPABASE_DB_USER: postgres
+      SUPABASE_DB_NAME: postgres
+      SUPABASE_DB_PASSWORD: ci_test_password
+      SUPABASE_DB_SSL: disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bootstrap minimal Supabase auth stubs
+        env:
+          PGPASSWORD: ci_test_password
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create schema if not exists auth;
+          create table if not exists auth.users (
+            id uuid primary key,
+            email text unique,
+            aud text,
+            role text,
+            raw_user_meta_data jsonb default '{}'::jsonb
+          );
+          create or replace function auth.uid() returns uuid
+          language sql stable as $$
+            select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid;
+          $$;
+          SQL
+      - name: Apply migrations (twice to verify idempotency)
+        run: |
+          npm run db:migrate
+          npm run db:migrate
+      - name: Run DB isolation & constraint tests
+        run: npm run test:db

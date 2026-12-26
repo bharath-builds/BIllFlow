@@ -38,13 +38,20 @@ function books(commands: string[], base: AppData): AppData {
 const TABLES = ['shops', 'profiles', 'shop_memberships', 'shop_preferences', ...TABLE_ORDER] as const;
 
 describe.skipIf(!configured)('tenant isolation (live database, rolled back)', () => {
+  const host = env.SUPABASE_DB_HOST ?? `db.${new URL(env.VITE_SUPABASE_URL ?? 'https://x.supabase.co').hostname.split('.')[0]}.supabase.co`;
+  const ssl =
+    env.SUPABASE_DB_SSL === 'disable' || (!env.SUPABASE_DB_SSL && (host === 'localhost' || host === '127.0.0.1'))
+      ? false
+      : env.SUPABASE_DB_SSL_INSECURE === '1'
+        ? { rejectUnauthorized: false }
+        : { rejectUnauthorized: true };
   const c = new pg.Client({
-    host: `db.${new URL(env.VITE_SUPABASE_URL ?? 'https://x.supabase.co').hostname.split('.')[0]}.supabase.co`,
-    port: 5432,
-    user: 'postgres',
-    database: 'postgres',
+    host,
+    port: Number(env.SUPABASE_DB_PORT ?? 5432),
+    user: env.SUPABASE_DB_USER ?? 'postgres',
+    database: env.SUPABASE_DB_NAME ?? 'postgres',
     password: env.SUPABASE_DB_PASSWORD,
-    ssl: { rejectUnauthorized: false },
+    ssl,
   });
   const users = { A: crypto.randomUUID(), B: crypto.randomUUID(), C: crypto.randomUUID() };
   const shops: Record<string, string> = {};
@@ -174,11 +181,39 @@ describe.skipIf(!configured)('tenant isolation (live database, rolled back)', ()
     expect((await attempt(`insert into public.shops (name, owner_id) values ('Fake', $1)`, [users.A])).error).toMatch(/row-level security/);
   });
 
-  it('cannot transfer a shop or edit amounts after saving', async () => {
+  it('cannot transfer a shop, flip is_demo, or edit amounts after saving', async () => {
     await as(users.A);
     expect((await attempt(`update public.shops set owner_id = $1 where id = $2`, [users.B, shops.A])).error).toMatch(/permission denied/);
+    expect((await attempt(`update public.shops set is_demo = true where id = $1`, [shops.A])).error).toMatch(/permission denied/);
     expect((await attempt(`update public.bills set total_paise = total_paise + 100, subtotal_paise = subtotal_paise + 100 where shop_id = $1`, [shops.A])).error).toMatch(/cannot be changed/);
     expect((await attempt(`delete from public.bills where shop_id = $1`, [shops.A])).rowCount).toBe(0);
+  });
+
+  it('accepts taxed bills whose total includes tax_paise and locks bill_items tax columns', async () => {
+    await as(users.A);
+    const ins = await attempt(
+      `insert into public.bills (shop_id, id, number, subtotal_paise, discount_paise, tax_paise, total_paise, method, created_at)
+       values ($1, 'b_tax_test', 999, 10000, 0, 500, 10500, 'cash', now())`,
+      [shops.A],
+    );
+    expect(ins.error).toBeNull();
+    const bad = await attempt(
+      `insert into public.bills (shop_id, id, number, subtotal_paise, discount_paise, tax_paise, total_paise, method, created_at)
+       values ($1, 'b_tax_bad', 1000, 10000, 0, 500, 10000, 'cash', now())`,
+      [shops.A],
+    );
+    expect(bad.error).toMatch(/bills_total_check/);
+    const itemIns = await attempt(
+      `insert into public.bill_items (shop_id, bill_id, line_no, item_id, name, qty_milli, unit, rate_paise, total_paise, tax_rate_bp, tax_paise)
+       values ($1, 'b_tax_test', 1, 'it_tax_1', 'Test item', 1000, 'piece', 10000, 10000, 500, 500)`,
+      [shops.A],
+    );
+    expect(itemIns.error).toBeNull();
+    const itemMod = await attempt(
+      `update public.bill_items set tax_paise = 0 where shop_id = $1 and bill_id = 'b_tax_test' and line_no = 1`,
+      [shops.A],
+    );
+    expect(itemMod.error).toMatch(/cannot be changed/);
   });
 
   it('"small rice" learned in shop A is unknown in shop B; forgetting is a status change, never a delete', async () => {
