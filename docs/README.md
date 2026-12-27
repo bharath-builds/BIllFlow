@@ -7,6 +7,7 @@
 | [../SETUP.md](../SETUP.md) | Full setup on a new Mac: app, local AI, voices, offline speech |
 | [BENCHMARK_RESULTS.md](BENCHMARK_RESULTS.md) | Understanding benchmarks: method, scoring and results |
 | [LIMITATIONS.md](LIMITATIONS.md) | What does not work yet |
+| [NEXT_SESSION.md](NEXT_SESSION.md) | Where the work stands and what comes next |
 
 ## Product and evidence
 | Doc | What it covers |
