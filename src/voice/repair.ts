@@ -1,9 +1,10 @@
 import type { Customer, LearnedItem, Product, Lang } from '../types';
 import { activeLearned } from '../domain/learning';
 import { getLexicon, LANGUAGES } from './languages';
+import { isUseWord } from '../domain/uses';
 import { FINALE_KEYWORDS } from './languages/finale';
 import { phoneticKey } from './matcher';
-import { UPI_WORDS } from './parser';
+import { ORDINARY_WORDS, UPI_WORDS } from './parser';
 import { normalize, tokenize } from './normalizer';
 
 /**
@@ -139,7 +140,12 @@ function vocabulary(ctx: RepairContext): { entries: Entry[]; known: Set<string> 
   const langs = [...new Set<Lang>([ctx.lang, 'en', 'hi'])];
   for (const code of langs) {
     const p = LANGUAGES[code];
-    for (const m of [p.numbers, p.multipliers, p.fractions, p.numberPrefixes]) for (const k of Object.keys(m)) add(k, 'exact', code);
+    const heard = new Map<string, Set<number>>();
+    for (const [k, v] of Object.entries(p.numbers)) heard.set(soundKey(k), (heard.get(soundKey(k)) ?? new Set()).add(v));
+    // A sound two numbers share ("চব্বিশ" 24, "ছাব্বিশ" 26) is never the correction for a misspelt word.
+    for (const k of Object.keys(p.numbers)) if (heard.get(soundKey(k))!.size === 1) add(k, 'exact', code);
+      else protect(k);
+    for (const m of [p.multipliers, p.fractions, p.numberPrefixes]) for (const k of Object.keys(m)) add(k, 'exact', code);
     for (const k of Object.keys(p.units)) add(k, 'word', code);
     for (const k of p.currency) add(k, 'exact', code);
     for (const k of p.perWords) add(k, 'word', code);
@@ -183,7 +189,8 @@ export function repairTranscript(raw: string, ctx: RepairContext): string {
   let changed = cleaned !== raw.normalize('NFC');
   for (let i = 0; i < tokens.length; ) {
     const tok = tokens[i];
-    if (known.has(tok) || /^[\d.,]+$/.test(tok) || tok === ',') {
+    // "केस" is hair, not "cash": a word about what goods are for is left as said.
+    if (known.has(tok) || /^[\d.,]+$/.test(tok) || tok === ',' || isUseWord(tok)) {
       out.push(tok);
       i++;
       continue;
@@ -211,7 +218,8 @@ export function repairTranscript(raw: string, ctx: RepairContext): string {
       i += joined.span;
       continue;
     }
-    if (ctx.strict) {
+    // Everyday shop words are never a near miss: "বোতল" is a bottle, not a misheard "total".
+    if (ctx.strict || ORDINARY_WORDS.has(tok)) {
       out.push(tok);
       i++;
       continue;

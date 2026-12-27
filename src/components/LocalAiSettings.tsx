@@ -9,6 +9,7 @@ import { getPack } from '../voice/languages';
 import { Toggle } from './ui';
 import { DEMO_CREDIT, NATURAL_VOICES, checkNatural, warmNatural, type NaturalHealth } from '../voice/naturalVoice';
 import { useStore } from '../state/store';
+import { HOSTED_AI } from '../cloud/ai';
 
 const HEALTH_TEXT: Record<Health, string> = {
   unknown: 'Not checked yet',
@@ -50,8 +51,13 @@ export function LocalAiSettings() {
         <Cpu size={22} className="text-emerald" aria-hidden /> Local AI <span className="text-sm font-normal text-ink-3">(optional, this computer only)</span>
       </h2>
       <p className="mt-1 text-sm text-ink-3">
-        Everything works without these. They run on this computer for free; nothing is sent to the internet. Phones use the built-in assistant.
+        Everything works without these. They run on this computer for free; nothing is sent to the internet. {HOSTED_AI ? '' : 'Phones use the built-in assistant.'}
       </p>
+      {HOSTED_AI && (
+        <p className="mt-2 text-sm text-ink-2" data-testid="hosted-ai-note">
+          When you are signed in and no local model is running, a sentence the built-in assistant does not understand is sent to a hosted AI (Google Gemini) with the matching product and customer names, the open bill and the last few replies. Switch the language model off below to stop this.
+        </p>
+      )}
 
       <div className="mt-3 divide-y divide-line">
         <Toggle

@@ -42,6 +42,9 @@ const FINALE_GROUPS: FinaleKeywordGroup[] = [
   'metricCash', 'metricCredit', 'metricRepay', 'metricOutstanding', 'metricBills', 'metricSales',
 ];
 
+/** Command words in one language that name goods in the others: "chai" is "want" in Bengali, "केले" is "did" in Marathi. */
+const ONLY_IN: Record<string, Lang> = { chai: 'bn', 'केले': 'mr' };
+
 /** Finale words kept out of the stop-word list, so products and names that contain them still match. */
 const NOT_STOP_WORDS: FinaleKeywordGroup[] = ['metricSales'];
 
@@ -95,6 +98,7 @@ export function getLexicon(primary: Lang): Lexicon {
     if ((NOT_STOP_WORDS as KeywordGroup[]).includes(group)) continue;
     for (const phrase of phrases) for (const w of phrase.split(' ')) lex.keywordWords.add(w);
   }
+  for (const [word, home] of Object.entries(ONLY_IN)) if (home !== primary) lex.keywordWords.delete(word);
   // Longest phrases first so "kam kar do" is tried before "kam".
   for (const group of Object.keys(lex.keywords) as KeywordGroup[]) {
     lex.keywords[group] = [...new Set(lex.keywords[group])].sort((a, b) => b.length - a.length);

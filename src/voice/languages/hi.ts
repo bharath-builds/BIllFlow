@@ -1,3 +1,4 @@
+import { HI_SMALL } from './smallNumbers';
 import type { LanguagePack } from './types';
 
 const COUNT = ['Shunya', 'Ek', 'Do', 'Teen', 'Chaar', 'Paanch', 'Chhe', 'Saat', 'Aath', 'Nau', 'Das'];
@@ -12,6 +13,7 @@ export const hi: LanguagePack = {
   nativeLabel: 'हिन्दी',
   speechLocale: 'hi-IN',
   numbers: {
+    ...HI_SMALL,
     shunya: 0, zero: 0, ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, che: 6, chah: 6, chhah: 6,
     saat: 7, sat: 7, aath: 8, ath: 8, nau: 9, das: 10, gyarah: 11, gyara: 11, barah: 12, bara: 12, terah: 13, tera: 13,
     chaudah: 14, chauda: 14, pandrah: 15, pandra: 15, solah: 16, sola: 16, satrah: 17, satra: 17, atharah: 18, athara: 18,
@@ -49,7 +51,7 @@ export const hi: LanguagePack = {
     summary: ['aaj kitna bika', 'aaj kitna becha', 'aaj ki bikri', 'aaj ka hisaab', 'aaj ka hisab', 'aaj ki sale', 'kitni bikri', 'aaj kitni kamai', 'आज कितना बिका', 'आज की बिक्री', 'आज का हिसाब', 'कितनी बिक्री',
       'aaj kitna hua', 'aaj kitna kamaya', 'aaj ki kamai', 'aaj ka galla', 'aaj ka collection', 'aaj kitni sale', 'aaj ka total', 'aaj ka dhanda', 'aaj kitna dhanda', 'आज कितना हुआ', 'आज कितना कमाया', 'आज की कमाई', 'आज का गल्ला', 'आज का कलेक्शन', 'आज का टोटल', 'आज का धंधा'],
     reminder: ['yaad dila', 'yaad dilao', 'yaad dilana', 'yad dilao', 'message bhejo', 'याद दिला', 'याद दिलाओ', 'याद दिलाना', 'रिमाइंडर'],
-    balance: ['udhaar kitna', 'udhar kitna', 'hisaab batao', 'hisaab dikhao', 'hisab batao', 'hisab dikhao', 'उधार कितना', 'हिसाब बताओ', 'हिसाब दिखाओ', 'kitna baaki', 'kitna baki', 'baaki kitna', 'baki kitna', 'kitna udhaar', 'kitna udhar', 'kitne baaki', 'kitna dena', 'कितना देना', 'कितने देने', 'कितना लेना', 'कितने लेने', 'kitne dene', 'kitne lene', 'कितना बाकी', 'कितना बाक़ी', 'बाकी कितना', 'कितना उधार', 'कितने बाकी',
+    balance: ['baaki batao', 'baki batao', 'baaki bata do', 'baki bata do', 'baaki dikhao', 'baki dikhao', 'बाकी बताओ', 'बाकी बता दो', 'बाकी दिखाओ', 'udhaar kitna', 'udhar kitna', 'hisaab batao', 'hisaab dikhao', 'hisab batao', 'hisab dikhao', 'उधार कितना', 'हिसाब बताओ', 'हिसाब दिखाओ', 'kitna baaki', 'kitna baki', 'baaki kitna', 'baki kitna', 'kitna udhaar', 'kitna udhar', 'kitne baaki', 'kitna dena', 'कितना देना', 'कितने देने', 'कितना लेना', 'कितने लेने', 'kitne dene', 'kitne lene', 'कितना बाकी', 'कितना बाक़ी', 'बाकी कितना', 'कितना उधार', 'कितने बाकी',
       'udhaar batao', 'udhar batao', 'udhaar dikhao', 'udhar dikhao', 'khata dikhao', 'khata batao', 'khaata dikhao', 'khaata batao', 'pe kitna', 'par kitna', 'ka hisaab', 'ka hisab', 'ka kitna', 'kitna lena', 'kitna lena hai', 'उधार बताओ', 'उधार दिखाओ', 'खाता दिखाओ', 'खाता बताओ', 'पे कितना', 'पर कितना', 'का हिसाब', 'का कितना', 'कितना लेना'],
     payment: ['diye', 'diya', 'de diye', 'de gaye', 'de gaya', 'jama kiye', 'jama kiya', 'jama', 'chukaye', 'chukaya', 'lautaye', 'दिए', 'दिये', 'दिया', 'जमा', 'चुकाए', 'चुकाया',
       'mile', 'mila', 'mil gaye', 'mil gaya', 'chukta', 'chukta kiye', 'chukta kiya', 'chuka diye', 'jama karaye', 'jama karaya', 'wapas kiye', 'मिले', 'मिला', 'मिल गए', 'चुकता', 'चुका दिए', 'जमा कराए', 'जमा कराया', 'वापस किए', 'लौटाए'],

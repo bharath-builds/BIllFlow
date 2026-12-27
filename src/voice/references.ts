@@ -95,7 +95,7 @@ export const DEMONSTRATIVES = set(
 );
 
 /** Words that start a second, separate request in the same sentence. */
-export const THEN = [' phir ', ' fir ', ' uske baad ', ' फिर ', ' उसके बाद ', ' then ', ' and then ', ' after that ', ' tarvata ', ' tarvatha ', ' తర్వాత ', ' ఆ తర్వాత ', ' அப்புறம் ', ' appuram ', ' नंतर ', ' तारपर ', ' তারপর ', ' tarpor '];
+export const THEN = [' phir ', ' fir ', ' uske baad ', ' फिर ', ' उसके बाद ', ' then ', ' and then ', ' after that ', ' tarvata ', ' tarvatha ', ' తర్వాత ', ' ఆ తర్వాత ', ' அப்புறம் ', ' appuram ', ' नंतर ', ' मग ', ' mag ', ' तारपर ', ' তারপর ', ' tarpor '];
 
 export interface References {
   same: boolean;

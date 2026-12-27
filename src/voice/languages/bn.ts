@@ -1,3 +1,4 @@
+import { BN_SMALL } from './smallNumbers';
 import type { LanguagePack } from './types';
 
 /** Bengali: Bengali script plus common romanisations. */
@@ -7,6 +8,7 @@ export const bn: LanguagePack = {
   nativeLabel: 'বাংলা',
   speechLocale: 'bn-IN',
   numbers: {
+    ...BN_SMALL,
     ek: 1, dui: 2, tin: 3, char: 4, panch: 5, chhoy: 6, choy: 6, saat: 7, aat: 8, noy: 9, dosh: 10, kuri: 20,
     tirish: 30, chollish: 40, ponchash: 50, dusho: 200, tinsho: 300, panchsho: 500,
     'এক': 1, 'দুই': 2, 'দু': 2, 'তিন': 3, 'চার': 4, 'পাঁচ': 5, 'ছয়': 6, 'সাত': 7, 'আট': 8, 'নয়': 9,
@@ -20,7 +22,7 @@ export const bn: LanguagePack = {
   multipliers: { sho: 100, hajar: 1000, 'শো': 100, 'একশো': 100, 'হাজার': 1000, lakh: 100000, koti: 10000000, 'লাখ': 100000, 'কোটি': 10000000 },
   fractions: { adha: 0.5, adh: 0.5, der: 1.5, adai: 2.5, poa: 0.25, 'আধা': 0.5, 'আধ': 0.5, 'দেড়': 1.5, 'আড়াই': 2.5, 'পোয়া': 0.25 },
   numberPrefixes: { sare: 0.5, 'সাড়ে': 0.5 },
-  ambiguousNumbers: ['noy', 'নয়', 'নয়', 'ek', 'char'],
+  ambiguousNumbers: ['বার', 'noy', 'নয়', 'নয়', 'ek', 'char'],
   units: {
     'কেজি': 'kg', 'কিলো': 'kg', 'গ্রাম': 'g', 'লিটার': 'l', 'প্যাকেট': 'packet', 'পিস': 'piece', 'টা': 'piece', 'ডজন': 'dozen',
   },

@@ -177,6 +177,7 @@ export function convertQty(qtyMilli: number, from: Unit, to: Unit): number | nul
   if (from === 'ml' && to === 'l') return Math.round(qtyMilli / 1000);
   if (from === 'l' && to === 'ml') return qtyMilli * 1000;
   if (from === 'dozen' && to === 'piece') return qtyMilli * 12;
+  if (from === 'piece' && to === 'dozen') return Math.round(qtyMilli / 12);
   // A medicine "patta" is the packet a chemist sells tablets in.
   if ((from === 'strip' && to === 'packet') || (from === 'packet' && to === 'strip')) return qtyMilli;
   return null;

@@ -435,6 +435,8 @@ export interface VoiceCommand {
   qtyChange?: 'add' | 'sub';
   /** "nahi, chawal teen kilo": the correction word came before the product (a correction of it, not "don't want it"). */
   correctionFirst?: boolean;
+  /** "wo nahi chahiye": the thing just said is refused; with a question open, that question. */
+  refusal?: boolean;
   /** A pronoun ("unke", "her") stood for the customer: the one just talked about may be meant. */
   byPronoun?: boolean;
   /** SAVE_SPLIT_BILL: how the amount said (amountPaise) was paid now. */

@@ -3,6 +3,7 @@ import { OllamaEmbedder, SemanticIndex } from './embeddings';
 import { HEALTH_TIMEOUT_MS, OllamaProvider, type LlmProvider } from './llm';
 import type { Lang } from '../types';
 import { NATURAL_VOICES } from '../voice/naturalVoice';
+import { HOSTED_AI, hostedAi } from '../cloud/ai';
 
 /**
  * Settings of this device (not of the shop): which local AI services to use.
@@ -117,26 +118,34 @@ export function updateDevice(patch: {
   set({ settings, ...(patch.ai ? { aiHealth: 'unknown' as Health } : {}), ...(patch.stt ? { sttHealth: 'unknown' as Health } : {}) });
 }
 
+/**
+ * Local services are looked for only where they can exist: a hosted build opened on a phone
+ * must not call localhost (it would fail, and Chrome may ask the shopkeeper for permission).
+ */
+const LOCAL_AI = !HOSTED_AI || ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname ?? '');
+
 const RECHECK_MS = 30_000;
 let lastCheck = 0;
 
 /**
- * The local AI provider, when switched on and running. While Ollama is down the parser answers alone
+ * The AI provider, when switched on: the local one if it is running, else the hosted one
+ * (deployed builds, signed in). While Ollama is down the parser answers alone
  * (no waiting on a dead address); it is checked again in the background every 30 s, so starting
  * Ollama mid-demo brings the model back without touching Settings.
  */
 export function llmProvider(): LlmProvider | null {
   const { ai } = state.settings;
   if (!ai.enabled) return null;
+  if (!LOCAL_AI) return hostedAi();
   if (state.aiHealth === 'unknown' || (state.aiHealth === 'down' && Date.now() - lastCheck > RECHECK_MS)) void checkAi();
   // While a check runs, keep using the model only if it was answering before.
   const usable = state.aiHealth === 'ok' || (state.aiHealth === 'checking' && lastHealthy);
-  return usable ? new OllamaProvider(ai.url, ai.model) : null;
+  return usable ? new OllamaProvider(ai.url, ai.model) : hostedAi();
 }
 let lastHealthy = false;
 
 // Check once when the app opens, so the first unclear sentence already has the model if it is running.
-if (typeof window !== 'undefined' && import.meta.env?.MODE !== 'test' && state.settings.ai.enabled) setTimeout(() => void checkAi(), 0);
+if (typeof window !== 'undefined' && import.meta.env?.MODE !== 'test' && state.settings.ai.enabled && LOCAL_AI) setTimeout(() => void checkAi(), 0);
 
 /** Embedding model for semantic product search. Optional: without it, matching is exact and fuzzy only. */
 export const EMBEDDING_MODEL = 'bge-m3';
@@ -150,7 +159,7 @@ let semantic: { url: string; index: SemanticIndex } | null = null;
  */
 export function semanticIndex(): SemanticIndex | null {
   const { ai } = state.settings;
-  if (!ai.enabled) return null;
+  if (!ai.enabled || !LOCAL_AI) return null;
   if (semantic?.url !== ai.url) semantic = { url: ai.url, index: new SemanticIndex(new OllamaEmbedder(ai.url, EMBEDDING_MODEL)) };
   return semantic.index;
 }

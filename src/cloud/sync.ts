@@ -4,6 +4,7 @@ import { getState, subscribe as subscribeStore, switchScope } from '../state/sto
 import { hasSavedData } from '../storage/persistence';
 import type { AppData, CurrencyCode, DiasporaRegion, Lang, ShopCategory, ShopSettings } from '../types';
 import { newId } from '../utils/id';
+import { setHostedAiSignedIn } from './ai';
 import { supabase } from './client';
 import { CONFLICT_KEYS, fromRows, rowKey, TABLE_ORDER, toRows, type CloudRows } from './mapping';
 
@@ -365,6 +366,7 @@ export function initCloud() {
   if (!supabase || started) return;
   started = true;
   supabase.auth.onAuthStateChange((event, session) => {
+    setHostedAiSignedIn(session !== null);
     if (event === 'PASSWORD_RECOVERY') set({ recovering: true });
     if (event === 'SIGNED_OUT' || !session) {
       pushed = new Map();

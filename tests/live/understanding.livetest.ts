@@ -5,6 +5,7 @@ import { OllamaEmbedder, SemanticIndex } from '../../src/assistant/embeddings';
 import { OllamaProvider, type LlmProvider } from '../../src/assistant/llm';
 import { emptyContext, runText, type ExecState } from '../../src/state/executor';
 import type { Lang } from '../../src/types';
+import { bill, geminiFromEnv, settled } from './gemini';
 import { benchShop, CUSTOMER_IDS, PRODUCT_IDS } from '../fixtures/understanding/shop';
 import { harms, RANK, scoreCase, type Case, type Outcome } from '../fixtures/understanding/score';
 
@@ -22,7 +23,7 @@ import { harms, RANK, scoreCase, type Case, type Outcome } from '../fixtures/und
  *
  * Nothing is ever committed: every case also asserts no bill saved and no payment recorded.
  *
- *   SPLIT=dev|test|all  LLM=none|qwen3:4b  LABEL=baseline  npm run test:live -- understanding
+ *   SPLIT=dev|test|all  LLM=none|qwen3:4b|gemini-…  LABEL=baseline  npm run test:live -- understanding
  */
 const SPLIT = process.env.SPLIT ?? 'dev';
 const LLM = process.env.LLM ?? 'qwen3:4b';
@@ -89,7 +90,7 @@ class MlxServerProvider implements LlmProvider {
   }
 }
 
-const llm: LlmProvider | null = LLM === 'none' ? null : LLM.startsWith('mlx:') ? new MlxServerProvider(LLM.slice(4)) : new OllamaProvider(OLLAMA, LLM);
+const llm: LlmProvider | null = LLM === 'none' ? null : LLM.startsWith('mlx:') ? new MlxServerProvider(LLM.slice(4)) : LLM.startsWith('gemini') ? geminiFromEnv(LLM) : new OllamaProvider(OLLAMA, LLM);
 const up = llm ? await llm.health(3_000) : true;
 const semantic = SEMANTIC ? new SemanticIndex(new OllamaEmbedder(OLLAMA, SEMANTIC)) : null;
 
@@ -109,9 +110,7 @@ describe.skipIf(!up)(`understanding (${SPLIT}, ${LLM}, ${LABEL})`, () => {
         history.push({ heard: s, reply: o.result.message });
       }
       st = { data: { ...st.data, settings: { ...st.data.settings, lang: c.lang } }, ctx: st.ctx };
-      const t = performance.now();
-      const o = await assist(st, c.text, { llm, now: 5_000, history, semantic, consultOnQuestion: GATE });
-      const ms = Math.round(performance.now() - t);
+      const { out: o, ms } = await settled(LLM, () => assist(st, c.text, { llm, now: 5_000, history, semantic, consultOnQuestion: GATE }));
       expect(o.data.bills.length, c.id).toBe(st.data.bills.length);
       expect(o.data.payments.length, c.id).toBe(st.data.payments.length);
       const alts = 'any' in c.expect ? c.expect.any : [c.expect];
@@ -125,6 +124,7 @@ describe.skipIf(!up)(`understanding (${SPLIT}, ${LLM}, ${LABEL})`, () => {
     const allMs = rows.map((r) => r.ms).sort((x, y) => x - y);
     const pct = (a: number[], p: number) => (a.length ? a[Math.min(a.length - 1, Math.floor(a.length * p))] : null);
     const summary = {
+      ...(LLM.startsWith('gemini') ? { usage: bill } : {}),
       label: LABEL,
       semantic: SEMANTIC || null,
       consultOnQuestion: GATE,

@@ -210,6 +210,16 @@ class Exec {
     it = priceNotCount(it, product, businessOf(this.data.settings.category));
     // No unit said: the unit this shop taught for the product ("doodh" = packet), if any.
     const said: Unit | null = it.unit ?? (product ? preferredUnit(this.data.learned, product.id) : null);
+    // "six bananas" where bananas are sold by the dozen: six pieces, never six dozen.
+    if (product?.unit === 'dozen' && it.qtyMilli !== null && (said === 'piece' || (said === null && it.qtyMilli % 1000 === 0))) {
+      const pieces = { productId: product.id, name: product.name, qtyMilli: it.qtyMilli, unit: 'piece' as const, ...(uncertain ? { uncertain: true } : {}), ...(product.taxRateBp ? { taxRateBp: product.taxRateBp } : {}), ...(it.variant ? { variant: it.variant } : {}) };
+      if (it.pricePaise !== null) {
+        const total = it.priceKind === 'rate' ? Math.round((it.qtyMilli * it.pricePaise) / 1000) : it.pricePaise;
+        return { kind: 'ok', item: { ...pieces, ratePaise: it.priceKind === 'rate' ? it.pricePaise : rateFromTotal(total, it.qtyMilli), totalPaise: total, ...(it.priceKind === 'rate' ? {} : { rateFrom: 'derived' as const }) } };
+      }
+      if (product.ratePaise === null) return { kind: 'need_rate', partial: pieces };
+      return { kind: 'ok', item: { ...pieces, ratePaise: Math.round(product.ratePaise / 12), totalPaise: Math.round((it.qtyMilli * product.ratePaise) / 12_000) } };
+    }
     const baseUnit: Unit = product?.unit ?? said ?? 'piece';
     let qtyMilli = it.qtyMilli ?? 1000;
     let unit = baseUnit;
@@ -511,6 +521,9 @@ class Exec {
         return this.out('REPLACE_ITEM', 'question', this.m.unknown);
       }
       if (onBill.length) return this.removeItem({ ...cmd, intent: 'REMOVE_ITEM', target: items[0] }); // "lux nahi chahiye"
+      // "cheeni nahi chahiye", "చక్కెర వద్దు" with no sugar on the bill: nothing to take off, and never sugar added.
+      // "no milk" said without a pause is a refusal too; "no, milk" is a correction.
+      if ((!cmd.correctionFirst && !/(^| )instead( |$)/.test(cmd.normalized)) || /^no [^,]+$/.test(cmd.normalized)) return this.out('REPLACE_ITEM', 'warning', this.m.itemNotInBill(this.itemName({ productId: items[0].match.productId, name: items[0].name })));
       old = this.lastLine();
       neu = items[0];
     }
@@ -944,10 +957,10 @@ class Exec {
     }
     if (!p.ratePaise) return this.out('PRICE_QUERY', 'info', this.t.noRate(name));
     const qty = cmd.target?.qtyMilli ?? null;
-    const unit = cmd.target?.unit ?? p.unit;
+    const unit = cmd.target?.unit ?? (p.unit === 'dozen' && qty !== null && qty % 1000 === 0 ? 'piece' : p.unit);
     const inProductUnit = qty === null ? null : convertQty(qty, unit, p.unit);
     if (qty !== null && inProductUnit !== null && inProductUnit !== 1000) {
-      const total = Math.round((p.ratePaise * inProductUnit) / 1000);
+      const total = unit === 'piece' && p.unit === 'dozen' ? Math.round((p.ratePaise * qty) / 12_000) : Math.round((p.ratePaise * inProductUnit) / 1000);
       return this.out('PRICE_QUERY', 'info', this.t.priceFor(name, formatQty(qty), this.unitName(unit), spokenAmount(total)));
     }
     return this.out('PRICE_QUERY', 'info', this.t.priceIs(name, spokenAmount(p.ratePaise), this.unitName(p.unit)));
@@ -1541,6 +1554,8 @@ class Exec {
   run(cmd: VoiceCommand): ExecOutput {
     // "-50", "minus 50": refused before anything else reads the number.
     if (cmd.negativeAmount) return this.out('UNKNOWN', 'error', this.t.negative);
+    // "wo nahi chahiye" while a question is open: the thing being asked about, not the last line.
+    if (cmd.refusal && this.ctx.pending) return this.cancel();
     const answered = this.followUp(cmd);
     if (answered) return answered;
     if (cmd.intent === 'CONFIRM') return this.confirm(cmd);
@@ -1693,7 +1708,7 @@ export function runText(
       text = fixed;
       command = again;
     }
-  } else if (!state.ctx?.pending && command.intent !== 'UNSUPPORTED') {
+  } else if (!state.ctx?.pending && command.intent !== 'UNSUPPORTED' && !command.refusal) {
     // (A request BillFlow does not do stays that: its words are never re-spelled into a product.)
     // Understood, but a word was spelled oddly ("खते" for khate, read as a quantity change): when a
     // same-sound fix alone gives a different command, that is what was said.

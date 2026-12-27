@@ -6,6 +6,7 @@ import { buildReminder, normalizePhone } from '../domain/reminders';
 import { archiveProduct, CatalogError, createProduct, updateProduct, type ProductInput } from '../domain/catalog';
 import { assist } from '../assistant/assist';
 import { llmProvider, resetVoiceDefaults, semanticIndex, setAiHealth } from '../assistant/device';
+import { OllamaProvider } from '../assistant/llm';
 import { createEmptyData, createSeedData } from '../data/seed';
 import { editLearned, forgetLearned, learn, LearningError } from '../domain/learning';
 import { clearData, getActiveScope, hasSavedData, keyFor, loadData, saveData, setActiveScope, type Scope } from '../storage/persistence';
@@ -213,8 +214,11 @@ export async function submitTextAssisted(text: string, source: CommandSource, co
   // (assist only proposes; apply() commits), so dropping this is safe.
   // `undefined` tells the caller to say nothing: the newer turn owns the voice.
   if (!turns.isCurrent(turn.id)) return undefined;
-  if (out.via === 'basic') setAiHealth('down');
-  else if (out.via === 'llm') setAiHealth('ok');
+  // Local AI only: the hosted one keeps its own pause after a failure (cloud/ai.ts).
+  if (llm instanceof OllamaProvider) {
+    if (out.via === 'basic') setAiHealth('down');
+    else if (out.via === 'llm') setAiHealth('ok');
+  }
   // The books changed while the model was thinking (a tap elsewhere): answer from the parser on the new state.
   if (state.data !== before.data || state.ctx !== before.ctx) return submitText(clean, source, confidence);
   return apply(out, clean, source, { via: out.via, ms: Math.round(performance.now() - t0) });

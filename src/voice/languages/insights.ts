@@ -117,6 +117,17 @@ export function generalInsight(normalized: string): InsightKind | null {
 export const asksStock = (normalized: string) => saysAny(normalized, STOCK_OF);
 export const asksPrice = (normalized: string) => saysAny(normalized, PRICE_ASK);
 
+const HOW_MUCH = new Set([
+  'how', 'what', 'whats', 'kitna', 'kitne', 'kitni', 'kya', 'कितना', 'कितने', 'कितनी', 'क्या', 'entha', 'enta', 'enthaki', 'ఎంత', 'ఎంతకి', 'ఎన్ని',
+  'evvalavu', 'enna', 'எவ்வளவு', 'என்ன', 'எத்தனை', 'kiti', 'kay', 'किती', 'काय', 'कितीला', 'koto', 'কত',
+]);
+/** A price word and a question word: "పంచదార ధర ఎంత". Not "cheap price biscuits", which asks for a product. */
+export const asksHowMuch = (normalized: string) => asksPrice(normalized) && normalized.split(/\s+/).some((w) => HOW_MUCH.has(w));
+
+/** "kitna", "किती", "কত": an amount is being asked for. */
+const AMOUNT_ASKED = new Set(['kitna', 'kitni', 'कितना', 'कितनी', 'entha', 'enta', 'ఎంత', 'evvalavu', 'evlo', 'எவ்வளவு', 'எவ்ளோ', 'kiti', 'किती', 'koto', 'কত']);
+export const saysHowMuch = (normalized: string) => / how much /.test(` ${normalized} `) || normalized.split(/\s+/).some((w) => AMOUNT_ASKED.has(w));
+
 /** "bill dikhao", "kya kya liya", "read the bill": say every line, then the total. */
 const READ_BILL = [
   'bill dikhao', 'bill dikha', 'bill padho', 'bill batao', 'bill sunao', 'kya kya liya', 'kya kya hai', 'kya kya hua', 'kya kya likha',

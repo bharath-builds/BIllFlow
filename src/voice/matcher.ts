@@ -178,14 +178,31 @@ const NATIVE_ENDINGS = [
   'வுக்கு', 'ுக்கு', 'க்கு', 'ுடைய', 'ோட', 'ுட', 'ில்', 'ை',
   'గారికి', 'గారి', 'కి', 'కు', 'ని', 'తో', 'లో',
 ];
+/** "लक्ष्मीताईंनी", "रमेशभाऊंची": a respectful word joined to the name, with its case ending. */
+const HONORIFIC = /(?:ताई|भाऊ|काका|काकू|आजी)(?:ं?(?:नी|ना|ची|चा|चे|च्या|कडे|कडून))?$/u;
 const INDIC = /[ऀ-෿]/u;
 
 /** The word without a joined case ending, or null when it has none (only for Indian scripts). */
 export function nativeStem(word: string): string | null {
   if (!INDIC.test(word) || word.includes(' ')) return null;
+  const plain = word.replace(HONORIFIC, '');
+  if (plain !== word && [...plain].length >= 3) return plain;
   for (const e of NATIVE_ENDINGS) {
     if (word.endsWith(e) && [...word.slice(0, -e.length)].length >= 2) return word.slice(0, -e.length);
   }
   return null;
 }
 
+
+/**
+ * Other readings of a person's name where a script has no letter for the sound: Bengali writes v as ভ
+ * ("ভেঙ্কট"), Tamil writes s as ச ("சௌரவ்") and ksh as ட்ச ("லட்சுமி"). For names only, never products.
+ */
+export function nativeNameSpellings(text: string | null): string[] {
+  if (!text) return [];
+  const other = text
+    .replace(/ভ/gu, 'v')
+    .replace(/(^| )ச/gu, '$1ஸ')
+    .replace(/ட்ச/gu, 'க்ஷ');
+  return other === text ? [] : [other];
+}

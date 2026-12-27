@@ -35,9 +35,9 @@ const isLatin = (s: string) => /^[a-z ]+$/.test(s);
 
 const EXTRA: DictEntry[] = [
   { triggers: ['cheeni', 'chini', 'sugar'], names: [], kind: 'sugar, the sweet thing put in tea, meethi cheez' },
-  { triggers: ['atta', 'aata', 'wheat flour'], names: ['roti ka aata', 'chapati flour', 'chapati atta'], kind: 'wheat flour for roti and chapati' },
-  { triggers: ['tomato', 'tomatoes', 'tamatar'], names: ['tamatar', 'tomato', 'टमाटर', 'tamata', 'టమాటా', 'thakkali', 'தக்காளி', 'टोमॅटो', 'টমেটো', 'tomatoes'] },
-  { triggers: ['egg', 'eggs', 'anda', 'ande'], names: ['anda', 'ande', 'egg', 'अंडा', 'अंडे', 'guddu', 'గుడ్డు', 'muttai', 'முட்டை', 'अंडी', 'ডিম', 'eggs'] },
+  { triggers: ['atta', 'aata', 'wheat flour'], names: ['roti ka aata', 'gehu aata', 'gehun aata', 'गेहूं आटा', 'गेहूँ आटा', 'chapati flour', 'chapati atta'], kind: 'wheat flour for roti and chapati' },
+  { triggers: ['tomato', 'tomatoes', 'tamatar'], names: ['tamatar', 'tomato', 'टमाटर', 'tamata', 'టమాటా', 'thakkali', 'தக்காளி', 'टोमॅटो', 'টমেটো', 'tomatoes', 'టమాటాలు', 'టమోటా', 'టమోటాలు', 'tamatalu'] },
+  { triggers: ['egg', 'eggs', 'anda', 'ande'], names: ['anda', 'ande', 'egg', 'अंडा', 'अंडे', 'guddu', 'గుడ్డు', 'muttai', 'முட்டை', 'अंडी', 'ডিম', 'eggs', 'గుడ్లు', 'gudlu', 'కోడిగుడ్డు', 'కోడిగుడ్లు', 'kodiguddu', 'kodigudlu'] },
   { triggers: ['ghee', 'ghi'], names: ['ghee', 'ghi', 'घी', 'neyyi', 'నెయ్యి', 'nei', 'நெய்', 'तूप', 'ঘি'] },
   { triggers: ['besan', 'gram flour'], names: ['besan', 'बेसन', 'senaga pindi', 'శనగ పిండి', 'kadalai maavu', 'கடலை மாவு', 'बेसन पीठ', 'বেসন', 'gram flour', 'chane ka aata', 'pakode', 'pakoda', 'pakora', 'pakoras', 'bhajji', 'पकौड़े', 'బజ్జీ', 'పకోడీ', 'పకోడీలకు'] },
   { triggers: ['sooji', 'suji', 'rava', 'semolina'], names: ['sooji', 'suji', 'rava', 'सूजी', 'రవ్వ', 'ரவை', 'रवा', 'সুজি', 'semolina', 'halwa', 'upma', 'उपमा', 'हलवा', 'హల్వా', 'ఉప్మా'] },
@@ -52,6 +52,9 @@ const EXTRA: DictEntry[] = [
  * knowledge of Indian grocery shops, not from any test sentences.
  */
 const KINDS: DictEntry[] = [
+  { triggers: ['pyaaz', 'onion', 'kanda'], names: ['ఉల్లి', 'ulli', 'ఉల్లిగడ్డ', 'ఉల్లిగడ్డలు', 'ulligadda', 'ulligaddalu', 'कांदे', 'कांदा', 'kande', 'পেঁয়াজ'] },
+  { triggers: ['aloo', 'potato', 'batata'], names: ['ఆలుగడ్డలు', 'aalugadda', 'बटाटे', 'बटाटा', 'batate'] },
+  { triggers: ['cheeni', 'chini', 'sugar'], names: ['పంచదార', 'panchadara', 'शक्कर', 'shakkar', 'சீனி', 'साखर'] },
   { triggers: ['surf', 'ariel', 'tide', 'rin', 'wheel', 'ghadi', 'detergent', 'washing powder'], names: ['detergent', 'washing powder', 'सर्फ', 'సర్ఫ్', 'சர்ஃப்', 'সার্ফ', 'kapde dhone', 'कपड़े धोने', 'wash clothes', 'washing clothes', 'బట్టలు ఉతికే', 'battalu utike'], kind: 'detergent washing powder for washing clothes, laundry' },
   { triggers: ['vim', 'pril', 'exo', 'dishwash'], names: ['vim', 'विम', 'విమ్', 'விம்', 'ভিম', 'dishwash', 'bartan', 'bartan dhone', 'bartan manjne', 'बर्तन', 'dish soap', 'wash dishes', 'cleaning dishes', 'washing dishes', 'గిన్నెలు', 'ginnelu', 'గిన్నెలు తోమే'], kind: 'dishwash bar for cleaning utensils, vessels and dishes' },
   { triggers: ['lux', 'lifebuoy', 'santoor', 'dove', 'cinthol', 'hamam', 'pears'], names: ['sabun', 'soap', 'साबुन', 'సబ్బు', 'சோப்பு', 'साबण', 'সাবান', 'nahane ka sabun', 'नहाने का साबुन', 'bath soap', 'bathing soap', 'స్నానం సబ్బు'], kind: 'bath soap bar for bathing' },
@@ -65,7 +68,7 @@ const KINDS: DictEntry[] = [
   { triggers: ['candle'], names: ['mombatti', 'मोमबत्ती', 'kovvotti', 'కొవ్వొత్తి', 'மெழுகுவர்த்தி', 'मेणबत्ती', 'মোমবাতি', 'candle', 'power cut', 'power goes', 'bijli jaane', 'light jaane', 'wax', 'కరెంట్ పోయినప్పుడు'], kind: 'candle for light when the power goes out' },
   { triggers: ['harpic', 'toilet cleaner'], names: ['harpic', 'हार्पिक', 'హార్పిక్', 'ஹார்பிக்', 'হারপিক', 'toilet cleaner', 'toilet', 'टॉयलेट', 'clean the toilet', 'toilet cleaning', 'బాత్రూమ్', 'టాయిలెట్', 'संडास', 'sandas', 'संडास साफ', 'शौचालय', 'கழிவறை', 'টয়লেট', 'বাথরুম'], kind: 'toilet and bathroom cleaner liquid' },
   { triggers: ['good knight', 'all out', 'mortein', 'mosquito'], names: ['good knight', 'गुड नाइट', 'గుడ్ నైట్', 'குட் நைட்', 'গুড নাইট', 'mosquito', 'machhar', 'मच्छर', 'mosquitoes', 'దోమలు', 'domalu', 'దోమ'], kind: 'mosquito repellent liquid refill machine' },
-  { triggers: ['battery', 'eveready', 'duracell'], names: ['battery', 'बैटरी', 'బ్యాటరీ', 'பேட்டரி', 'बॅटरी', 'ব্যাটারি', 'cell', 'remote', 'torch', 'సెల్', 'రిమోట్'], kind: 'battery cells for a remote, torch or clock' },
+  { triggers: ['battery', 'eveready', 'duracell'], names: ['battery', 'बैटरी', 'బ్యాటరీ', 'பேட்டரி', 'बॅटरी', 'ব্যাটারি', 'cell', 'remote', 'torch', 'సెల్', 'సెల్స్', 'రిమోట్'], kind: 'battery cells for a remote, torch or clock' },
   { triggers: ['whisper', 'stayfree', 'sanitary'], names: ['pads', 'sanitary pad', 'ప్యాడ్స్'], kind: 'sanitary napkin pads for women' },
   { triggers: ['coca cola', 'coke', 'pepsi', 'thums up', 'sprite', 'cold drink'], names: ['cold drink', 'coke', 'कोल्ड ड्रिंक', 'కూల్ డ్రింక్', 'கூல் டிரிங்க்', 'কোল্ড ড্রিংক', 'thanda', 'ठंडा', 'soft drink'], kind: 'fizzy soft drink, cola, cold drink bottle' },
   { triggers: ['bisleri', 'kinley', 'aquafina', 'mineral water'], names: ['bisleri', 'बिसलेरी', 'బిస్లరీ', 'பிஸ்லரி', 'বিসলেরি', 'mineral water', 'peene ka paani', 'paani ki bottle', 'पानी की बोतल', 'drinking water', 'water bottle', 'మంచినీళ్ళు', 'నీళ్ల బాటిల్', 'peene ke paani', 'peene ki paani', 'पीने का पानी', 'पीने के पानी'], kind: 'packaged drinking water bottle' },
@@ -75,7 +78,7 @@ const KINDS: DictEntry[] = [
   { triggers: ['lays', 'chips', 'bingo'], names: ['chips', 'चिप्स', 'చిప్స్', 'சிப்ஸ்', 'চিপস'], kind: 'potato chips crisps snack' },
   { triggers: ['bhujia', 'namkeen', 'haldiram', 'mixture'], names: ['namkeen', 'bhujia', 'नमकीन', 'भुजिया', 'మిక్చర్', 'மிக்சர்', 'চানাচুর', 'mixture', 'snack', 'snacks', 'salty snack', 'chakhna', 'चखना'], kind: 'salty fried namkeen snack, bhujia' },
   { triggers: ['bru', 'nescafe', 'coffee'], names: ['coffee', 'कॉफ़ी', 'కాఫీ', 'காபி', 'कॉफी', 'কফি'], kind: 'instant coffee powder' },
-  { triggers: ['red label', 'taj mahal', 'tata tea', 'tea'], names: ['chai patti', 'चाय पत्ती', 'టీ పొడి', 'டீ தூள்', 'चहा पावडर', 'চা পাতা', 'tea'], kind: 'tea leaves powder for making chai' },
+  { triggers: ['red label', 'taj mahal', 'tata tea', 'tea'], names: ['chai patti', 'chai', 'चाय पत्ती', 'चाय', 'టీ పొడి', 'டீ தூள்', 'चहा पावडर', 'চা পাতা', 'tea'], kind: 'tea leaves powder for making chai' },
   { triggers: ['butter'], names: ['makhan', 'मक्खन', 'venna', 'వెన్న', 'வெண்ணெய்', 'लोणी', 'মাখন', 'butter'], kind: 'butter' },
   { triggers: ['paneer'], names: ['paneer', 'पनीर', 'పనీర్', 'பன்னீர்', 'পনির'], kind: 'paneer cottage cheese' },
   { triggers: ['maida'], names: ['maida', 'मैदा', 'మైదా', 'மைதா', 'ময়দা'], kind: 'refined white flour' },
@@ -95,7 +98,7 @@ const KINDS: DictEntry[] = [
   { triggers: ['lahsun', 'garlic'], names: ['lahsun', 'लहसुन', 'vellulli', 'వెల్లుల్లి', 'poondu', 'பூண்டு', 'लसूण', 'roshun', 'রসুন', 'garlic'], kind: 'garlic' },
   { triggers: ['hari mirch', 'green chilli'], names: ['hari mirch', 'हरी मिर्च', 'pachi mirchi', 'పచ్చిమిర్చి', 'pachai milagai', 'பச்சை மிளகாய்', 'hirvi mirchi', 'हिरवी मिरची', 'kancha lonka', 'কাঁচা লঙ্কা', 'green chilli'], kind: 'green chillies' },
   { triggers: ['nimbu', 'lemon'], names: ['nimbu', 'नींबू', 'nimmakaya', 'నిమ్మకాయ', 'elumichai', 'எலுமிச்சை', 'लिंबू', 'লেবু', 'lemon'], kind: 'lemon' },
-  { triggers: ['kela', 'banana'], names: ['kela', 'केला', 'arati pandu', 'అరటిపండు', 'vazhaipazham', 'வாழைப்பழம்', 'केळी', 'কলা', 'banana'], kind: 'banana fruit' },
+  { triggers: ['kela', 'banana'], names: ['kela', 'kele', 'केला', 'केले', 'arati pandu', 'arati pandlu', 'అరటిపండు', 'అరటిపండ్లు', 'vazhaipazham', 'வாழைப்பழம்', 'केळी', 'কলা', 'banana'], kind: 'banana fruit' },
 ];
 
 /**

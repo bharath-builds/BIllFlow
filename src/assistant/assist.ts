@@ -7,10 +7,14 @@ import { normalize, tokenize } from '../voice/normalizer';
 import { foldNumbers } from '../voice/numbers';
 import type { ChatMessage, LlmProvider } from './llm';
 import type { SemanticIndex } from './embeddings';
+import { SYSTEM } from '../../supabase/functions/_shared/prompt';
 import { symptomGlosses } from './symptoms';
 import { saysMinus } from '../voice/languages/conversation';
+import { asksHowMuch } from '../voice/languages/insights';
 import { findCustomer, getProductDetails, hybridSearchProducts, type CustomerCandidate, type ProductCandidate } from './tools';
 import { balanceOf } from '../domain/ledger';
+import { activeProducts } from '../domain/catalog';
+import { salesCounts } from '../domain/learning';
 import type { AppData, Lang, Product } from '../types';
 
 /**
@@ -255,23 +259,6 @@ export function toCommand(p: Proposal, text: string, products: ProductCandidate[
   }
 }
 
-const SYSTEM = `You help a billing app for an Indian shop understand ONE sentence from the shopkeeper (Hindi, Telugu, Tamil, Marathi, Bengali or English, often mixed).
-Reply with exactly one JSON object and nothing else. Allowed:
-{"action":"add_items","items":[{"productId":"<id from PRODUCTS>","qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen|metre|strip|pair" or null,"price":<rupees said, or null>,"priceKind":"rate"|"total"|null}]}
-{"action":"choose","productIds":["<id>","<id>"],"qty":<number said, or null>,"unit":"kg|g|l|ml|piece|packet|dozen|metre|strip|pair" or null}   (the shopkeeper asks for a need, a symptom or a use that 2 to 4 PRODUCTS fit, without saying which: the app asks which one)
-{"action":"update_qty","productId":"<id from CURRENT BILL/PRODUCTS>","qty":<number said>,"unit":"kg|g|l|ml|piece|packet|dozen|metre|strip|pair" or null}
-{"action":"remove_item","productId":"<id from CURRENT BILL/PRODUCTS>"}
-{"action":"apply_discount","amount":<rupees said or null>,"percent":<percent said or null>}
-{"action":"report_query","metric":"sales|cash|upi|credit|repayments|outstanding|bills","period":"today|yesterday|week|month"}
-{"action":"check_balance","customerId":"<id from CUSTOMERS>"}
-{"action":"record_payment","customerId":"<id from CUSTOMERS>","amount":<rupees said>}
-{"action":"credit_bill","customerId":"<id from CUSTOMERS>"}   (put the current bill on the customer's account)
-{"action":"create_product","name":"<product name>","sellPrice":<number or null>,"costPrice":<number or null>,"unit":"kg|g|l|ml|piece|packet|dozen|metre|strip|pair" or null,"stock":<number or null>}
-{"action":"none"}
-If the sentence asks for two or three things in order, reply {"action":"plan","steps":[<two or three of the objects above>]}. At most one step may be record_payment or credit_bill, and it must be last.
-The shopkeeper may describe a product by its use instead of its name ("kapde dhone wala" = detergent): pick the PRODUCTS entry that fits. If several fit equally ("bukhar ki goli" and three fever tablets), use "choose" with those ids, best first. Use "choose" only when the sentence asks for a product. Words like "same", "wahi", "that one" mean a product on the CURRENT BILL; "unka", "her", "his", "inke" mean the CUSTOMER BEING DISCUSSED.
-Rules: use only ids from the lists. Never invent a number: every number must be said in the sentence (number words count), otherwise use null. If unsure, answer {"action":"none"}.`;
-
 export interface Turn {
   heard: string;
   reply: string;
@@ -360,6 +347,17 @@ export function shortLabels(products: ProductCandidate[], customers: CustomerCan
 /** Parser questions the model may answer instead: never a money confirmation. */
 const QUESTIONS: string[] = ['choose_product', 'create_customer', 'confirm_customer'];
 
+/** The matches first, then the rest of the catalogue, best sellers first, up to `limit`. */
+function fillOffers(data: AppData, found: ProductCandidate[], limit: number): ProductCandidate[] {
+  const have = new Set(found.map((p) => p.id));
+  const sold = salesCounts(data.bills);
+  const rest = activeProducts(data.products)
+    .filter((p) => !have.has(p.id))
+    .sort((a, b) => (sold.get(b.id) ?? 0) - (sold.get(a.id) ?? 0))
+    .slice(0, Math.max(0, limit - found.length));
+  return [...found, ...rest.map((p) => getProductDetails(data, p.id)).filter((c): c is ProductCandidate => c !== null)].slice(0, limit);
+}
+
 /** One turn of the assistant. See the state machine above. */
 /** The longest a turn waits for the local AI before the parser's answer is used. */
 export const LLM_TURN_LIMIT_MS = 10_000;
@@ -407,6 +405,7 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
     clearTimeout(timer);
     return { ...det, via: 'basic', rejected: 'unavailable' };
   }
+  if (opts.llm.offers) products = fillOffers(state.data, products, opts.llm.offers);
   const context = turnContext(state.data, state.ctx?.lastCustomerId ?? null);
   const found = findCustomer(state.data, words);
   // The customer being discussed is always offered, so "unke naam", "her account" can refer to them.
@@ -456,6 +455,15 @@ export async function assist(state: ExecState, text: string, opts: AssistOptions
     } else {
       return { ...det, via: 'parser' };
     }
+  }
+  // "పంచదార ధర ఎంత": a price question never adds to the bill, whoever reads it (the parser's own rule).
+  // The model has found the product, so its rate is read out.
+  if (!grounding.numbers.length && asksHowMuch(normalize(text)) && steps.some((p) => p.action === 'add_items' || p.action === 'choose')) {
+    const [only] = steps;
+    const add = steps.length === 1 && only.action === 'add_items' && only.items.length === 1 ? toCommand(only, text, products, customers, opts.source ?? 'text', opts.confidence, state.data.settings.lang) : null;
+    if (!add?.items) return { ...det, via: 'parser' };
+    const { items, ...rest } = add;
+    return { ...executeCommand({ data: state.data, ctx: state.ctx ?? emptyContext() }, { ...rest, intent: 'PRICE_QUERY', target: items[0] }, now), via: 'llm' };
   }
   const cmds = steps.map((p) => toCommand(p, text, products, customers, opts.source ?? 'text', opts.confidence, state.data.settings.lang));
   if (cmds.some((c) => !c)) return { ...det, via: 'parser', rejected: 'nothing' };

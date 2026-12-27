@@ -25,10 +25,21 @@ export function normalizeDigits(text: string): string {
   return out;
 }
 
+const VULGAR: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
+
 export function normalize(raw: string): string {
   let s = raw.normalize('NFC').toLowerCase();
   s = s.replace(/[‌‍]/g, '');
   s = normalizeDigits(s);
+  // "½ kg", "1½", "1/2 kg", "2 1/2": a written fraction, not "1 per 2".
+  s = s.replace(/(\d{1,2})?\s*([½¼¾])/g, (_m, whole: string | undefined, f: string) => ` ${Number(whole ?? 0) + VULGAR[f]} `);
+  s = s.replace(/(?<![\d/.])(?:(\d{1,2})\s+)?(1\s*\/\s*2|1\s*\/\s*4|3\s*\/\s*4)(?!\s*[\d/])/g, (_m, whole: string | undefined, f: string) => {
+    const [a, b] = f.split('/').map(Number);
+    return ` ${Number(whole ?? 0) + a / b} `;
+  });
+  // Telugu joins amounts to the unit: "కిలోన్నర" (a kilo and a half), "అరకిలో" (half a kilo).
+  s = s.replace(/(?<!\p{L})(కిలో|kilo)(?:న్నర|నర|nnara|nara)(?![\p{L}\p{M}])/gu, ' 1.5 $1 ');
+  s = s.replace(/(?<!\p{L})(అర|పావు|ముప్పావు|ara|pavu|muppavu)(కిలో|kilo|డజ|dajan|dozen)/gu, '$1 $2');
   // Indian digit grouping: 1,200 or 1,00,000 → 1200 / 100000.
   s = s.replace(/(\d),(?=\d{2,3}\b)/g, '$1');
   s = s.replace(/(\d),(?=\d{2},\d{3}\b)/g, '$1');

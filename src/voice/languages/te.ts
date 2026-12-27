@@ -1,3 +1,4 @@
+import { TE_SMALL } from './smallNumbers';
 import type { LanguagePack } from './types';
 
 /** Telugu: Telugu script (te-IN recognition output) plus common romanisations. */
@@ -7,6 +8,7 @@ export const te: LanguagePack = {
   nativeLabel: 'తెలుగు',
   speechLocale: 'te-IN',
   numbers: {
+    ...TE_SMALL,
     okati: 1, oka: 1, rendu: 2, moodu: 3, mudu: 3, naalugu: 4, nalugu: 4, aidu: 5, aaru: 6, edu: 7, enimidi: 8,
     tommidi: 9, padi: 10, iravai: 20, muppai: 30, nalabai: 40, yabhai: 50, yabai: 50, aravai: 60, debbai: 70,
     enabhai: 80, tombhai: 90,
@@ -15,13 +17,14 @@ export const te: LanguagePack = {
     'ఎనభై': 80, 'తొంభై': 90,
   },
   multipliers: { 'నూట': 100, 'నూరు': 100, noota: 100, vanda: 100, vandala: 100, vandalu: 100, veyyi: 1000, velu: 1000, 'వంద': 100, 'వందల': 100, 'వందలు': 100, 'వెయ్యి': 1000, 'వేల': 1000, laksha: 100000, lakshalu: 100000, koti: 10000000, kotlu: 10000000, 'లక్ష': 100000, 'లక్షలు': 100000, 'లక్షల': 100000, 'కోటి': 10000000, 'కోట్లు': 10000000, 'కోట్ల': 10000000 },
-  fractions: { ara: 0.5, 'అర': 0.5, pavu: 0.25, 'పావు': 0.25, 'ఒకటిన్నర': 1.5, 'రెండున్నర': 2.5 },
+  fractions: { ara: 0.5, sagam: 0.5, 'సగం': 0.5, 'అర': 0.5, pavu: 0.25, 'పావు': 0.25, muppavu: 0.75, 'ముప్పావు': 0.75, okatinnara: 1.5, 'ఒకటిన్నర': 1.5, rendunnara: 2.5, 'రెండున్నర': 2.5,
+    moodunnara: 3.5, 'మూడున్నర': 3.5, nalugunnara: 4.5, 'నాలుగున్నర': 4.5, aidunnara: 5.5, 'ఐదున్నర': 5.5, 'ఆరున్నర': 6.5, 'ఏడున్నర': 7.5, 'ఎనిమిదిన్నర': 8.5, 'తొమ్మిదిన్నర': 9.5, 'పదిన్నర': 10.5 },
   numberPrefixes: {},
   ambiguousNumbers: ['oka', 'edu', 'ara'],
   units: {
     'కిలో': 'kg', 'కిలోలు': 'kg', 'కేజీ': 'kg', 'కేజీలు': 'kg', kilolu: 'kg', 'గ్రాములు': 'g', 'గ్రాము': 'g',
     'లీటర్': 'l', 'లీటరు': 'l', 'లీటర్లు': 'l', 'ప్యాకెట్': 'packet', 'ప్యాకెట్లు': 'packet', 'ముక్క': 'piece', 'ముక్కలు': 'piece',
-    'డజన్': 'dozen',
+    'డజన్': 'dozen', 'డజను': 'dozen', dajanu: 'dozen', dajan: 'dozen',
   },
   currency: ['రూపాయలు', 'రూపాయి', 'రూపాయల', 'rupayalu', 'rupaayalu', 'rupayala', 'rupaayala', 'rupai', 'రూపాయలకు', 'రూపాయికి', 'rupayalaku', 'rupayiki'],
   perWords: ['ప్రతి', 'కు', 'ki'],
@@ -37,7 +40,7 @@ export const te: LanguagePack = {
     summary: ['ivala entha', 'eeroju entha', 'ee roju entha', 'eeroju ammakam', 'ఈరోజు ఎంత', 'ఈ రోజు ఎంత', 'ఈరోజు అమ్మకం', 'ఇవాళ ఎంత', 'ఈ రోజు లెక్క', 'ఈరోజు లెక్క', 'ivala lekka', 'eeroju lekka',
       'eeroju gallaa', 'ivala sales', 'eeroju collection', 'ఈరోజు ఎంత అమ్మాం', 'ఈరోజు ఎంత అమ్మాము', 'ఈరోజు ఎంత వచ్చింది', 'ఇవాళ ఎంత వచ్చింది', 'ఈరోజు గల్లా', 'ఈరోజు సేల్స్', 'ఈరోజు కలెక్షన్', 'ఈ రోజు కలెక్షన్'],
     reminder: ['gurthu cheyi', 'gurtu cheyi', 'గుర్తు చేయి', 'గుర్తు చేయండి', 'గుర్తు చెయ్యి'],
-    balance: ['entha baaki', 'enta baki', 'baaki entha', 'baaki cheppandi', 'baki cheppandi', 'baaki chupinchandi', 'ఎంత బాకీ', 'బాకీ ఎంత', 'బాకీ ఉంది', 'బాకీ చెప్పండి', 'బాకీ చెప్పు', 'బాకీ చూపించండి', 'లెక్క చెప్పండి', 'లెక్క చూపించండి',
+    balance: ['baaki cheppu', 'baki cheppu', 'entha baaki', 'enta baki', 'baaki entha', 'baaki cheppandi', 'baki cheppandi', 'baaki chupinchandi', 'ఎంత బాకీ', 'బాకీ ఎంత', 'బాకీ ఉంది', 'బాకీ చెప్పండి', 'బాకీ చెప్పు', 'బాకీ చూపించండి', 'లెక్క చెప్పండి', 'లెక్క చూపించండి',
       'entha ivvali', 'enta ivvali', 'khata chupinchu', 'lekka chupinchu', 'lekka cheppu', 'ఎంత ఇవ్వాలి', 'ఎంత ఇవ్వాల్సి', 'ఖాతా చూపించు', 'ఖాతా చూపించండి', 'లెక్క చూపించు', 'లెక్క చెప్పు'],
     payment: ['ichadu', 'icchadu', 'ichaaru', 'ichindi', 'kattadu', 'ఇచ్చాడు', 'ఇచ్చారు', 'ఇచ్చింది', 'కట్టాడు', 'కట్టారు', 'చెల్లించాడు',
       'vachayi', 'vachindi', 'jama chesadu', 'jama chesaru', 'chellinchadu', 'జమ చేశాడు', 'జమ చేశారు', 'జమ', 'వచ్చాయి', 'వచ్చింది', 'చెల్లించారు', 'కట్టింది'],

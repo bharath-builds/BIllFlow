@@ -40,12 +40,17 @@ function isNumberish(word: string | undefined, lex: Lexicon): boolean {
 
 /** "do surf aur ek vim": at the start of a request or a list item, Hindi "do" is two, not "give". */
 const TWO_WORDS = new Set(['do', 'दो', 'oka']); // Telugu "oka Amul butter": one, at the start of an item
+const NOT_COUNTED = new Set(['more', 'less', 'of', 'by', 'minute', 'second', 'moment', 'time', 'thing']);
 const ITEM_START = new Set([',', 'aur', 'और', 'and', 'or', 'pehle', 'pahle', 'पहले', 'phir', 'fir', 'फिर', 'mariyu', 'inka', 'మరియు', 'ఇంకా']);
 
 function wordValue(word: string, next: string | undefined, lex: Lexicon, prev?: string): number | null {
   if (DIGITS.test(word)) return Number(word);
   if (word === 'do' && (next === 'you' || next === 'u')) return null; // English "do you have…"
+  // "one egg", but not "one more", "one less", "one of those".
+  if (word === 'one' && next !== undefined && !NOT_COUNTED.has(next) && (prev === undefined || ITEM_START.has(prev))) return 1;
   const startsItem = TWO_WORDS.has(word) && next !== undefined && (prev === undefined || ITEM_START.has(prev));
+  // Tamil "மூணு maggi ஒரு paneer": before a name "ஒரு" is one of it; after an amount ("90 ரூபாய் ஒரு பாக்கெட்") it is "per".
+  if (word === 'ஒரு' && next !== undefined && !isNumberish(next, lex) && !isNumberish(prev, lex)) return 1;
   if (lex.ambiguous.has(word) && !isNumberish(next, lex) && !startsItem) return null;
   if (lex.numbers.has(word)) return lex.numbers.get(word)!;
   return null;
@@ -138,10 +143,20 @@ export function foldNumbers(words: string[], lex: Lexicon): Token[] {
         value += tail.value;
         i += tail.length;
       }
+      // "teen paav" (three quarters of a kilo), "three quarters": that many quarters, not 3 and then ¼.
+      const beforeQuarter = !tail && i - start === 1 && [1, 2, 3].includes(value) && QUARTERS.has(words[i] ?? '');
+      const nextItem = beforeQuarter && quarterOfNextItem(words, start, i, value, lex);
+      const quarters = beforeQuarter && !nextItem;
+      if (quarters) {
+        value *= 0.25;
+        i++;
+        spokenWord = true;
+      }
       out.push({ type: 'num', value, text: words.slice(start, i).join(' '), spokenWord });
+      if (nextItem) out.push({ type: 'sep', text: ',' });
       // "half a kilo", "quarter of a kilo": the article after a bare fraction is not "per" (it read as ₹0.50 a kilo).
       // "50 a kilo" (a rate) keeps its "a": only a fraction word said alone is followed this way.
-      if (i - start === 1 && lex.fractions.has(words[start]) && value < 1) {
+      if (quarters || (i - start === 1 && lex.fractions.has(words[start]) && value < 1)) {
         if (words[i] === 'of' && ARTICLES.has(words[i + 1] ?? '')) i += 2;
         else if (ARTICLES.has(words[i] ?? '')) i += 1;
       }
@@ -161,6 +176,14 @@ export function foldNumbers(words: string[], lex: Lexicon): Token[] {
 // and Hindi speakers say "dhai", "saadhe teen" for these amounts.
 const AND_WORDS = new Set(['and']);
 const ARTICLES = new Set(['a', 'an']);
+const QUARTERS = new Set(['paav', 'pav', 'pao', 'पाव', 'quarter', 'quarters', 'పావు', 'pavu']);
+
+/** "maggi do paav kilo jeera": two Maggi, then a quarter kilo of cumin. */
+function quarterOfNextItem(words: string[], start: number, at: number, count: number, lex: Lexicon): boolean {
+  const before = words[start - 1];
+  return count > 1 && !words[at].startsWith('quarter') && before !== undefined && !ITEM_START.has(before)
+    && lookupUnit(words[at + 1] ?? '', lex) !== null && words[at + 2] !== undefined;
+}
 
 /** "and a half" / "and half" / "and a quarter" right after a whole number: the fraction to add. */
 function andFraction(words: string[], at: number, lex: Lexicon): { value: number; length: number } | null {

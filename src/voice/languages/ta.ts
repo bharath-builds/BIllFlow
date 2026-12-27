@@ -1,3 +1,4 @@
+import { TA_SMALL } from './smallNumbers';
 import type { LanguagePack } from './types';
 
 /** Tamil: Tamil script plus common romanisations. */
@@ -7,6 +8,7 @@ export const ta: LanguagePack = {
   nativeLabel: 'தமிழ்',
   speechLocale: 'ta-IN',
   numbers: {
+    ...TA_SMALL,
     onru: 1, ondru: 1, oru: 1, irandu: 2, rendu: 2, moonru: 3, moonu: 3, naangu: 4, naalu: 4, ainthu: 5, anju: 5,
     aaru: 6, ezhu: 7, ettu: 8, onbathu: 9, pathu: 10, irupathu: 20, muppathu: 30, narpathu: 40, aimbathu: 50,
     irunooru: 200, munnooru: 300, ainooru: 500,
@@ -34,7 +36,7 @@ export const ta: LanguagePack = {
     clear: ['பில் கிளியர்', 'கிளியர் பண்ணுங்க', 'பில்லை காலி', 'எல்லாத்தையும் எடுங்க', 'bill clear pannunga', 'ellam neekku', 'puthiya bill', 'எல்லாம் நீக்கு', 'புதிய பில்'],
     summary: ['indru evvalavu', 'inniku evlo', 'இன்று எவ்வளவு', 'இன்னைக்கு எவ்வளவு', 'இன்றைய விற்பனை', 'இன்றைய கணக்கு', 'இன்னைக்கு கணக்கு', 'indraiya kanakku'],
     reminder: ['ninaivoottu', 'நினைவூட்டு', 'நினைவுபடுத்து'],
-    balance: ['evvalavu baaki', 'evlo baaki', 'baaki evvalavu', 'எவ்வளவு பாக்கி', 'பாக்கி எவ்வளவு', 'எவ்வளவு கடன்'],
+    balance: ['பாக்கி சொல்லுங்க', 'பாக்கி சொல்லு', 'பாக்கி காட்டுங்க', 'baaki sollunga', 'evvalavu baaki', 'evlo baaki', 'baaki evvalavu', 'எவ்வளவு பாக்கி', 'பாக்கி எவ்வளவு', 'எவ்வளவு கடன்'],
     payment: ['குடுத்தாங்க', 'குடுத்தாரு', 'குடுத்தான்', 'கட்டினாங்க', 'கட்டினார்', 'கட்டினாரு', 'கட்டியிருக்காங்க', 'kuduthaanga', 'kattinaanga', 'koduthaar', 'koduthan', 'kuduthaar', 'கொடுத்தார்', 'கொடுத்தான்', 'கொடுத்தாங்க', 'குடுத்தார்', 'செலுத்தினார்'],
     credit: ['கணக்கில் போடுங்க', 'கணக்குல எழுதுங்க', 'பேர்ல எழுதுங்க', 'பேர்ல', 'பெயரில்', 'kadanla', 'கடனா', 'kanakkil', 'kanakkula', 'kadan', 'கணக்கில்', 'கணக்குல', 'கடன்'],
     cash: ['rokkam', 'bill save', 'save pannunga', 'save pannu', 'ரொக்கம்', 'கேஷ்', 'பில் சேவ்', 'சேவ் பண்ணுங்க', 'சேவ் பண்ணு',

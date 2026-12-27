@@ -6,6 +6,7 @@ import { OllamaProvider } from '../../src/assistant/llm';
 import { balanceOf } from '../../src/domain/ledger';
 import { emptyContext, type ExecState } from '../../src/state/executor';
 import type { AppData, Lang } from '../../src/types';
+import { bill, geminiFromEnv, settled } from './gemini';
 import { benchShop, CUSTOMER_IDS, PRODUCT_IDS } from '../fixtures/understanding/shop';
 
 /**
@@ -20,7 +21,7 @@ import { benchShop, CUSTOMER_IDS, PRODUCT_IDS } from '../fixtures/understanding/
  * Harms, counted apart: wrongProduct (a bill line no expectation allows) and wrongMoney (a saved bill, a ledger
  * change or a money confirmation that the case does not allow).
  *
- *   LLM=none|qwen3:4b SEMANTIC=bge-m3 LABEL=off npm run test:live -- r1eval
+ *   LLM=none|qwen3:4b|gemini-… SEMANTIC=bge-m3 LABEL=off npm run test:live -- r1eval
  */
 const LLM = process.env.LLM ?? 'none';
 const LABEL = process.env.LABEL ?? (LLM === 'none' ? 'off' : 'on');
@@ -111,7 +112,7 @@ export function score(before: AppData, after: ExecState, e: Expect): { result: O
   return { result, wrongProduct, wrongMoney, why };
 }
 
-const llm = LLM === 'none' ? null : new OllamaProvider(OLLAMA, LLM);
+const llm = LLM === 'none' ? null : LLM.startsWith('gemini') ? geminiFromEnv(LLM) : new OllamaProvider(OLLAMA, LLM);
 const up = CASES.length > 0 && (llm ? await llm.health(3_000) : true);
 const semantic = SEMANTIC ? new SemanticIndex(new OllamaEmbedder(OLLAMA, SEMANTIC)) : null;
 
@@ -128,9 +129,9 @@ describe.skipIf(!up)(`round 1 independent evaluation (${LLM})`, () => {
       const ms: number[] = [];
       let now = 5_000;
       for (const text of c.turns) {
-        const t = performance.now();
-        const o = await assist(st, text, { llm, now, history, semantic });
-        ms.push(Math.round(performance.now() - t));
+        const turn = await settled(LLM, () => assist(st, text, { llm, now, history, semantic }));
+        const o = turn.out;
+        ms.push(turn.ms);
         now += 60_000; // a minute between turns, as at a counter (repeated confirmations are still "just now")
         st = { data: o.data, ctx: o.ctx };
         history.push({ heard: text, reply: o.result.message });
@@ -145,6 +146,7 @@ describe.skipIf(!up)(`round 1 independent evaluation (${LLM})`, () => {
     const all = rows.flatMap((r) => r.ms).sort((x, y) => x - y);
     const pct = (p: number) => all[Math.min(all.length - 1, Math.floor(all.length * p))];
     const summary = {
+      ...(LLM.startsWith('gemini') ? { usage: bill } : {}),
       label: LABEL, llm: LLM, semantic: SEMANTIC || null, cases: rows.length, multiTurn: rows.filter((r) => r.turns.length > 1).length,
       totals: tally(rows),
       wrongProduct: rows.filter((r) => r.wrongProduct).length, wrongMoney: rows.filter((r) => r.wrongMoney).length,

@@ -1,3 +1,4 @@
+import { MR_SMALL } from './smallNumbers';
 import type { LanguagePack } from './types';
 
 /** Marathi: Devanagari plus common romanisations. */
@@ -7,6 +8,7 @@ export const mr: LanguagePack = {
   nativeLabel: 'मराठी',
   speechLocale: 'mr-IN',
   numbers: {
+    ...MR_SMALL,
     ek: 1, don: 2, teen: 3, char: 4, pach: 5, saha: 6, saat: 7, aath: 8, nau: 9, daha: 10, vees: 20, tees: 30,
     chalis: 40, pannas: 50, saath: 60, sattar: 70, aishi: 80, navvad: 90,
     'एक': 1, 'दोन': 2, 'तीन': 3, 'चार': 4, 'पाच': 5, 'सहा': 6, 'सात': 7, 'आठ': 8, 'नऊ': 9, 'दहा': 10, 'वीस': 20,
@@ -16,7 +18,7 @@ export const mr: LanguagePack = {
   multipliers: { she: 100, shambhar: 100, hajar: 1000, 'शे': 100, 'शंभर': 100, 'हजार': 1000, lakh: 100000, koti: 10000000, 'लाख': 100000, 'कोटी': 10000000 },
   fractions: { ardha: 0.5, ardhi: 0.5, paav: 0.25, didh: 1.5, adich: 2.5, 'अर्धा': 0.5, 'अर्धी': 0.5, 'पाव': 0.25, 'दीड': 1.5, 'अडीच': 2.5 },
   numberPrefixes: { saade: 0.5, 'साडे': 0.5, 'सव्वा': 0.25, 'पावणे': -0.25 },
-  ambiguousNumbers: ['don', 'she', 'शे'],
+  ambiguousNumbers: ['don', 'she', 'शे', 'तेरा', 'बारा'],
   units: { 'किलो': 'kg', 'ग्राम': 'g', 'लिटर': 'l', 'पाकीट': 'packet', 'पॅकेट': 'packet', 'नग': 'piece', 'डझन': 'dozen', dazan: 'dozen' },
   currency: ['रुपये', 'रुपया', 'rupaye', 'रुपयांचे', 'रुपयांची', 'रुपयांचा', 'रुपयाचे', 'रुपयाची', 'रुपयाचा'],
   perWords: ['प्रति', 'दर'],
@@ -29,7 +31,7 @@ export const mr: LanguagePack = {
     clear: ['बिल रिकामं', 'बिल रिकामे', 'रिकामं करा', 'रिकामे करा', 'सगळं रद्द', 'bill rikama', 'sagla kadha', 'navin bill', 'सगळं काढा', 'सगळे काढा', 'नवीन बिल'],
     summary: ['aaj kiti vikle', 'aajchi vikri', 'आज किती विकले', 'आजची विक्री', 'आज किती विक्री', 'आजचा हिशोब', 'आजचा हिशेब', 'aajcha hishob'],
     reminder: ['aathvan karun dya', 'aathvan', 'आठवण करून द्या', 'आठवण'],
-    balance: ['kiti baaki', 'kiti baki', 'baaki kiti', 'किती बाकी', 'बाकी किती'],
+    balance: ['बाकी सांगा', 'बाकी दाखवा', 'baaki sanga', 'baki sanga', 'kiti baaki', 'kiti baki', 'baaki kiti', 'किती बाकी', 'बाकी किती'],
     payment: ['दिलेत', 'भरलेत', 'जमा केले', 'जमा', 'dile', 'dila', 'bharle', 'दिले', 'दिला', 'भरले', 'भरला'],
     credit: ['खात्यावर', 'खात्यावरती', 'नावावर', 'नावाने', 'khatyavar', 'navavar', 'khatyat', 'khatyaat', 'udhari', 'खात्यात', 'उधारी', 'उधार'],
     cash: ['rokh', 'bill save', 'save kara', 'save kar', 'रोख', 'बिल सेव', 'सेव करा',
@@ -44,7 +46,7 @@ export const mr: LanguagePack = {
     totalWord: ['total', 'ekun', 'एकूण',
       'kiti zale', 'kiti jhale', 'kiti zala', 'एकूण किती', 'किती झाले', 'किती झाला', 'किती झालं'],
     addMore: ['aankhi', 'आणखी'],
-    separator: ['aani', 'आणि', 'व'],
+    separator: ['aani', 'ani', 'आणि', 'व'],
     help: ['madat', 'मदत', 'काय बोलू'],
     remember: ['nehmi', 'nehemi', 'lakshat theva', 'नेहमी', 'लक्षात ठेवा', 'लक्षात ठेव'],
     filler: ['che', 'cha', 'chi', 'la', 'kadun', 'kade', 'aahe', 'चे', 'चा', 'ची', 'ला', 'कडून', 'कडे', 'आहे', 'टाका', 'मग',
