@@ -27,7 +27,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 SENTENCES = json.loads((HERE / "samples" / "sentences.json").read_text())
 SERVICE = "http://127.0.0.1:8765"
 SENTENCE_END = re.compile(r"(?<=[.!?।॥])\s+")

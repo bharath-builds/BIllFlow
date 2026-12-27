@@ -17,7 +17,7 @@ from pathlib import Path
 
 import mlx_whisper
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 MANIFEST = HERE / "samples" / "out" / "manifest.json"
 MODEL = "mlx-community/whisper-large-v3-turbo"
 

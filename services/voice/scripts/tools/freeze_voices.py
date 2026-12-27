@@ -13,7 +13,7 @@ import json
 import shutil
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 OUT = HERE / "voices" / "omnivoice"
 SAMPLES = HERE / "samples" / "out"
 # The chosen voice per language, and the sentence used as the reference (two full sentences, clean).

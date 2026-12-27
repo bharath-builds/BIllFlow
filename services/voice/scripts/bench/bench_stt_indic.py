@@ -35,7 +35,7 @@ from pathlib import Path
 
 REPO = "ai4bharat/indic-conformer-600m-multilingual"
 LANGS = {"hi", "te", "ta", "mr", "bn"}
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 
 
 def worker(decoding: str, wav_dir: Path, cmds_path: Path, machine: str, voices: dict) -> None:

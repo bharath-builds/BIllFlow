@@ -25,9 +25,10 @@ from pathlib import Path
 import mlx_whisper
 import psutil
 
-ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parents[2]
+ROOT = HERE.parent.parent
 COMMANDS = ROOT / "tests/fixtures/human-speech/commands.json"
-OUT = Path(__file__).resolve().parent / "bench"
+OUT = HERE / "bench"
 
 # macOS voices per language. Marathi has no system voice: the Hindi voice reads
 # the Devanagari text, which is a further handicap and is reported as such.

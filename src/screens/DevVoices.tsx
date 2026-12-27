@@ -6,7 +6,7 @@ import type { Lang } from '../types';
 
 /**
  * Developer-only listening comparison (#/dev/voices). Every candidate voice
- * reads the same sentences, the app's real replies (services/voice/make_samples.py).
+ * reads the same sentences, the app's real replies (services/voice/scripts/tools/make_samples.py).
  * The owner listens and scores; scores stay in this browser and can be
  * exported. Nothing here chooses the app's voice.
  */
@@ -34,7 +34,7 @@ export function DevVoices() {
     fetch(`${url}/samples/manifest.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
       .then((m: Manifest) => live && setManifest(m))
-      .catch(() => live && setError(`No samples at ${url}. Start the voice service and run make_samples.py (see services/voice/README.md).`));
+      .catch(() => live && setError(`No samples at ${url}. Start the voice service and run scripts/tools/make_samples.py (see services/voice/README.md).`));
     return () => {
       live = false;
     };

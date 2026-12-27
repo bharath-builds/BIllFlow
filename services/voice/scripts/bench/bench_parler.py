@@ -32,7 +32,7 @@ import torch
 from parler_tts import ParlerTTSForConditionalGeneration, ParlerTTSStreamer
 from transformers import AutoTokenizer
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 SENTENCES = json.loads((HERE / "samples" / "sentences.json").read_text())
 VOICES = {"te": "Lalitha", "ta": "Jaya", "mr": "Sunita", "bn": "Aditi"}
 REPO = "ai4bharat/indic-parler-tts"

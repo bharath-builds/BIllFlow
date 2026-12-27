@@ -17,7 +17,7 @@ Check the result by ear, and with check_refs (Whisper) below, before a demo.
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 REFS = HERE / "voices" / "omnivoice"
 # Short, native script only (no names), about two seconds each.
 LINES = {

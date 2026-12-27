@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 SENTENCES = json.loads((HERE / "samples" / "sentences.json").read_text())
 OUT = HERE / "samples" / "out"
 MANIFEST = OUT / "manifest.json"

@@ -12,6 +12,17 @@ uv venv -p 3.11 .venv
 VIRTUAL_ENV=.venv uv pip install -e .
 ```
 
+## Layout
+
+| Path | Responsibility |
+|---|---|
+| `server.py` | Thin FastAPI entrypoint (`GET /health`, `/voices`, `/samples/*`; `POST /warm`, `/synth`, `/stt`, `/stt/warm`) |
+| `config.py` | Paths, env settings (`BILLFLOW_DEMO_VOICES`, `BILLFLOW_IDLE_UNLOAD_S`, `BILLFLOW_OMNI_*`), `Voice` dataclass |
+| `engines/tts.py` | `Kokoro`, `OmniVoiceTts`, and `ParlerTts` wrappers |
+| `engines/stt.py` | `IndicConformerStt` wrapper (ONNX CPU, CTC) |
+| `scripts/tools/` | `freeze_voices.py`, `shorten_refs.py`, `make_samples.py`, `check_amounts.py` |
+| `scripts/bench/` | `bench_stt.py`, `bench_stt_indic.py`, `bench_heldout.py`, `bench_parler.py`, `bench_pieces.py` |
+
 ## Run
 
 ```bash
@@ -34,9 +45,9 @@ Models load on first use and unload after 10 idle minutes. Recent phrases are ca
 The owner's chosen voices for these languages come from OmniVoice, whose weights are **CC BY-NC 4.0: non-commercial only**. They are for the hackathon demo, with credit, and never for a commercial release.
 
 ```bash
-.venv-internal/bin/python freeze_voices.py     # the owner's chosen samples become cloning references
-.venv-internal/bin/python shorten_refs.py      # short references in the same voices (faster)
-.venv/bin/python shorten_refs.py --check       # Whisper reads them back
+.venv-internal/bin/python scripts/tools/freeze_voices.py     # the owner's chosen samples become cloning references
+.venv-internal/bin/python scripts/tools/shorten_refs.py      # short references in the same voices (faster)
+.venv/bin/python scripts/tools/shorten_refs.py --check       # Whisper reads them back
 BILLFLOW_DEMO_VOICES=1 .venv-internal/bin/python -m uvicorn server:app --host 127.0.0.1 --port 8765
 ```
 
@@ -47,8 +58,8 @@ Credit: *Voice: OmniVoice by k2-fsa (CC BY-NC 4.0), used for a non-commercial de
 ## Listening comparison
 
 1. `npm run test:live -- voice-sentences` writes `samples/sentences.json`: the app's real replies in six languages, already in spoken form.
-2. `.venv/bin/python make_samples.py` makes Kokoro samples plus the Mac's own voices, as the fallback baseline.
-3. `.venv-internal/bin/python make_samples.py omnivoice` makes the OmniVoice samples. These are for internal comparison only: the weights are CC-BY-NC.
+2. `.venv/bin/python scripts/tools/make_samples.py` makes Kokoro samples plus the Mac's own voices, as the fallback baseline.
+3. `.venv-internal/bin/python scripts/tools/make_samples.py omnivoice` makes the OmniVoice samples. These are for internal comparison only: the weights are CC-BY-NC.
 4. Start the service and open `http://localhost:5173/#/dev/voices`.
 
    The page is developer-only. It is on in a dev build; anywhere else, set `localStorage['billflow:dev'] = '1'`.
@@ -57,7 +68,7 @@ Credit: *Voice: OmniVoice by k2-fsa (CC BY-NC 4.0), used for a non-commercial de
 
 | Command | What it does |
 |---|---|
-| `.venv/bin/python bench_stt.py <mlx models…>` | Runs MLX Whisper on the 120-command script (synthetic voices), then `npm run test:live -- stt-intent` scores the intent. |
+| `.venv/bin/python scripts/bench/bench_stt.py <mlx models…>` | Runs MLX Whisper on the 120-command script (synthetic voices), then `npm run test:live -- stt-intent` scores the intent. |
 | `PLAN_MODELS=qwen2.5:3b,qwen3:4b npm run test:live -- plans` | Scores the local LLM planner. |
 
 Results are written to `bench/`. Numbers are from this machine only.

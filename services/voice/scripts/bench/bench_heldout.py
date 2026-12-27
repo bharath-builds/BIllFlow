@@ -24,7 +24,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[2]
 ROOT = HERE.parent.parent
 SET = ROOT / "tests/fixtures/human-speech/heldout.json"
 VOICES = {"hi": "Lekha", "en": "Isha", "te": "Geeta", "ta": "Vani", "mr": "Lekha", "bn": "Piya"}
