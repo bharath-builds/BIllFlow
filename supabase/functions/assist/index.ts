@@ -7,11 +7,17 @@ import { handleAssist } from '../_shared/handler.ts';
 const env = (name: string) => Deno.env.get(name) ?? '';
 /** Shorter than the app's own 10 s limit, so the app gets an answer either way. */
 const MODEL_TIMEOUT_MS = 8_000;
+const allowedOrigins = env('ALLOWED_ORIGINS')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
 
 Deno.serve((req) =>
   handleAssist(req, {
     userLimit: Number(env('AI_DAILY_LIMIT') || 200),
     totalLimit: Number(env('AI_DAILY_TOTAL') || 2_000),
+    ...(allowedOrigins.length ? { allowedOrigins } : {}),
+    logError: ({ requestId, errorName }) => console.error(`[assist] ${requestId} ${errorName}`),
     async takeCall(authorization) {
       const db = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
       const { data: who } = await db.auth.getUser(authorization.replace(/^Bearer\s+/i, ''));

@@ -22,6 +22,7 @@ OMNI_COMPILE = os.environ.get("BILLFLOW_OMNI_COMPILE", "1") == "1"
 
 CACHE_SIZE = 128
 MAX_STT_S = 30
+MAX_STT_BYTES = 2 * 1024 * 1024  # 2 MB cap (30 s of 16 kHz mono 16-bit WAV is ~960 KB)
 
 # A short and a longer line, so the compiled model has seen both lengths before the first real reply.
 WARM_TEXT = {

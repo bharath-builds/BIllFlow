@@ -37,7 +37,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from config import ALLOWED_ORIGIN_REGEX, CACHE_SIZE, DEMO, IDLE_UNLOAD_S, MAX_STT_S, SAMPLES, WARM_TEXT, Voice
+from config import ALLOWED_ORIGIN_REGEX, CACHE_SIZE, DEMO, IDLE_UNLOAD_S, MAX_STT_BYTES, MAX_STT_S, SAMPLES, WARM_TEXT, Voice
 from engines import IndicConformerStt, Kokoro, OmniVoiceTts, ParlerTts
 
 # Telemetry off: nothing to report, and FastAPI 0.165's hook crashes with the installed opentelemetry.
@@ -185,7 +185,17 @@ def _stt_lang(lang: str) -> str:
 async def stt(request: Request, lang: str = Query(pattern="^(hi|te|ta|mr|bn)$")) -> dict:
     """One sentence of 16 kHz mono WAV in, its text out. The audio is not kept."""
     _stt_lang(lang)
-    body = await request.body()
+    cl = request.headers.get("content-length")
+    if cl and cl.isdigit() and int(cl) > MAX_STT_BYTES:
+        raise HTTPException(413, f"audio exceeds {MAX_STT_BYTES // (1024 * 1024)} MB limit")
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > MAX_STT_BYTES:
+            raise HTTPException(413, f"audio exceeds {MAX_STT_BYTES // (1024 * 1024)} MB limit")
+        chunks.append(chunk)
+    body = b"".join(chunks)
     if not body:
         raise HTTPException(400, "no audio")
     try:

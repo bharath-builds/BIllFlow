@@ -21,6 +21,11 @@ Applied sequentially by `scripts/db-migrate.mjs`:
 | `0011_shop_kinds_and_units.sql` | Adds `'medical'` shop category and `'metre'`, `'strip'`, `'pair'` units |
 | `0012_diaspora_and_tax.sql` | Multi-currency/diaspora shop fields and optional tax columns |
 | `0013_fix_tax_and_constraints.sql` | Tax-aware `bills_total_check`, tax bounds, `bill_items` tax immutability, revoke `shops.is_demo` update, unique `(shop_id, number)` |
+| `0014_ai_usage.sql` | Daily hosted AI call counters (`ai_usage`) and `take_ai_call()` RPC |
+
+## Edge Functions (`functions/`)
+
+- `functions/assist/index.ts` — optional hosted Gemini fallback (`VITE_CLOUD_AI=1`), rate-limited via `take_ai_call()`, with optional `ALLOWED_ORIGINS` allowlist, strict body-size caps, and `X-Request-Id` privacy-safe error logging.
 
 ## Commands
 

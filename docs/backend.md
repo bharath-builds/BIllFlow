@@ -9,8 +9,10 @@ BillFlow uses a **local-first, client-authoritative** backend design: the browse
 | `src/storage/persistence.ts` | Local persistence (`localStorage` snapshot, schema migrations, backup export/import) |
 | `src/cloud/client.ts` | Supabase client initialization with `AbortSignal.timeout` fetch wrapper |
 | `src/cloud/mapping.ts` | Pure mappers between local `AppData` and Postgres rows (`toRows` / `fromRows`) |
-| `src/cloud/sync.ts` | Auth lifecycle, shop creation, debounced push-only backup, initial restore |
-| `supabase/migrations/` | Sequential PostgreSQL schema, RLS policies, grants, and immutability triggers (`0001`–`0013`) |
+| `src/cloud/ai.ts` | Optional hosted AI fallback client (`VITE_CLOUD_AI=1`, pauses on failures) |
+| `src/cloud/sync.ts` | Auth lifecycle, shop creation, debounced backup with exponential backoff, deterministic paginated restore |
+| `supabase/functions/assist/` | Hosted Gemini fallback Edge Function with rate limits, body caps, CORS allowlist, and `X-Request-Id` logging |
+| `supabase/migrations/` | Sequential PostgreSQL schema, RLS policies, grants, and immutability triggers (`0001`–`0014`) |
 | `scripts/db-migrate.mjs` | Cross-platform migration runner with TLS verification, `pg_advisory_lock`, and SHA-256 checksums |
 | `scripts/ci-bootstrap.sql` | Minimal Supabase Auth stubs for plain Postgres CI containers |
 | `services/voice/server.py` | Thin FastAPI HTTP entrypoint for local TTS/STT (`127.0.0.1:8765`) |

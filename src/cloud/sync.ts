@@ -185,6 +185,7 @@ export async function syncNow(): Promise<void> {
         await pushNow();
       } while (dirty);
       set({ status: 'idle', lastSyncAt: Date.now(), message: null });
+      retryAttempt = 0;
     } catch (e) {
       set({ status: 'error', message: errorText(e) });
       retryLater();
@@ -195,16 +196,21 @@ export async function syncNow(): Promise<void> {
   return running;
 }
 
-/** After a failed backup, try again on its own (the 'online' event also retries at once). */
-const RETRY_MS = 30_000;
+/** After a failed backup, retry with exponential backoff + jitter (online event retries immediately). */
+const RETRY_BASE_MS = 30_000;
+const RETRY_MAX_MS = 5 * 60_000;
+let retryAttempt = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 function retryLater() {
   if (retryTimer) clearTimeout(retryTimer);
+  const exp = Math.min(RETRY_BASE_MS * 2 ** retryAttempt, RETRY_MAX_MS);
+  const delay = Math.round(exp * (0.8 + Math.random() * 0.4));
+  retryAttempt = Math.min(retryAttempt + 1, 6);
   retryTimer = setTimeout(() => {
     retryTimer = null;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     void syncNow();
-  }, RETRY_MS);
+  }, delay);
 }
 
 function schedule() {
@@ -225,9 +231,12 @@ function attach(id: string) {
 // ------------------------------------------------------------------ restore
 
 async function fetchAll(table: keyof CloudRows, id: string): Promise<CloudRows[typeof table]> {
+  const orderCols = CONFLICT_KEYS[table].split(',');
   const out: unknown[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase!.from(table).select('*').eq('shop_id', id).range(from, from + 999);
+    let q = supabase!.from(table).select('*').eq('shop_id', id);
+    for (const col of orderCols) q = q.order(col, { ascending: true });
+    const { data, error } = await q.range(from, from + 999);
     if (error) throw error;
     out.push(...(data ?? []));
     if (!data || data.length < 1000) break;
